@@ -1,0 +1,885 @@
+{
+  "kind": "repo",
+  "repo": "vercel/next.js",
+  "branch": "canary",
+  "collectedAt": "2026-11-16T01:07:10Z",
+  "range": {
+    "from": "2026-11-13T01:04:33Z",
+    "to": "2026-11-16T01:07:10Z"
+  },
+  "maxPrs": 60,
+  "latest": {
+    "stable": {
+      "tag": "v16.4.6",
+      "publishedAt": "2026-11-09T20:27:17Z",
+      "url": "https://github.com/vercel/next.js/releases/tag/v16.4.6"
+    },
+    "prerelease": {
+      "tag": "v16.5.0-canary.52",
+      "publishedAt": "2026-11-15T23:49:25Z",
+      "url": "https://github.com/vercel/next.js/releases/tag/v16.5.0-canary.52"
+    }
+  },
+  "releasesInRange": [
+    {
+      "tag": "v16.5.0-canary.50",
+      "name": "v16.5.0-canary.50",
+      "publishedAt": "2026-11-14T08:36:50Z",
+      "url": "https://github.com/vercel/next.js/releases/tag/v16.5.0-canary.50",
+      "prerelease": true
+    },
+    {
+      "tag": "v16.5.0-canary.51",
+      "name": "v16.5.0-canary.51",
+      "publishedAt": "2026-11-14T23:43:37Z",
+      "url": "https://github.com/vercel/next.js/releases/tag/v16.5.0-canary.51",
+      "prerelease": true
+    },
+    {
+      "tag": "v16.5.0-canary.52",
+      "name": "v16.5.0-canary.52",
+      "publishedAt": "2026-11-15T23:49:25Z",
+      "url": "https://github.com/vercel/next.js/releases/tag/v16.5.0-canary.52",
+      "prerelease": true
+    }
+  ],
+  "prs": [
+    {
+      "number": 101697,
+      "title": "Turbopack: report routes nested inside catch-all segments instead of panicking in dev",
+      "url": "https://github.com/vercel/next.js/pull/101697",
+      "author": "lukesandberg",
+      "mergedAt": "2026-11-13T02:25:46Z",
+      "labels": [
+        "type: next",
+        "Documentation",
+        "Turbopack",
+        "created-by: Turbopack team",
+        "tests"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.5.0-canary.52",
+      "body": "## Summary\n\nA metadata file (`opengraph-image`, `twitter-image`, `icon`, …) or any other route placed inside a catch-all segment, e.g. `app/blog/[[...slug]]/opengraph-image.tsx` or `app/blog/[...slug]/extra/page.tsx`, crashed `next dev` with Turbopack:\n\n```\nFATAL: An unexpected Turbopack error occurred.\nError [TurbopackInternalError]: Invalid segment Static(\"opengraph-image\"), catch all segment must be the last segment modifying the path (segments: [Static(\"blog\"), OptionalCatchAll(\"slug\")])\n```\n\nThis placement is intentionally unsupported. A catch-all swallows every remaining segment, so such a route can never be matched (see #49630, #77061, #66355), and `next build` already rejects it with a readable error. The problem was the whole dev process aborting with an internal error.\n\nNow Turbopack dev reports a regular app-structure error, the same way other invalid app structures are reported (e.g. conflicting route handlers):\n\n```\nError: Metadata file app/blog/[[...slug]]/opengraph-image.tsx can't be used inside the catch-all segment [[...slug]]\nA catch-all segment must be the last segment of a route, so the metadata route /blog/[[...slug]]/opengraph-image can never be matched. Serve the file from a Route Handler outside of the catch-all segment [[...slug]] instead. For images, reference that Route Handler with generateMetadata (for example openGraph.images, twitter.images or icons).\n```\n\nThe dev server stays up. Requests show the error until the file is moved, and then the app\n…(truncated)",
+      "files": [
+        "crates/next-core/src/app_structure.rs (+185 -11)",
+        "crates/next-core/src/next_app/mod.rs (+55 -32)",
+        "packages/next/src/server/lib/router-utils/setup-dev-bundler.ts (+30 -1)",
+        "docs/01-app/03-api-reference/03-file-conventions/01-metadata/app-icons.mdx (+8 -0)",
+        "docs/01-app/03-api-reference/03-file-conventions/01-metadata/opengraph-image.mdx (+65 -0)",
+        "test/development/app-dir/catch-all-nested-routes/app/docs/[...slug]/page.tsx (+8 -0)",
+        "test/development/app-dir/catch-all-nested-routes/app/layout.tsx (+9 -0)",
+        "test/development/app-dir/catch-all-nested-routes/app/section/[[...slug]]/components/heading.tsx (+5 -0)",
+        "test/development/app-dir/catch-all-nested-routes/app/section/[[...slug]]/page.tsx (+15 -0)",
+        "test/development/app-dir/catch-all-nested-routes/catch-all-nested-routes.test.ts (+190 -0)"
+      ],
+      "filesTotal": 11
+    },
+    {
+      "number": 101589,
+      "title": "Turbopack: return freed memory eagerly while shutting down the project",
+      "url": "https://github.com/vercel/next.js/pull/101589",
+      "author": "sokra",
+      "mergedAt": "2026-11-13T07:09:53Z",
+      "labels": [
+        "Turbopack",
+        "created-by: Turbopack team"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.5.0-canary.52",
+      "body": "Based on canary: #101529 has been merged (ba894dd), and this PR is rebased onto it. #101623 is stacked on this PR: on mimalloc v3.6.1 it is needed for the post-shutdown release to reach ~1 GB again.\n\n## What?\n\nWhile `project.shutdown()` persists and drops the turbo-tasks storage, mimalloc now returns freed memory to the OS immediately instead of after its purge delay. The main process's RSS therefore falls progressively during persistence instead of staying at ~13 GB until the end.\n\n## Why?\n\n- On a large app, `next build` spends 20–30 s in `project.shutdown()`, mostly persisting the filesystem cache.\n- Page-data collection (static workers) runs concurrently and loads its bundles meanwhile.\n- The storage is freed during that time, mostly by threads other than the ones that allocated it. Those pages only leave RSS after mimalloc's delayed purge, so the main process held its full heap for most of the shutdown span. That overlap is often where the build's peak process-tree RSS comes from.\n- Making mimalloc purge eagerly for the whole build costs much more system CPU (an earlier experiment measured +122 s), so this only applies during shutdown.\n\nPart of #100250. A worker fork-server PR (#101586) will be benchmarked on top of this one.\n\n## How?\n\n- **New API in `turbo-tasks-malloc`:** `TurboMalloc::enter_eager_purge_mode() -> EagerPurgeGuard`.\n  - While a guard is alive, mimalloc's `purge_delay` option is 0, so freed memory is returned right away. The previous value is restored when\n…(truncated)",
+      "files": [
+        "crates/next-napi-bindings/src/next_api/project.rs (+12 -3)",
+        "turbopack/crates/turbo-tasks-malloc/src/eager_purge.rs (+118 -0)",
+        "turbopack/crates/turbo-tasks-malloc/src/lib.rs (+28 -0)",
+        "turbopack/crates/turbo-tasks-malloc/src/option_override.rs (+114 -0)"
+      ],
+      "filesTotal": 4
+    },
+    {
+      "number": 101514,
+      "title": "turbo-tasks: capture effects on multiple workers",
+      "url": "https://github.com/vercel/next.js/pull/101514",
+      "author": "sokra",
+      "mergedAt": "2026-11-13T07:13:29Z",
+      "labels": [
+        "type: next",
+        "Turbopack",
+        "created-by: Turbopack team"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.5.0-canary.52",
+      "body": "## What?\n\n`take_effects` now captures many effects on several workers instead of polling all captures on one thread.\n\nThe workers are spawned with a new crate-private `spawn_in_current_task` helper. The spawned futures share the current task's state like local tasks do, so their cell reads are tracked as dependencies of the task that calls `take_effects`, and the task execution waits for them before it completes. Workers take the next effect from a shared counter and the results keep the original effect order, so dedup, conflict detection and retry behaviour are unchanged.\n\nContext: #100250 (making `next build` scale beyond 16 cores).\n\n## Why?\n\nIn a warm build (persistent cache) every effect is captured again, and a capture reads the effect cell and the content it writes. That data is not in memory yet, so each read restores it from the persistent cache synchronously on the reading thread. All captures were polled by one `try_join` in one task, so all restores ran one by one on a single thread.\n\nOn `bench/large-app-router` (5000 routes, ~200k output files) with 32 CPUs, a warm build's emit step had a ~4s window with one busy thread: ~200k captures with ~167k individual task data/meta restores. With this change the window is ~0.9s.\n\n**Why at most 8 workers:** every capture still records its read as a dependency of the one task calling `take_effects`, which locks that task, so the workers contend on that lock. Measured capture times on the warm build were 4.3s with 1 worker, 1.\n…(truncated)",
+      "files": [
+        "Cargo.lock (+1 -0)",
+        "turbopack/crates/turbo-tasks/Cargo.toml (+1 -0)",
+        "turbopack/crates/turbo-tasks/src/effect.rs (+132 -8)",
+        "turbopack/crates/turbo-tasks/src/local_task_tracker.rs (+6 -3)",
+        "turbopack/crates/turbo-tasks/src/manager.rs (+41 -0)",
+        "turbopack/crates/turbo-tasks/src/spawn.rs (+6 -0)",
+        "turbopack/crates/turbo-tasks-backend/tests/effects.rs (+267 -3)"
+      ],
+      "filesTotal": 7
+    },
+    {
+      "number": 100335,
+      "title": "turbo-persistence: faster key block sorting",
+      "url": "https://github.com/vercel/next.js/pull/100335",
+      "author": "lukesandberg",
+      "mergedAt": "2026-11-13T07:18:55Z",
+      "labels": [
+        "Turbopack",
+        "created-by: Turbopack team"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.5.0-canary.52",
+      "body": "## Summary\n\n`KeyOnly` key blocks with 4-byte and 8-byte keys were stably sorted as `&PendingEntry`, reading both keys through their entries on every comparison. Each key is now read once into a dense `(key << bits) | index` integer, and those integers are sorted unstably. The index keeps equal keys in their original order, preserving the stable order needed for tombstones. In the original profile, this roughly halved the sort of a full 4-byte-key block (6.96 → 3.78 µs).\n\nThis also adds tests for `MergeIter`, covering ordering, newest-first equal keys, multi-value groups, input errors, and randomized comparisons against a sorted reference.\n\nAMQF fingerprint construction is unchanged. I compared `sort_by_key` against the existing `sort_unstable_by_key` there; on a full compaction of 16Mi 8-byte-key / 4-byte-value entries over 32 commits, the difference wasn't statistically significant (5.66 s vs 5.90 s, `p = 0.22`).\n\n## Verification\n\n- `cargo test --features mmap` in `turbopack/crates/turbo-persistence`\n- `cargo fmt -- --check`\n- `cargo clippy --features mmap --all-targets -- -D warnings`",
+      "files": [
+        "turbopack/crates/turbo-persistence/src/merge_iter.rs (+176 -0)",
+        "turbopack/crates/turbo-persistence/src/static_sorted_file_builder.rs (+62 -2)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 101683,
+      "title": "test: replace files atomically in patchFile",
+      "url": "https://github.com/vercel/next.js/pull/101683",
+      "author": "sokra",
+      "mergedAt": "2026-11-13T07:21:48Z",
+      "labels": [
+        "created-by: Turbopack team",
+        "tests"
+      ],
+      "hint": "other",
+      "release": "📦 v16.5.0-canary.52",
+      "filesTotal": 3
+    },
+    {
+      "number": 101682,
+      "title": "Resolve webpack dev HMR test callback when a build has nothing to apply",
+      "url": "https://github.com/vercel/next.js/pull/101682",
+      "author": "sokra",
+      "mergedAt": "2026-11-13T07:22:47Z",
+      "labels": [
+        "type: next",
+        "created-by: Turbopack team"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.5.0-canary.52",
+      "body": "### What?\n\nIn webpack dev (App Router), resolve the test-mode HMR callback (`__NEXT_HMR_CB`) when a successful build has nothing to apply: the compilation hash already matches the running client and no update is being applied.\n\nThis fixes the flaky `Application is in inconsistent state: timeout.` failures in `test/development/acceptance-app/rsc-build-errors.test.ts` (`should throw an error when metadata export is used in client components`, webpack dev).\n\n### Why?\n\n`session.patch()` waits for `__NEXT_HMR_CB` before it continues. When a test fixes a build error in a client component, webpack's client compilation hash goes back to the hash the browser is already running, because the errored build was never applied. `tryApplyUpdatesWebpack` then takes its \"no update available\" early return. That path dispatches `onBuildOk` and reports latency but never resolves the callback, so `patch()` waits until its 30s timeout.\n\nThe test only passed when a late duplicate error `built` message from the previous patch resolved the newly registered callback by accident. Under CPU load the duplicates arrive before the next `patch()` registers its callback, and the test times out.\n\nTurbopack already resolves the callback on no-op builds (see `handleHotUpdate`).\n\n### How?\n\nIn the early return of `tryApplyUpdatesWebpack`, call `__NEXT_HMR_CB` in test mode only when no update is available **and** webpack HMR is idle. When an apply is still in flight, that apply keeps resolving the callback once it \n…(truncated)",
+      "files": [
+        "packages/next/src/client/dev/hot-reloader/app/hot-reloader-app.tsx (+16 -1)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 101725,
+      "title": "Turbopack: read UnusedReferences by key in pattern mapping",
+      "url": "https://github.com/vercel/next.js/pull/101725",
+      "author": "sokra",
+      "mergedAt": "2026-11-13T08:37:18Z",
+      "labels": [
+        "Turbopack",
+        "created-by: Turbopack team"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.5.0-canary.52",
+      "body": "## Summary\n\nRead the requested reference's entry of `UnusedReferences` by key in `PatternMapping::resolve_request` instead of awaiting the whole map. Split out of #101626 per review; independent of it and of #101627 (#100250).\n\n### Why\n\n`resolve_request` only needs the dropped targets of its own reference, but awaiting the whole keyed map made every pattern mapping depend on all of it, so any change to unused references re-runs pattern mapping for every reference in the app.\n\n### How\n\n`chunking_context.unused_references().get(&reference).await?` reads only that key; the owned result is kept for the duration of `resolve_request` and passed on as `dropped_targets.as_deref()`. No behaviour change.\n\n## Benchmarks\n\nSame setup and data set as #101626 (stage-1 blocks, which measured canary, this PR, and the #101626 variants together): canary **`2e97a394837c5fb6aa11b810106fcd3fc7d64370`**, synthetic `bench/large-app-router` (#101502, 5,000 routes, not part of this PR) and in-repo `bench/nested-deps-app-router-many-pages`; native release next-swc; `next build --experimental-build-mode=compile`; `TURBO_ENGINE_IGNORE_DIRTY=1`; compile = `run-turbopack` span. 16 CPUs = affinity `0,2,…,30` (one per physical core), 32 CPUs = `0-31`, with matching `TURBO_TASKS_AVAILABLE_PARALLELISM`. Rotated/interleaved, **n = 3**, each comparison block within one boot.\n\nSequences: `client` = cold → warm → import existing `'use client'` `C1000` in `app/s0/r1/page.tsx` → revert → lib import; `lib` = cold → w\n…(truncated)",
+      "files": [
+        "turbopack/crates/turbopack-ecmascript/src/references/pattern_mapping.rs (+4 -6)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 101510,
+      "title": "Require real deployment coverage for application behavior",
+      "url": "https://github.com/vercel/next.js/pull/101510",
+      "author": "unstubbable",
+      "mergedAt": "2026-11-13T08:40:20Z",
+      "labels": [
+        "created-by: Next.js team",
+        "tests"
+      ],
+      "hint": "other",
+      "release": "📦 v16.5.0-canary.52",
+      "filesTotal": 1
+    },
+    {
+      "number": 101626,
+      "title": "Turbopack: read UnusedReferences by key in ESM export code generation",
+      "url": "https://github.com/vercel/next.js/pull/101626",
+      "author": "sokra",
+      "mergedAt": "2026-11-13T08:50:34Z",
+      "labels": [
+        "Turbopack",
+        "created-by: Turbopack team"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.5.0-canary.52",
+      "body": "## Summary\n\nRead `UnusedReferences` by key in ESM export code generation, so a change to one module's unused references no longer invalidates export code generation across the whole app. Part 1 of a two-PR stack for #100250; #101627 (stacked on this PR) stabilizes chunk-group numbering. The equivalent change in `PatternMapping::resolve_request` was split into its own PR, #101725, per review.\n\n### Why\n\n`UnusedReferences` is a keyed cell, but `EsmExports::code_generation` and `build_compact_reexports` awaited the whole map and then looked up references. That is a dependency on the whole map: any change to it — e.g. one page importing one more library module — re-runs export code generation of every ESM module. In an exploratory 1,000-route reproduction, the baseline lib-import warm build recomputed `EcmascriptModuleContent::new` 5,660 times and `precompute code generation` 9,881 times.\n\n### How\n\n- `UnusedReferencesRead` wraps an optional `KeyedReadRef<UnusedReferences>`. When the module's expanded exports plus synthetic re-export references contain at least one reference, it opens one `keyed_reader()`; lookups go through it, so the task depends only on the entries of its own references. A module without references doesn't read the map at all (most modules).\n- `build_compact_reexports` uses the same reader instead of awaiting the map again.\n- Lookup semantics and output are unchanged.\n\nAn earlier revision of this PR kept a whole-map read for modules with more than one reference \n…(truncated)",
+      "files": [
+        "turbopack/crates/turbopack-ecmascript/src/references/esm/export.rs (+50 -8)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 94356,
+      "title": "Scaffold separate entrypoint for Turbopack NFT functionality",
+      "url": "https://github.com/vercel/next.js/pull/94356",
+      "author": "mischnic",
+      "mergedAt": "2026-11-13T09:11:16Z",
+      "labels": [
+        "Turbopack",
+        "created-by: Turbopack team"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.5.0-canary.52",
+      "body": "Start to replicate what `require(\"@vercel/nft\").nodeFileTrace` does",
+      "files": [
+        "Cargo.lock (+15 -0)",
+        "Cargo.toml (+1 -0)",
+        "packages/tracing-napi/.gitignore (+2 -0)",
+        "packages/tracing-napi/native/index.d.ts (+14 -0)",
+        "packages/tracing-napi/package.json (+32 -0)",
+        "packages/tracing-napi/src/index.ts (+219 -0)",
+        "packages/tracing-napi/tsconfig.json (+15 -0)",
+        "pnpm-lock.yaml (+324 -0)",
+        "turbopack/crates/turbopack-nft-napi/Cargo.toml (+28 -0)",
+        "turbopack/crates/turbopack-nft-napi/build.rs (+20 -0)"
+      ],
+      "filesTotal": 16
+    },
+    {
+      "number": 101700,
+      "title": "turbo-tasks-backend: fix transient root test race",
+      "url": "https://github.com/vercel/next.js/pull/101700",
+      "author": "sokra",
+      "mergedAt": "2026-11-13T09:35:59Z",
+      "labels": [
+        "Turbopack",
+        "created-by: Turbopack team"
+      ],
+      "hint": "other",
+      "release": "📦 v16.5.0-canary.52",
+      "filesTotal": 1
+    },
+    {
+      "number": 101494,
+      "title": "Turbopack: list compact re-export namespace keys in code unit order",
+      "url": "https://github.com/vercel/next.js/pull/101494",
+      "author": "sokra",
+      "mergedAt": "2026-11-13T10:05:30Z",
+      "labels": [
+        "Turbopack",
+        "created-by: Turbopack team"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.5.0-canary.52",
+      "body": "### What?\n\nTurbopack's compact re-export registration (`TURBOPACK_ESM_REEXPORT`) now defines namespace keys in ECMAScript code unit order, also when the names are re-exported from several modules.\n\n### Why?\n\nThe spec requires a module namespace object's `[[OwnPropertyKeys]]` to return its exports sorted in code unit order. The compact registration emits one group per source module in import order, and the runtime defines the properties in list order, so the keys were listed module by module. For example, `export { 'has,comma', b } from './first'` plus `export { c } from './second'` gave `['b', 'has,comma', 'c']` instead of `['b', 'c', 'has,comma']`.\n\nThis was tracked by the expected-failure test `reexport-registration/__skipped__/mixed-encoding-namespace-key-order`, added during review of #101229.\n\n### How?\n\nThe keys are sorted at build time in `build_compact_reexports`. The runtime is unchanged.\n\n- All forwarded exports are first put in order by their emitted key. The comparison uses UTF-16 code units, which matches the spec. Rust's `str` order is UTF-8 byte order and differs for characters outside the BMP.\n- Adjacent exports from the same source module then form a group, so a module whose keys interleave with another module's heads several groups.\n- A module-id group head evaluates its module, so the imports are only subsumed when the groups follow the import order and no module heads more than one group (the group order must be strictly increasing). Otherwise the imports s\n…(truncated)",
+      "files": [
+        "turbopack/crates/turbopack-ecmascript/src/references/esm/export.rs (+109 -40)",
+        "turbopack/crates/turbopack-tests/tests/execution/turbopack/reexport-registration/__skipped__/mixed-encoding-namespace-key-order/input/index.js (+0 -7)",
+        "turbopack/crates/turbopack-tests/tests/execution/turbopack/reexport-registration/__skipped__/mixed-encoding-namespace-key-order/input/reexports.js (+0 -4)",
+        "turbopack/crates/turbopack-tests/tests/execution/turbopack/reexport-registration/interleaved-key-order/input/first.js (+6 -0)",
+        "turbopack/crates/turbopack-tests/tests/execution/turbopack/reexport-registration/interleaved-key-order/input/index.js (+13 -0)",
+        "turbopack/crates/turbopack-tests/tests/execution/turbopack/reexport-registration/interleaved-key-order/input/order.js (+1 -0)",
+        "turbopack/crates/turbopack-tests/tests/execution/turbopack/reexport-registration/interleaved-key-order/input/reexports.js (+6 -0)",
+        "turbopack/crates/turbopack-tests/tests/execution/turbopack/reexport-registration/interleaved-key-order/input/second.js (+5 -0)",
+        "turbopack/crates/turbopack-tests/tests/execution/turbopack/reexport-registration/interleaved-key-order/input/third.js (+3 -0)",
+        "turbopack/crates/turbopack-tests/tests/execution/turbopack/reexport-registration/interleaved-key-order/options.json (+0 -0)"
+      ],
+      "filesTotal": 23
+    },
+    {
+      "number": 101215,
+      "title": "examples: bump Alpine Docker base images to Node 24",
+      "url": "https://github.com/vercel/next.js/pull/101215",
+      "author": "icyJoseph",
+      "mergedAt": "2026-11-13T10:13:59Z",
+      "labels": [
+        "examples"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.5.0-canary.52",
+      "body": "## Summary\n\n`with-docker-compose` and `with-docker-multi-env` used `node:20-alpine`. Node 20 reached end-of-life in April 2026 and no longer receives security updates, so these now use `node:24-alpine` (current LTS), matching the Node 24 used by `with-docker`.\n\nAlso bumps `with-docker-compose` to TypeScript 5 (`next@latest` requires >= 5.1) and `@types/node` to 24 to match the image.",
+      "files": [
+        "examples/with-docker-compose/next-app/dev.Dockerfile (+1 -1)",
+        "examples/with-docker-compose/next-app/package.json (+2 -2)",
+        "examples/with-docker-compose/next-app/prod-without-multistage.Dockerfile (+1 -1)",
+        "examples/with-docker-compose/next-app/prod.Dockerfile (+1 -1)",
+        "examples/with-docker-multi-env/docker/development/Dockerfile (+1 -1)",
+        "examples/with-docker-multi-env/docker/production/Dockerfile (+1 -1)",
+        "examples/with-docker-multi-env/docker/staging/Dockerfile (+1 -1)"
+      ],
+      "filesTotal": 7
+    },
+    {
+      "number": 101740,
+      "title": "docs: correct deploymentId environment variable precedence",
+      "url": "https://github.com/vercel/next.js/pull/101740",
+      "author": "aurorascharff",
+      "mergedAt": "2026-11-13T11:06:02Z",
+      "labels": [
+        "Documentation"
+      ],
+      "hint": "other",
+      "release": "📦 v16.5.0-canary.52",
+      "filesTotal": 1
+    },
+    {
+      "number": 101731,
+      "title": "turbo-tasks-backend: add a profile driver to the keyed dependencies benchmark",
+      "url": "https://github.com/vercel/next.js/pull/101731",
+      "author": "sokra",
+      "mergedAt": "2026-11-13T11:22:46Z",
+      "labels": [
+        "Turbopack",
+        "created-by: Turbopack team"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.5.0-canary.52",
+      "body": "### What?\nA criterion benchmark for keyed cell dependencies in `turbo-tasks-backend`, plus a step-by-step profile driver.\n\n- **Setup:** N reader tasks each do M keyed reads on one keyed cell (a `FxHashMap<u32, u32>`).\n- **Read modes:**\n  - `keyed_reader()` plus synchronous `get`s;\n  - one per-key `Vc::get` per key;\n  - a full (non-keyed) read as the baseline.\n- **Layouts:** disjoint (each reader reads its own keys) and shared (all readers read the same keys).\n- **Scenarios:**\n  - initial execution;\n  - change of one key;\n  - change of an unread key;\n  - change of all keys;\n  - recomputation without a change.\n- **Persistence:** a scenario measures snapshot size and change-after-eviction.\n- **Memory:** reports committed bytes per edge.\n\n`KEYED_DEPS_PROFILE=1` replaces the criterion runs with a driver that runs a configurable sequence of steps once each:\n\n- **Steps:** `initial`, `change_all`, `change_unread`, `change_one`, `change_shift`, `change_none`. `change_shift` moves every reader to a different key range, so all of its edges are replaced.\n- **Assertions:** every step checks the root's checksum against an independently computed sum, and checks the number of re-executed readers.\n- **Memory:** optional per step (`KEYED_DEPS_PROFILE_MEM=1`).\n\nUsage is documented in the module docs.\n\n### Why?\nKeyed dependencies are used with very many readers of one cell, for example 1000 tasks each reading thousands of keys of the same map. At that scale, edge registration, invalidation and c\n…(truncated)",
+      "files": [
+        "turbopack/crates/turbo-tasks-backend/benches/keyed_deps.rs (+898 -0)",
+        "turbopack/crates/turbo-tasks-backend/benches/mod.rs (+2 -1)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 101730,
+      "title": "Remove `durability` property from `createServerModuleMap` results",
+      "url": "https://github.com/vercel/next.js/pull/101730",
+      "author": "mischnic",
+      "mergedAt": "2026-11-13T12:49:40Z",
+      "labels": [
+        "type: next",
+        "created-by: Turbopack team"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.5.0-canary.52",
+      "body": "This was never read",
+      "files": [
+        "packages/next/src/server/app-render/manifests-singleton.ts (+1 -7)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 101752,
+      "title": "Exit next dev when the server process is killed by a signal",
+      "url": "https://github.com/vercel/next.js/pull/101752",
+      "author": "sokra",
+      "mergedAt": "2026-11-13T13:56:13Z",
+      "labels": [
+        "type: next",
+        "created-by: Turbopack team",
+        "tests"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.5.0-canary.52",
+      "body": "## Summary\n\nWhen the server child process of `next dev` exited because of a **signal** (for example SIGKILL from the OOM killer, or SIGSEGV), the `next dev` parent returned from its `exit` handler without logging, exiting with an error, or restarting. Depending on the environment it then either kept running without a server or, once its event loop drained, exited silently with code `0`. Anything waiting on `next dev`, such as a user or the e2e test harness (which only watches the `next dev` process and ignores a code-0 exit), would then hang or fail far from the cause.\n\nNow, unless the parent is already stopping or an upgrade prompt is in progress (both unchanged):\n\n- For **SIGKILL, SIGSEGV, SIGABRT and other non-termination signals**, `next dev` logs an error naming the signal and exits with `128 + signal number` (e.g. `137` for SIGKILL), the conventional shell code:\n  ```\n  ⨯ The Next.js dev server process exited unexpectedly due to signal SIGKILL. This can happen when the system runs out of memory.\n  ```\n  The memory hint only appears for SIGKILL.\n- For **SIGINT, SIGTERM and SIGHUP**, `next dev` exits with `128 + signal number` without an error. These are termination requests rather than crashes, e.g. Ctrl+C arriving before the server installed its own signal handlers.\n\nWhy the existing intentional cases are unaffected:\n\n- Shutdowns started by the parent (Ctrl+C, SIGTERM, including the SIGKILL fallback after `NEXT_EXIT_TIMEOUT_MS`) are still filtered out by `sessionStopHan\n…(truncated)",
+      "files": [
+        "packages/next/src/cli/next-dev.ts (+27 -1)",
+        "test/development/app-dir/dev-server-child-signal-exit/app/api/pid/route.ts (+5 -0)",
+        "test/development/app-dir/dev-server-child-signal-exit/app/layout.tsx (+9 -0)",
+        "test/development/app-dir/dev-server-child-signal-exit/app/page.tsx (+3 -0)",
+        "test/development/app-dir/dev-server-child-signal-exit/dev-server-child-signal-exit.test.ts (+68 -0)",
+        "test/development/app-dir/dev-server-child-signal-exit/next.config.ts (+5 -0)"
+      ],
+      "filesTotal": 6
+    },
+    {
+      "number": 101489,
+      "title": "turbo-tasks-backend: store task edges in flat EdgeSets",
+      "url": "https://github.com/vercel/next.js/pull/101489",
+      "author": "lukesandberg",
+      "mergedAt": "2026-11-13T16:35:42Z",
+      "labels": [
+        "Turbopack",
+        "created-by: Turbopack team"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.5.0-canary.52",
+      "body": "## Summary\n\nA task's dependency edges were `AutoSet`s, which become hash tables above a few elements. In the task storage memory report at the end of a build, about half of each such table is slack: empty buckets, power-of-two rounding, control bytes and the boxed table header.\n\nThis replaces them with `EdgeSet`, a flat array of exactly its elements:\n\n- **Lookups** (`contains`) scan it and never change it.\n- **Inflating is implicit:** `insert` and `remove` switch an array of more than 32 elements to a hash table first, since more changes usually follow.\n- **Flattening is explicit:** `shrink_to_fit` turns a hash table back into an exactly sized array. The callers know when a batch of changes is done.\n- **`push`** adds an element the caller guarantees is new, without a lookup and without inflating.\n\nKeeping completed sets sorted, for binary-search lookups, was considered but offered no compelling advantage.\n\n### Forward edges: a task's own edges\n\nThese are `children`, `output_dependencies`, `cell_dependencies`, `cell_dependencies_keyed` and `collectibles_dependencies`. Only the owning task adds them, while it executes.\n\n- Inserting while the task executes inflates a large set, and the existing `shrink_on_completion` flattens it on completion. A re-executing task keeps its previous edges in the current set (the `outdated_*` sets are a copy) and inserts again on repeated reads.\n- Execution start inflates `children`, which `connect_child` looks up for every child.\n- Lookups by oth\n…(truncated)",
+      "files": [
+        "turbopack/crates/turbo-tasks-auto-hash-map/Cargo.toml (+4 -0)",
+        "turbopack/crates/turbo-tasks-auto-hash-map/benches/edge_set.rs (+135 -0)",
+        "turbopack/crates/turbo-tasks-auto-hash-map/src/edge_set.rs (+620 -0)",
+        "turbopack/crates/turbo-tasks-auto-hash-map/src/lib.rs (+2 -0)",
+        "turbopack/crates/turbo-tasks-auto-hash-map/src/tiny_vec.rs (+194 -66)",
+        "turbopack/crates/turbo-tasks-backend/src/backend/mod.rs (+43 -33)",
+        "turbopack/crates/turbo-tasks-backend/src/backend/operation/cleanup_old_edges.rs (+2 -2)",
+        "turbopack/crates/turbo-tasks-backend/src/backend/operation/connect_child.rs (+1 -0)",
+        "turbopack/crates/turbo-tasks-backend/src/backend/operation/mod.rs (+43 -4)",
+        "turbopack/crates/turbo-tasks-backend/src/backend/operation/update_cell.rs (+6 -6)"
+      ],
+      "filesTotal": 13
+    },
+    {
+      "number": 101591,
+      "title": "Enable Turbopack GC by default",
+      "url": "https://github.com/vercel/next.js/pull/101591",
+      "author": "lukesandberg",
+      "mergedAt": "2026-11-13T16:40:29Z",
+      "labels": [
+        "type: next",
+        "Documentation",
+        "created-by: Turbopack team"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.5.0-canary.52",
+      "body": "## Summary\n\nTurbopack garbage collection (`experimental.turbopackGc`) has been enabled by default on canary builds. It is slated to ship in 16.5, so this flips the default for all builds, including stable ones.\n\n- When `turbopackGc` is unset, the normalized config now always enables GC with the default timings, instead of only on canary.\n- `false` still disables it; `true` and the object form (custom `minProgressMs` / `rootTtlMs`) are unchanged.\n- Docs updated: the `turbopackGc` reference now documents `true` as the default, shows how to opt out with `false`, and adds a `v16.5.0` version history entry; the Turbopack experimental options table shows `true` for dev and build.\n\n## Verification\n\n- Loaded the config via `loadConfig` for dev and production-build phases with stable (`16.5.0`) and canary (`16.5.0-canary.0`) versions: unset/`true` enables GC, `false` disables it, custom timings pass through.",
+      "files": [
+        "packages/next/src/server/config-shared.ts (+4 -5)",
+        "packages/next/src/server/config.ts (+2 -3)",
+        "docs/01-app/03-api-reference/05-config/01-next-config-js/turbopackGc.mdx (+5 -4)",
+        "docs/01-app/03-api-reference/08-turbopack.mdx (+1 -1)"
+      ],
+      "filesTotal": 4
+    },
+    {
+      "number": 101756,
+      "title": "Prevent repeated prerenders during fallback shell revalidation",
+      "url": "https://github.com/vercel/next.js/pull/101756",
+      "author": "unstubbable",
+      "mergedAt": "2026-11-13T17:36:26Z",
+      "labels": [
+        "type: next",
+        "created-by: Next.js team",
+        "tests"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.5.0-canary.52",
+      "body": "Platform revalidation of a generic fallback shell could bypass the response cache and prerender each output separately. This repeats render work and can produce inconsistent HTML and segment data.\n\nPR #91231 introduced the null-key path for shells that cannot be specialized further. PR #98612 made that path apply when Partial Prefetching is disabled as well.\n\nRequests for the source shell now use its key in the outer response cache in minimal mode, so output handlers within an invocation reuse one prerender. `next start` already caches the shell through a separate fallback lookup, which minimal mode skips.\n\nThe regression test checks that regenerated HTML and segment prefetches share the same cached value with Partial Prefetching enabled and disabled.",
+      "files": [
+        "packages/next/src/build/templates/app-page-runtime.ts (+10 -4)",
+        "test/e2e/app-dir/fallback-shell-revalidation/app/fallback-shell-revalidation/[one]/[two]/layout.tsx (+26 -0)",
+        "test/e2e/app-dir/fallback-shell-revalidation/app/fallback-shell-revalidation/[one]/[two]/page.tsx (+20 -0)",
+        "test/e2e/app-dir/fallback-shell-revalidation/app/fallback-shell-revalidation/revalidate/route.ts (+6 -0)",
+        "test/e2e/app-dir/fallback-shell-revalidation/app/layout.tsx (+9 -0)",
+        "test/e2e/app-dir/fallback-shell-revalidation/app/page.tsx (+9 -0)",
+        "test/e2e/app-dir/fallback-shell-revalidation/fallback-shell-revalidation.test.ts (+72 -0)",
+        "test/e2e/app-dir/fallback-shell-revalidation/link-accordion.tsx (+25 -0)",
+        "test/e2e/app-dir/fallback-shell-revalidation/next.config.ts (+8 -0)"
+      ],
+      "filesTotal": 9
+    },
+    {
+      "number": 101010,
+      "title": "turbopack: size chunk items by their minified code when minifying before chunking",
+      "url": "https://github.com/vercel/next.js/pull/101010",
+      "author": "lukesandberg",
+      "mergedAt": "2026-11-13T18:01:32Z",
+      "labels": [
+        "type: next",
+        "Documentation",
+        "Turbopack",
+        "created-by: Turbopack team"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.5.0-canary.52",
+      "body": "## Summary\n\nWith `turbopackMinifyBeforeChunking`, chunks are made of individually minified module factories, but chunking still sized each module by its unminified code. This PR makes chunking measure what it actually emits, and rescales the chunking defaults to match.\n\n**Size modules by their minified factory.** In per-item mode, `EcmascriptChunkType::chunk_item_size` now returns the length of the minified factory instead of the unminified `inner_code`. The minification is a new task, `minified_module_factory`, keyed by the item's content cell. Size estimation reads the estimated content and code generation reads the final content; for ordinary modules those are the same cell, so both share one minification. Only modules whose estimated content is a placeholder (async loaders, workers, lazy proxies, and a few small generated modules) are minified twice. As a side effect, each chunk item is now minified on its own rather than once per batch. The result is a hash-only `Code` cell, so it is recomputed rather than persisted, like the per-item results today. Per-item mode also no longer builds and persists the unminified factory for every item; that now only happens when an item's code generation fails, to report the error and emit a factory that throws it. Chunking now waits for every item's minification, so code generation and chunking are reordered.\n\n**Scale the default thresholds.** The default size limits and request cost were tuned for unminified code, which is roughly 2.5–\n…(truncated)",
+      "files": [
+        "crates/next-core/src/chunk_size_defaults.rs (+45 -0)",
+        "crates/next-core/src/lib.rs (+1 -0)",
+        "crates/next-core/src/next_client/context.rs (+9 -4)",
+        "crates/next-core/src/next_config.rs (+3 -0)",
+        "crates/next-core/src/next_edge/context.rs (+7 -2)",
+        "crates/next-core/src/next_server/context.rs (+6 -3)",
+        "packages/next/src/server/config-shared.ts (+5 -0)",
+        "turbopack/crates/turbopack-core/src/chunk/chunking/mod.rs (+2 -0)",
+        "turbopack/crates/turbopack-core/src/chunk/chunking/production.rs (+1 -1)",
+        "turbopack/crates/turbopack-ecmascript/src/chunk/chunk_type.rs (+66 -16)"
+      ],
+      "filesTotal": 16
+    },
+    {
+      "number": 101511,
+      "title": "Distinguish dynamic rendering from required prerendering",
+      "url": "https://github.com/vercel/next.js/pull/101511",
+      "author": "unstubbable",
+      "mergedAt": "2026-11-13T19:11:03Z",
+      "labels": [
+        "type: next",
+        "created-by: Next.js team",
+        "Documentation",
+        "tests"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.5.0-canary.52",
+      "body": "The prerender classification introduced in #96080 uses `blocking` for both required prerendering and request-time rendering with no initial response. Those cases need different cache-miss policies.\n\nThis change adds `compute: 'dynamic'` for empty PPR outputs that permit request-time rendering without a separate prerender first. The `blocking` value now requires generation or revalidation before serving a response when no usable cached prerender exists. The generated result can still need request-time rendering. This requirement also applies after an on-demand prerender expires or is evicted.\n\nOutputs for paths not generated at build time use `empty/static` when `ensureStatic = 'navigation'` guarantees static server output. Their response is empty because no fallback is available, but generation must produce static server output or fail validation. Concrete built paths retain the classification of their own output.\n\nThis prepares #101309's full-route RSC classification and #101357's request handling for the proposed update to nextjs/adapter-vercel#114. That proposal maps `static` and `blocking` to `onMiss: 'sync'`, and `dynamic` and `resuming` to `onMiss: 'dynamic'`. Static outputs avoid an additional dynamic invocation, while other eligible misses can stream a response alongside background prerendering.\n\nThe adapter draft still derives `onMiss` from `response`. It and the shared metadata consumers need updating for this contract. Matching HTML cache-miss handling in `next sta\n…(truncated)",
+      "files": [
+        "packages/next/src/build/adapter/build-complete.ts (+11 -6)",
+        "packages/next/src/build/index.ts (+22 -14)",
+        "docs/01-app/03-api-reference/07-adapters/09-output-types.mdx (+13 -4)",
+        "test/production/app-dir/adapter-prerender-metadata/adapter-prerender-metadata.test.ts (+72 -15)",
+        "test/production/app-dir/adapter-prerender-metadata/app/blocking-param/[slug]/page.tsx (+14 -0)",
+        "test/production/app-dir/adapter-prerender-metadata/app/combinations/shell-empty-dynamic/[slug]/page.tsx (+1 -1)",
+        "test/production/app-dir/adapter-prerender-metadata/app/ensure-static/[slug]/page.tsx (+14 -0)",
+        "test/production/app-dir/adapter-prerender-metadata/app/inferred-empty/[slug]/page.tsx (+5 -0)"
+      ],
+      "filesTotal": 8
+    },
+    {
+      "number": 101764,
+      "title": "Update Rust nightly to 2026-11-13",
+      "url": "https://github.com/vercel/next.js/pull/101764",
+      "author": "wbinnssmith",
+      "mergedAt": "2026-11-13T19:25:47Z",
+      "labels": [
+        "Turbopack",
+        "created-by: Turbopack team"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.5.0-canary.52",
+      "body": "## Summary\n\nUpdate the root Rust toolchain and matching devcontainer pin to `nightly-2026-11-13`, the latest published nightly for November 13. Preserve the minimal profile and all existing components. The independent rspack toolchain is unchanged.\n\nRemove test-utils' unused Regex `pattern` feature for compatibility with this nightly: Rust now requires an unsafe implementation of the unstable `Pattern` trait, which Regex 1.12.3's optional integration does not provide. Test-utils uses the regular `Regex::replace_all` API and does not need that integration. **No dependency versions or lockfiles change.**\n\nThis is the bottom layer of a two-PR stack; #101765 adds a Cargo dependency cooldown matching pnpm's 48-hour policy.\n\n## Verification\n\n- Installed the dated nightly with `rustfmt`, `clippy`, `rust-analyzer`, and `miri`; verified tool versions and matching pins.\n- `cargo metadata --locked --no-deps --format-version 1` successfully parsed all 70 workspace packages.\n- Reproduced the CI `E0200` with Regex 1.12.3's `pattern` feature in an isolated fixture, then compiled and tested ANSI stripping using the same version without that feature.\n- Workspace metadata confirms the optional feature is removed; dependency versions and `Cargo.lock` are unchanged.\n- Full workspace compilation remains for CI; local workspace checks are limited by an uncached Git dependency.",
+      "files": [
+        ".devcontainer/rust/devcontainer-feature.json (+1 -1)",
+        "rust-toolchain.toml (+1 -1)",
+        "turbopack/crates/turbopack-test-utils/Cargo.toml (+1 -1)"
+      ],
+      "filesTotal": 3
+    },
+    {
+      "number": 101311,
+      "title": "docs: Add more clarification about SVG security policies",
+      "url": "https://github.com/vercel/next.js/pull/101311",
+      "author": "bgw",
+      "mergedAt": "2026-11-13T21:10:09Z",
+      "labels": [
+        "Documentation",
+        "created-by: Turbopack team"
+      ],
+      "hint": "other",
+      "release": "📦 v16.5.0-canary.52",
+      "filesTotal": 3
+    },
+    {
+      "number": 101699,
+      "title": "docs: clarify standalone .env copying and the next-server tracing exclude key",
+      "url": "https://github.com/vercel/next.js/pull/101699",
+      "author": "lukesandberg",
+      "mergedAt": "2026-11-13T22:01:15Z",
+      "labels": [
+        "Documentation",
+        "created-by: Turbopack team"
+      ],
+      "hint": "other",
+      "release": "📦 v16.5.0-canary.52",
+      "filesTotal": 1
+    },
+    {
+      "number": 101778,
+      "title": "Optimize inline_atom",
+      "url": "https://github.com/vercel/next.js/pull/101778",
+      "author": "lukesandberg",
+      "mergedAt": "2026-11-13T23:56:00Z",
+      "labels": [
+        "Turbopack",
+        "created-by: Turbopack team"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.5.0-canary.52",
+      "body": "Every caller always just called `unwrap`, move the assert into the impl.",
+      "files": [
+        "turbopack/crates/turbo-rcstr-macros/src/lib.rs (+2 -2)",
+        "turbopack/crates/turbo-rcstr/src/dynamic.rs (+19 -19)",
+        "turbopack/crates/turbo-rcstr/src/lib.rs (+8 -11)"
+      ],
+      "filesTotal": 3
+    },
+    {
+      "number": 101779,
+      "title": "turbo-persistence: don't modify the directory on read-only open",
+      "url": "https://github.com/vercel/next.js/pull/101779",
+      "author": "lukesandberg",
+      "mergedAt": "2026-11-14T00:35:14Z",
+      "labels": [
+        "Turbopack",
+        "created-by: Turbopack team"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.5.0-canary.52",
+      "body": "### What?\n\nOpening a turbo-persistence database in read-only mode no longer modifies the database directory.\n\n### Why?\n\n`TurboPersistence::open_read_only_with_config` is documented as performing no cleanup, but the read-only constructor loaded the directory with the writable flag. So a read-only open (for example from `turbo-persistence-tools`) could:\n\n- delete a stale `CURRENT.next`,\n- delete orphaned files from a commit that crashed before `CURRENT` was updated,\n- replay pending `.del` deletion records, deleting the files they list and the records themselves,\n- write a fresh `CURRENT` into a directory without one, or create a missing directory.\n\nA read-only open should leave the directory exactly as it found it. This matters, for example, when inspecting the cache of a crashed or concurrently running process.\n\n### How?\n\nThe read-only constructor now loads the directory with the read-only flag. Directory loading already skipped every removal and initialization step in that mode. As a result:\n\n- Missing `CURRENT` files and missing directories now produce errors instead of being created.\n- Files listed in pending deletion records are still excluded from the opened database, but they stay on disk.\n- Writable opens keep their existing crash recovery.\n\nThe doc comments on the read-only constructors now state the guarantee.\n\n### Tests\n\nNew turbo-persistence tests:\n\n- **Crash-recovery state:** the directory has a stale `CURRENT.next`, orphaned SST/meta files and a pending deletion \n…(truncated)",
+      "files": [
+        "turbopack/crates/turbo-persistence/src/db.rs (+5 -3)",
+        "turbopack/crates/turbo-persistence/src/tests.rs (+153 -1)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 101597,
+      "title": "Run render error reporting outside the work-unit scope",
+      "url": "https://github.com/vercel/next.js/pull/101597",
+      "author": "aurorascharff",
+      "mergedAt": "2026-11-14T00:42:55Z",
+      "labels": [
+        "type: next",
+        "tests"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.5.0-canary.52",
+      "body": "## Summary\n\nWith Cache Components and Partial Prefetching, timestamp reads in `onRequestError` can interrupt staged rendering and produce a secondary prerender diagnostic from the reporter. Run error reporting outside the work-unit scope so reporters can read time and randomness, including in async continuations.\n\n- Update both shared React error handlers in `create-error-handler.tsx`, covering RSC and SSR errors.\n- Add the `on-request-error-render-scope` regression fixture, checking original-error reporting and the absence of secondary diagnostics with Partial Prefetching enabled and disabled.\n- Audit the remaining hook callers, instrumentation docs, examples, upgrade guidance, and diagnostics; no other content needs changing. Repeated render-pass reports are unchanged. Lost delivery to an error tracker remains unverified.\n\nFinding: https://next-maintainer-agent.vercel.tools/agent-feedback/5036\n\n## Verification\n\n- The regression fails on unmodified canary with the reporter's `Date.now()` prerender diagnostic. All four cases pass with the fix in Turbopack development and production and Webpack production.\n- `pnpm test-start-webpack test/e2e/app-dir/on-request-error-render-scope test/e2e/on-request-error/basic` — 15 passed, including existing Node and Edge hook coverage.\n- `pnpm typescript`; focused Prettier and ESLint checks passed.\n- Hosted deployment validation not run.",
+      "files": [
+        "packages/next/src/server/app-render/create-error-handler.tsx (+6 -2)",
+        "test/e2e/app-dir/on-request-error-render-scope/app/[slug]/page.tsx (+28 -0)",
+        "test/e2e/app-dir/on-request-error-render-scope/app/[slug]/ssr-error.tsx (+8 -0)",
+        "test/e2e/app-dir/on-request-error-render-scope/app/layout.tsx (+9 -0)",
+        "test/e2e/app-dir/on-request-error-render-scope/instrumentation.ts (+25 -0)",
+        "test/e2e/app-dir/on-request-error-render-scope/on-request-error-render-scope.test.ts (+62 -0)"
+      ],
+      "filesTotal": 6
+    },
+    {
+      "number": 101737,
+      "title": "fix(next/image): check the LCP element loading state",
+      "url": "https://github.com/vercel/next.js/pull/101737",
+      "author": "aurorascharff",
+      "mergedAt": "2026-11-14T01:06:31Z",
+      "labels": [
+        "type: next",
+        "tests"
+      ],
+      "hint": "fix",
+      "release": "📦 v16.5.0-canary.52",
+      "body": "## Summary\n\nFix the development LCP warning asking for `loading=\"eager\"` when the painted image is already eager, preloaded, or prioritized and a lazy duplicate shares its resolved URL. A genuinely lazy LCP image also keeps its warning when an eager duplicate shares the URL.\n\n- Update `packages/next/src/shared/lib/get-img-props.ts` to read loading from the painted element and remove the unused URL-keyed loading metadata.\n- Add `test/development/app-dir/next-image-lcp-duplicate-src/` with four browser regression cases. Image delivery waits for both copies to hydrate, and the test confirms the actual LCP element and shared URL.\n\nAudited the other LCP warnings, image tests, Image API docs, and legacy Image implementation. No documentation or legacy API changes are needed for this loading-state correction.\n\nFinding: https://next-maintainer-agent.vercel.tools/agent-feedback/6498\n\n## Verification\n\n- All four new cases failed against unchanged canary; all four pass with the fix under both Turbopack and Webpack in Chromium.\n- Existing App Router and Pages Router LCP/preload checks: 6 passed (`pnpm test-dev-turbo test/e2e/next-image-new/app-dir/app-dir.test.ts test/e2e/next-image-new/default/default.test.ts -t 'LCP|preload|priority'`).\n- `pnpm test-unit --runTestsByPath test/unit/next-image-get-img-props.test.ts`: 42 passed.\n- Full bootstrap attempted: `pnpm build-all` stopped in the unrelated tracing native package because the selected Rust compiler rejected nightly flags. The focuse\n…(truncated)",
+      "files": [
+        "packages/next/src/shared/lib/get-img-props.ts (+6 -4)",
+        "test/development/app-dir/next-image-lcp-duplicate-src/app/[loading]/page.tsx (+10 -0)",
+        "test/development/app-dir/next-image-lcp-duplicate-src/app/images.tsx (+40 -0)",
+        "test/development/app-dir/next-image-lcp-duplicate-src/app/layout.tsx (+9 -0)",
+        "test/development/app-dir/next-image-lcp-duplicate-src/next-image-lcp-duplicate-src.test.ts (+64 -0)",
+        "test/development/app-dir/next-image-lcp-duplicate-src/next.config.ts (+5 -0)",
+        "test/development/app-dir/next-image-lcp-duplicate-src/public/hero.jpg (+0 -0)"
+      ],
+      "filesTotal": 7
+    },
+    {
+      "number": 101746,
+      "title": "Generate managed agent instructions on next dev and respect opt-outs",
+      "url": "https://github.com/vercel/next.js/pull/101746",
+      "author": "aurorascharff",
+      "mergedAt": "2026-11-14T01:19:07Z",
+      "labels": [
+        "type: next",
+        "Documentation",
+        "tests"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.5.0-canary.52",
+      "body": "## Summary\n\nCreate and refresh the managed documentation pointer in `AGENTS.md` whenever `next dev` runs, so projects are ready before their first coding-agent session. `agentRules: false` removes only the managed rules block and preserves other content.\n\n`next dev` also manages upgrade instructions (`experimental.agentUpgrade`) and enabled feedback instructions (`experimental.agentFeedback`). Each block has its own opt-out. Feedback is opt-in, requires telemetry, and is excluded from CI.\n\nHonor existing CLI telemetry opt-outs in Docker and CI when dev and build use different cache directories. These commands now read the CLI's existing preference store while keeping anonymous identifiers in their original caches.\n\nUpdate the agent guide and config references with the default behavior, version support, and independent opt-outs. Correct the existing setup guidance in the Next.js 16 upgrade guide.\n\n## Verification\n\n- Three concurrent telemetry suite runs passed without retries in both development and production, matching the flake-check modes and strict route-types setting. Preferences are isolated per fixture.\n- All 16 focused development integration tests passed, covering generation, existing files, stale documentation and upgrade blocks, idempotence, independent opt-outs, telemetry, and CI.\n- Core package build, lint, and formatting passed.\n- All 120 related unit tests passed, including 12 telemetry preference regressions.\n- All 20 telemetry CLI integration tests passed with\n…(truncated)",
+      "files": [
+        "packages/next/src/server/config-shared.ts (+9 -6)",
+        "packages/next/src/server/lib/app-info-log.ts (+6 -11)",
+        "packages/next/src/server/lib/generate-agent-files.ts (+1 -2)",
+        "packages/next/src/telemetry/storage.ts (+34 -17)",
+        "docs/01-app/02-guides/ai-agents.mdx (+18 -4)",
+        "docs/01-app/02-guides/upgrading/version-16.mdx (+1 -1)",
+        "docs/01-app/03-api-reference/05-config/01-next-config-js/agentFeedback.mdx (+6 -5)",
+        "docs/01-app/03-api-reference/05-config/01-next-config-js/agentRules.mdx (+7 -4)",
+        "docs/01-app/03-api-reference/05-config/01-next-config-js/agentUpgrade.mdx (+6 -5)",
+        "test/development/app-dir/agent-rules-auto-generate/agent-rules-auto-generate.test.ts (+26 -12)"
+      ],
+      "filesTotal": 13
+    },
+    {
+      "number": 101680,
+      "title": "docs: place shell param-order rule with build-time shells",
+      "url": "https://github.com/vercel/next.js/pull/101680",
+      "author": "icyJoseph",
+      "mergedAt": "2026-11-14T01:28:06Z",
+      "labels": [
+        "Documentation"
+      ],
+      "hint": "other",
+      "release": "📦 v16.5.0-canary.52",
+      "filesTotal": 2
+    },
+    {
+      "number": 101312,
+      "title": "Turbopack: write smaller/faster client reference manifests",
+      "url": "https://github.com/vercel/next.js/pull/101312",
+      "author": "lukesandberg",
+      "mergedAt": "2026-11-14T01:28:26Z",
+      "labels": [
+        "type: next",
+        "Turbopack",
+        "created-by: Turbopack team"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.5.0-canary.52",
+      "body": "## Summary\n\nTurbopack's `*_client-reference-manifest.js` files repeat the same chunk lists for every client reference: each `clientModules`, `ssrModuleMapping`, and `rscModuleMapping` entry of a page lists all the chunks of its chunk group, so a manifest is mostly copies of a handful of lists. On a large app the manifests totaled **1.67 GiB** on disk, were the single largest retained allocation site in the build (~1.7 GiB of the live heap at the end of `next build`), and took ~6 s to evaluate at runtime (`eval` in node).\n\nThis writes the manifest as a JS expression that evaluates to the same object, but:\n\n- writes each distinct chunk path once, in a string table `s`, with directory prefixes that repeat shared as constants (`p0+\"abc.js\"`)\n- writes each chunk list that is used more than once once, in a table `l`\n- encodes lists as runs of consecutive string indices, `r(start,length,...)`, since paths are numbered in first-seen order\n- builds entries with factories, `e(id,chunks)` / `n(id,chunks)`, instead of repeating `{\"id\":..,\"name\":\"*\",\"chunks\":..,\"async\":false}`\n- does the same for `entryJSFiles` and `entryCSSFiles` (inlined CSS contents go in the string table too, without prefix splitting)\n\n```js\n(() => {\nconst p0 = \"/_next/static/chunks/\", p1 = \"server/chunks/ssr/\", p2 = \"static/chunks/\";\nconst s = [p0+\"…js\", …];\nconst r = (...a) => { /* s[a[0]..a[0]+a[1]], … */ };\nconst l = [r(0,46), …];\nconst e = (id, chunks, async = false) => ({ id, name: \"*\", chunks, async }), n = …;\n\n…(truncated)",
+      "files": [
+        "crates/next-core/src/next_manifests/chunk_tables.rs (+460 -0)",
+        "crates/next-core/src/next_manifests/client_reference_manifest.rs (+150 -71)",
+        "crates/next-core/src/next_manifests/encode_uri_component.rs (+52 -3)",
+        "crates/next-core/src/next_manifests/mod.rs (+1 -0)",
+        "packages/next/src/bin/next.ts (+1 -1)",
+        "packages/next/src/cli/internal/static-routes-info.ts (+19 -129)"
+      ],
+      "filesTotal": 6
+    },
+    {
+      "number": 101113,
+      "title": "Enable turbopackMinifyBeforeChunking by default on canary releases",
+      "url": "https://github.com/vercel/next.js/pull/101113",
+      "author": "lukesandberg",
+      "mergedAt": "2026-11-14T02:27:44Z",
+      "labels": [
+        "type: next",
+        "Documentation",
+        "Turbopack",
+        "created-by: Turbopack team"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.5.0-canary.52",
+      "body": "Enable `experimental.turbopackMinifyBeforeChunking` by default on canary releases (when `isStableBuild()` is false, the same rule `turbopackGc` uses). An explicit value in `next.config` still wins.\n\nPer-item minification and the minified-size chunking defaults from #101010 measured as a cold-build CPU win on a large app (about −9% user CPU), neutral on warm builds and on a default create-next-app, with chunking duplicating slightly less code (see #98760 and #101010). This gets it exercised on canary before the flag is removed in the next PR.\n\n### Rebase update\n\nRebased onto the updated #101010. The default is now `result.experimental.turbopackMinifyBeforeChunking ??= !isStableBuild()`, so an explicit value still wins.",
+      "files": [
+        "packages/next/src/server/config-shared.ts (+2 -1)",
+        "packages/next/src/server/config.ts (+4 -0)",
+        "docs/01-app/03-api-reference/05-config/01-next-config-js/turbopackChunking.mdx (+2 -1)"
+      ],
+      "filesTotal": 3
+    },
+    {
+      "number": 101732,
+      "title": "turbo-tasks-backend: release the owner task before the reader side of keyed refinement",
+      "url": "https://github.com/vercel/next.js/pull/101732",
+      "author": "sokra",
+      "mergedAt": "2026-11-14T12:19:20Z",
+      "labels": [
+        "Turbopack",
+        "created-by: Turbopack team"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.5.0-canary.52",
+      "body": "## What?\n\nRelease the keyed cell owner's task lock before updating the reader side of a provisional dependency refinement. This is a minimal port onto canary's flat `EdgeSet` storage from #101489. It remains based directly on `canary`; #101734 builds on it. #101736 is now independent.\n\n## Why?\n\nMany readers can refine thousands of key dependencies on the same owner. Holding the owner while updating both sides serializes work that only needs the already-locked reader. Shortening that critical section improves initial bulk keyed registration.\n\nCanary already skips redundant owner-edge insertion (#101489), superseding #101733's implementation. Its two re-execution/edge-count tests are retained here.\n\n## How?\n\n- Inflate the reader's current forward set before repeated lookups.\n- With the reader locked, the owner pass checks both outdated and current forward membership to decide which reverse edges are new.\n- Release the owner, then update the reader's current/outdated sets. The reader stays locked throughout, so an updater that sees the new reverse edges must wait for matching reader state.\n- The backend accepts a cloneable iterator of **distinct** key hashes. The dyn-compatible manager accepts `&FxHashSet<u64>`, which the real caller already owns. Each lock phase iterates the same keys, without a buffer.\n- No broader lock-order or `task_pair` redesign is included.\n\nThe old owner-membership debug assertion is not carried over: with a large flat owner `EdgeSet`, it would add a lin\n…(truncated)",
+      "files": [
+        "turbopack/crates/turbo-tasks-backend/src/backend/mod.rs (+42 -6)",
+        "turbopack/crates/turbo-tasks-backend/src/backend/operation/update_cell.rs (+1 -1)",
+        "turbopack/crates/turbo-tasks/src/backend.rs (+5 -1)",
+        "turbopack/crates/turbo-tasks/src/manager.rs (+11 -5)",
+        "turbopack/crates/turbo-tasks/src/vc/keyed_read_ref.rs (+1 -1)",
+        "turbopack/crates/turbo-tasks/src/vc/lazy_read_ref.rs (+3 -1)",
+        "turbopack/crates/turbo-tasks-backend/tests/keyed_dependencies.rs (+292 -0)"
+      ],
+      "filesTotal": 7
+    },
+    {
+      "number": 101785,
+      "title": "Simplify the code gen that adds deployment ids conditionally",
+      "url": "https://github.com/vercel/next.js/pull/101785",
+      "author": "lukesandberg",
+      "mergedAt": "2026-11-15T01:05:09Z",
+      "labels": [
+        "type: next",
+        "Turbopack",
+        "created-by: Turbopack team"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.5.0-canary.52",
+      "body": "* Avoid touching the global multiple times\n* Avoid rewriting the same chunks array multiple times (the arrays are interned, so we intern the rewritten arrays as well)\n* Move the logic into the iffe",
+      "files": [
+        "crates/next-core/src/next_manifests/client_reference_manifest.rs (+20 -20)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 101796,
+      "title": "turbo-persistence: keep used keys across intermediate merges",
+      "url": "https://github.com/vercel/next.js/pull/101796",
+      "author": "sokra",
+      "mergedAt": "2026-11-15T01:18:58Z",
+      "labels": [
+        "Turbopack",
+        "created-by: Turbopack team"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.5.0-canary.52",
+      "body": "### What?\n\nturbo-persistence: keep the used keys (the keys read since the previous commit) alive across intermediate merges, so that a later bottom merge still writes those keys into hot SST files.\n\n### Why?\n\nA bottom merge splits its output into hot and cold files using the union of the \"used key hashes\" AMQFs of all meta files. Only meta files written by a commit record that AMQF, and a meta file is retired once all of its SST files are merged, whether by a bottom merge or an **intermediate** merge.\n\nWhen the rewrite quota (`rewrite_per_fresh_byte`) or `max_merge_jobs` leaves a shard's bottom merge for later, the selector can give that shard an intermediate merge instead. That merge can consume the last SST file of the commit that recorded the reads, which retires its meta file. The shard's later bottom merge then doesn't know the read keys and writes them all as cold.\n\nRepro with two shards: read all keys, commit C1 (records the reads), commit C2, then compact so that shard A is bottom merged and shard B intermediate merged (in the same pass with `rewrite_per_fresh_byte: 0.0`, or in a later pass after `max_merge_jobs: 1`). After the next full compaction, shard B's ~1,000 read keys are cold: the hot/cold entry counts are `(994, 1006)` instead of `(2000, 0)`.\n\n### How?\n\n- In `compact_internal`, the used keys of the meta files whose SST files are inputs of intermediate (non-bottom) merge jobs are unioned, and the meta file the compaction writes anyway records that union.\n- Th\n…(truncated)",
+      "files": [
+        "turbopack/crates/turbo-persistence/src/db.rs (+33 -4)",
+        "turbopack/crates/turbo-persistence/src/tests.rs (+132 -0)",
+        "turbopack/crates/turbo-persistence/README.md (+2 -2)"
+      ],
+      "filesTotal": 3
+    },
+    {
+      "number": 100322,
+      "title": "turbo-persistence: cover block lengths in CRCs",
+      "url": "https://github.com/vercel/next.js/pull/100322",
+      "author": "sokra",
+      "mergedAt": "2026-11-15T01:57:18Z",
+      "labels": [
+        "Turbopack",
+        "created-by: Turbopack team"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.5.0-canary.52",
+      "body": "## Summary\n\nStacked on #100313.\n\nThe 8-byte headers of SST blocks and blob files store `[uncompressed_length][crc32]`, but the CRC only covered the payload. A corrupted length therefore passed the checksum check and could:\n\n- make a reader allocate a decompression buffer of up to 4 GB;\n- flip whether a block is treated as compressed (`0` means uncompressed).\n\nThe CRC now covers the four big-endian length bytes followed by the on-disk payload. `checksum_block(uncompressed_length, data)` hashes both incrementally with `crc32fast::Hasher`, so no extra copy is made.\n\nReaders verify this checksum before using the length to allocate decompression output or to choose the decompression path. That covers:\n\n- SST lookups in mmap and file mode, plus file-backed decoded iteration and the index block read with `pread`;\n- blob reads;\n- `sst_inspect`.\n\nThe index block's checksum is now verified before its sentinel check, so a corrupted index length is reported as a checksum error.\n\nThe on-disk layout is unchanged, but the meaning of the checksum changes. Caches written by older builds fail validation and are treated as cache corruption.\n\nIteration still passes medium value blocks to compaction as raw bytes without decompressing them. Their original length and CRC are preserved through the copy, so a corrupted block is detected when the copied value is read. The README documents the new checksum coverage for SST blocks and blob files.\n\nNot covered: a CRC detects accidental corruption, not ta\n…(truncated)",
+      "files": [
+        "turbopack/crates/turbo-persistence/src/bin/sst_inspect.rs (+21 -4)",
+        "turbopack/crates/turbo-persistence/src/compression.rs (+27 -3)",
+        "turbopack/crates/turbo-persistence/src/db.rs (+3 -2)",
+        "turbopack/crates/turbo-persistence/src/static_sorted_file.rs (+31 -15)",
+        "turbopack/crates/turbo-persistence/src/static_sorted_file_builder.rs (+243 -6)",
+        "turbopack/crates/turbo-persistence/src/tests.rs (+47 -0)",
+        "turbopack/crates/turbo-persistence/src/write_batch.rs (+1 -1)",
+        "turbopack/crates/turbo-persistence/README.md (+4 -4)"
+      ],
+      "filesTotal": 8
+    },
+    {
+      "number": 101766,
+      "title": "turbo-tasks-backend: store collectibles dependents in an EdgeSet",
+      "url": "https://github.com/vercel/next.js/pull/101766",
+      "author": "lukesandberg",
+      "mergedAt": "2026-11-15T20:00:43Z",
+      "labels": [
+        "Turbopack",
+        "created-by: Turbopack team"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.5.0-canary.52",
+      "body": "## Summary\n\n`collectibles_dependents`, the reverse of a task's collectibles dependencies, is now an `EdgeSet` like the other reverse edge sets (#101489): a flat array, appended to without a lookup, instead of an `AutoSet`.\n\nThat needs the reverse edge to be added only when it's new. Reading collectibles now locks the source and the reader together (#101548), so the read uses the same gate as cell and output reads: the reader's forward edge is added first, and the dependent is pushed only when that edge is new. An edge from the reader's previous execution, or from an earlier read in the same execution, already has its reverse edge.\n\nThe set is small in practice, so the memory win is small too. This mainly makes all reverse edges work the same way. Eviction also flattens it now, since `TaskStorage::shrink_edge_sets` covers every `EdgeSet` field.\n\n## Verification\n\n- `cargo nextest r -p turbo-tasks-backend`, also with `--features verify_aggregation_graph`. This includes `collectibles_read_race`. In debug builds `EdgeSet::push` asserts the value is new.",
+      "files": [
+        "turbopack/crates/turbo-tasks-backend/src/backend/mod.rs (+7 -3)",
+        "turbopack/crates/turbo-tasks-backend/src/backend/storage_schema.rs (+4 -4)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 100612,
+      "title": "Remove stale .next/dev/types in next typegen and next build",
+      "url": "https://github.com/vercel/next.js/pull/100612",
+      "author": "lukesandberg",
+      "mergedAt": "2026-11-15T21:41:08Z",
+      "labels": [
+        "type: next",
+        "Documentation",
+        "created-by: Turbopack team",
+        "tests"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.5.0-canary.52",
+      "body": "## Summary\n\n`tsconfig.json` includes both `.next/types/**/*.ts` and `.next/dev/types/**/*.ts`. After `next dev` stops, nothing updates `.next/dev/types` again. If a route is then moved, renamed or deleted, the stale `validator.ts` still imports the old files and constrains the old routes:\n\n- `next typegen && tsc --noEmit` fails with TS2307 (`Cannot find module '../../../app/before/page.js'`) and TS2344 (`LayoutRoutes` constraint). Running `next typegen` again does not help.\n- `next build` fails the same way with the default TypeScript CLI type check (`experimental.useTypeScriptCli`). That check covers the whole tsconfig project, so the existing dev-types filter on the TypeScript API path doesn't apply (#96620).\n\nUntil now, the only workaround was deleting `.next/dev/types` by hand.\n\nThis PR makes `next typegen` and `next build` (before type checking) remove `<distDir>/dev/types` when no `next dev` server is running. `next dev` regenerates these files on startup, so nothing is lost.\n\n- **Running dev server:** detected through the existing dev lockfile (`experimental.lockDistDir`, `<distDir>/dev/lock`).\n  - If the lock is held, the types are left alone, since that server keeps them up to date.\n  - Otherwise the lock is held while deleting, so a `next dev` that starts at the same time waits instead of having its fresh types removed.\n  - Without a real lock (`lockDistDir` disabled, or WASM bindings) this is best-effort.\n- **Scope:** only `dev/types` is removed. The rest of `.next\n…(truncated)",
+      "files": [
+        "packages/next/src/build/index.ts (+10 -0)",
+        "packages/next/src/build/lockfile.ts (+13 -7)",
+        "packages/next/src/cli/next-typegen.ts (+5 -0)",
+        "packages/next/src/lib/typescript/remove-stale-dev-types.ts (+54 -0)",
+        "packages/next/src/lib/typescript/runTypeCheck.ts (+2 -1)",
+        "packages/next/src/lib/typescript/type-paths.ts (+2 -1)",
+        "docs/01-app/03-api-reference/06-cli/next.mdx (+1 -1)",
+        "packages/next/src/build/lockfile.test.ts (+26 -0)",
+        "test/development/stale-dev-types/fixture/app/before/layout.tsx (+3 -0)",
+        "test/development/stale-dev-types/fixture/app/before/page.tsx (+3 -0)"
+      ],
+      "filesTotal": 16
+    }
+  ],
+  "errors": [],
+  "excluded": {
+    "bots": {
+      "next-js-bot[bot]": 1
+    }
+  }
+}

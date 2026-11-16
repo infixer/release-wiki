@@ -1,0 +1,740 @@
+{
+  "kind": "repo",
+  "repo": "oxc-project/oxc",
+  "branch": "main",
+  "collectedAt": "2026-11-16T01:07:10Z",
+  "range": {
+    "from": "2026-11-13T01:30:34Z",
+    "to": "2026-11-16T01:07:10Z"
+  },
+  "maxPrs": 30,
+  "latest": {
+    "stable": {
+      "tag": "oxlint_v1.93.0",
+      "publishedAt": "2026-11-09T11:47:15Z",
+      "url": "https://github.com/oxc-project/oxc/releases/tag/oxlint_v1.93.0"
+    },
+    "prerelease": null
+  },
+  "releasesInRange": [],
+  "prs": [
+    {"number":29358,"title":"perf(parser): reduce arena allocations and reallocations","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":29395,"title":"chore(rust): bump MSRV to 1.98","hint":"other","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 29390,
+      "title": "feat(lexer): complete NEON support for aarch64",
+      "url": "https://github.com/oxc-project/oxc/pull/29390",
+      "author": "ShanonJackson",
+      "mergedAt": "2026-11-13T02:24:27Z",
+      "labels": [
+        "A-lexer"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "- Adds NEON versions of compress_blocks, build_spans, lanes_post, find, bracket_bits and the comment scans, so aarch64 no longer runs the generic code for them\n- PairLuts, BCOMPACT and lic_first move out of the AVX2 modules since both SIMD backends use them, and new tests check build_spans and the comment scans against scalar references on every backend\n- Fixes block comment scans skipping a newline as the last byte of an unterminated comment, which made the backends disagree\n- Lexer conformance unchanged on NEON and generic\n\nPerf on an M4 Pro against main, cycles per byte: minified bundles 1.43-1.57x faster, unminified sources 1.22-1.30x, 1.39x geomean.",
+      "files": [
+        "crates/oxc_lexer/src/pipeline/chunk.rs (+35 -1)",
+        "crates/oxc_lexer/src/pipeline/classify/neon.rs (+2 -16)",
+        "crates/oxc_lexer/src/pipeline/compress/avx2/mod.rs (+6 -28)",
+        "crates/oxc_lexer/src/pipeline/compress/avx2/tests.rs (+0 -83)",
+        "crates/oxc_lexer/src/pipeline/compress/common.rs (+22 -1)",
+        "crates/oxc_lexer/src/pipeline/compress/mod.rs (+16 -7)",
+        "crates/oxc_lexer/src/pipeline/compress/neon.rs (+279 -0)",
+        "crates/oxc_lexer/src/pipeline/compress/pair_luts.rs (+15 -14)",
+        "crates/oxc_lexer/src/pipeline/compress/tests.rs (+138 -0)",
+        "crates/oxc_lexer/src/pipeline/find/avx2.rs (+1 -2)"
+      ],
+      "filesTotal": 21
+    },
+    {"number":29397,"title":"perf(str): hash identifiers without branching on length","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 29408,
+      "title": "fix(lexer): fix source length assertion",
+      "url": "https://github.com/oxc-project/oxc/pull/29408",
+      "author": "overlookmotel",
+      "mergedAt": "2026-11-13T03:41:47Z",
+      "labels": [
+        "A-lexer"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Fix an edge case unsoundness bug.\n\n`Lexer::lex` asserted `src.len() >= n + PAD`. In release builds, `n + PAD` can wrap around (e.g. when `n == usize::MAX`), so the assertion could pass with `n` far past the end of `src`, and the lexer would then read out of bounds.\n\nUse `n.saturating_add(PAD)` instead. A slice is at most `isize::MAX` bytes, so it can never be as long as a saturated `usize::MAX`, and the assertion fails as it should.",
+      "files": [
+        "crates/oxc_lexer/src/pipeline/lexer.rs (+24 -3)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 29409,
+      "title": "fix(lexer): do not drop UTF-8 validation errors in TSX type arguments",
+      "url": "https://github.com/oxc-project/oxc/pull/29409",
+      "author": "overlookmotel",
+      "mergedAt": "2026-11-13T03:42:03Z",
+      "labels": [
+        "A-lexer"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Fix a soundness bug related to UTF-8 validation.\n\nIn TSX files, the lexer skips over type arguments on a JSX element (`<Foo<T> x />`) without regard to their content, and drops any diagnostics inside them, because they may be spurious.\n\nThat also dropped `InvalidUtf8` diagnostics, which are never spurious:\n\n- UTF-8 validation error. Invalid UTF-8 in a type argument lexed with no error at all.\n- The \"File appears to be binary\" error for a raw U+FFFD in code. `oxc_parser` reports that in type arguments too.\n\nKeep `InvalidUtf8` diagnostics in those ranges.\n\nWithout this change, a caller could assume that a source `&[u8]` that lexed without errors with `validate_utf8` option enabled was safe to convert to a UTF-8 `&str`, where in fact this would be UB.",
+      "files": [
+        "crates/oxc_lexer/src/pipeline/lexer.rs (+7 -1)",
+        "crates/oxc_lexer/tests/diagnostics.rs (+19 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {"number":29410,"title":"ci(miri): bump Miri nightly to satisfy MSRV 1.98","hint":"other","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 28553,
+      "title": "fix(react-compiler): preserve ref mutation hints",
+      "url": "https://github.com/oxc-project/oxc/pull/28553",
+      "author": "Aschenbath",
+      "mergedAt": "2026-11-13T04:02:04Z",
+      "labels": [
+        "A-linter",
+        "A-cli",
+        "A-linter-plugins",
+        "A-react-compiler"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Include the upstream React Compiler hint to rename ref variables with a `Ref` suffix when an immutable value is assigned through `.current`. Both mutation diagnostic paths now preserve the hint, including hooks imported through re-exports such as `@wordpress/element`.\n\nAdd compiler and Oxlint CLI fixtures covering the reported assignments, the rename workaround, and an unrelated property write. Reviewed and accepted the expected compiler snapshots with Insta. Hint behavior was compared with `eslint-plugin-react-hooks@7.1.1` and `babel-plugin-react-compiler@1.0.0`; the existing difference in prop-mutation wording is unchanged.\n\nCloses #28279\n\nLocal validation:\n\n- `cargo test -p oxc_react_compiler` — passed.\n- `just lint -p oxc_react_compiler` — passed.\n- `CARGO_BUILD_JOBS=1 just test -p oxc_linter` — 1,301 passed, 8 ignored. The initial parallel build received SIGKILL; the single-job retry passed.\n- `CARGO_BUILD_JOBS=1 pnpm --dir apps/oxlint build-test` — passed.\n- `pnpm --dir apps/oxlint test --update -t react_immutability_ref_hint` — passed; reviewed the generated CLI snapshot.\n- `pnpm --dir apps/oxlint test` — 647 passed, 1 skipped, 1 failed: the unchanged `RuleTester > errors when parsing failure` snapshot expects `let` to fail parsing. Main's #28438 now accepts that sloppy-mode expression; this path does not run React Compiler. No unrelated snapshot was accepted.\n- `CARGO_BUILD_JOBS=1 pnpm --dir napi/transform-react build-test && pnpm --dir napi/transform-react test` — bu\n…(truncated)",
+      "files": [
+        "crates/oxc_react_compiler/src/diagnostics.rs (+10 -1)",
+        "crates/oxc_react_compiler/src/react_compiler_inference/infer_mutation_aliasing_effects.rs (+20 -2)",
+        "apps/oxlint/test/fixtures/react_immutability_ref_hint/.oxlintrc.json (+5 -0)",
+        "apps/oxlint/test/fixtures/react_immutability_ref_hint/files/index.tsx (+44 -0)",
+        "apps/oxlint/test/fixtures/react_immutability_ref_hint/output.snap.md (+59 -0)",
+        "crates/oxc_react_compiler/fixtures/error.invalid-ref-hint.js (+4 -0)",
+        "crates/oxc_react_compiler/tests/snapshots/error.assign-ref-in-effect-hint.snap (+1 -1)",
+        "crates/oxc_react_compiler/tests/snapshots/error.invalid-mutate-context-in-callback.snap (+1 -1)",
+        "crates/oxc_react_compiler/tests/snapshots/error.invalid-ref-hint.snap (+9 -0)"
+      ],
+      "filesTotal": 9
+    },
+    {
+      "number": 29333,
+      "title": "feat(oxfmt): bump prettier to 3.10.1",
+      "url": "https://github.com/oxc-project/oxc/pull/29333",
+      "author": "leaysgur",
+      "mergedAt": "2026-11-13T04:47:45Z",
+      "labels": [
+        "A-cli",
+        "A-formatter"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "- bump oxfmt bundled prettier version to `3.10.1`\n- Follow renamed Prettier test paths and ignore new pre-stage-3 syntax in `run_prettier.ts`\n- Remove or reclassify divergences resolved or changed by 3.10\n  - This PR only covers yaml, markdown, css/scss/less, graphql, others are followed up later\n\nNotable changes for each langage:\n\n- graphql: preserve blank lines between dangling comments\n- markdown: keep the blank line before a nested list after any HTML block\n- css: keep a whitespace-only custom property value before `!important`\n- scss: keep comparisons together in control directive conditions with logical operators",
+      "files": [
+        "apps/oxfmt/conformance/run_prettier.ts (+26 -14)",
+        "apps/oxfmt/package.json (+1 -1)",
+        "crates/oxc_formatter_css/src/print/scss.rs (+39 -15)",
+        "crates/oxc_formatter_css/src/print/selector.rs (+2 -3)",
+        "crates/oxc_formatter_css/src/print/statement.rs (+14 -4)",
+        "crates/oxc_formatter_css/src/print/value.rs (+1 -1)",
+        "crates/oxc_formatter_graphql/src/comments.rs (+7 -6)",
+        "crates/oxc_formatter_graphql/src/print/string.rs (+0 -3)",
+        "crates/oxc_formatter_markdown/src/print/block.rs (+2 -4)",
+        "crates/oxc_formatter_markdown/src/print/link.rs (+1 -1)"
+      ],
+      "filesTotal": 56
+    },
+    {"number":29334,"title":"docs(oxfmt): update htmlish and oxfmt divergences","hint":"other","release":"⏳ 未リリース","brief":true},
+    {"number":29336,"title":"docs(formatter): classify js/ts conformance failures for prettier 3.10","hint":"other","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 29343,
+      "title": "fix(formatter_css): print `@supports selector()` like rule selector",
+      "url": "https://github.com/oxc-project/oxc/pull/29343",
+      "author": "leaysgur",
+      "mergedAt": "2026-11-13T04:49:04Z",
+      "labels": [
+        "A-cli",
+        "A-formatter"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "- Bump oxc-css-parser to 0.0.22: an invalid `selector()` reads as `<general-enclosed>` instead of a syntax error\n- `selector()` lists print one per line, the parens opening when broken\n- An invalid `selector()` prints as `<general-enclosed>`, which no longer adds a space after `:` / `,`",
+      "files": [
+        "Cargo.lock (+2 -2)",
+        "Cargo.toml (+1 -1)",
+        "crates/oxc_formatter_css/src/print/at_rule.rs (+38 -20)",
+        "crates/oxc_formatter_css/src/print/value.rs (+1 -1)",
+        "apps/oxfmt/conformance/snapshots/prettier.snap.md (+2 -2)",
+        "crates/oxc_formatter_css/DIVERGENCES.md (+45 -1)",
+        "crates/oxc_formatter_css/tests/fixtures/format/css/at-rule-supports.css (+13 -0)",
+        "crates/oxc_formatter_css/tests/fixtures/format/css/at-rule-supports.css.snap (+55 -0)",
+        "crates/oxc_formatter_css/tests/fixtures/format/css/media-general-enclosed.css (+4 -1)",
+        "crates/oxc_formatter_css/tests/fixtures/format/css/media-general-enclosed.css.snap (+12 -3)"
+      ],
+      "filesTotal": 12
+    },
+    {
+      "number": 29345,
+      "title": "feat(formatter_graphql): support empty selection sets and braced unicode escapes",
+      "url": "https://github.com/oxc-project/oxc/pull/29345",
+      "author": "leaysgur",
+      "mergedAt": "2026-11-13T04:49:53Z",
+      "labels": [
+        "A-cli",
+        "A-formatter"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "- Bump oxc-graphql-parser to 0.0.10: empty selection sets, `\\u{...}` escapes and surrogate pairs\n- Print regular strings from the parser's cooked value",
+      "files": [
+        "Cargo.lock (+2 -2)",
+        "Cargo.toml (+1 -1)",
+        "crates/oxc_formatter_graphql/src/print/selection.rs (+0 -1)",
+        "crates/oxc_formatter_graphql/src/print/string.rs (+16 -166)",
+        "apps/oxfmt/conformance/snapshots/prettier.snap.md (+1 -22)",
+        "crates/oxc_formatter_graphql/AGENTS.md (+4 -3)",
+        "crates/oxc_formatter_graphql/DIVERGENCES.md (+1 -0)",
+        "crates/oxc_formatter_graphql/tests/fixtures/graphql/empty-selection-set.graphql (+16 -0)",
+        "crates/oxc_formatter_graphql/tests/fixtures/graphql/empty-selection-set.graphql.snap (+79 -0)",
+        "crates/oxc_formatter_graphql/tests/fixtures/graphql/string-escapes.graphql (+2 -0)"
+      ],
+      "filesTotal": 11
+    },
+    {
+      "number": 29348,
+      "title": "fix(formatter/htmlish): print CDATA sections as nodes of their own",
+      "url": "https://github.com/oxc-project/oxc/pull/29348",
+      "author": "leaysgur",
+      "mergedAt": "2026-11-13T04:50:17Z",
+      "labels": [
+        "A-cli",
+        "A-formatter"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "- A section is one inline node printed as written, no longer merged into the texts around it\n- Drop `DIVERGENCES.md#cdata-as-written`: the output now matches Prettier 3.10",
+      "files": [
+        "crates/oxc_formatter_htmlish/src/print/children.rs (+3 -0)",
+        "crates/oxc_formatter_htmlish/src/print/element.rs (+1 -1)",
+        "crates/oxc_formatter_htmlish/src/print/mod.rs (+3 -3)",
+        "crates/oxc_formatter_htmlish/src/print/text.rs (+4 -11)",
+        "crates/oxc_formatter_htmlish/src/tree/build/merge.rs (+1 -21)",
+        "crates/oxc_formatter_htmlish/src/tree/build/mod.rs (+0 -10)",
+        "crates/oxc_formatter_htmlish/src/tree/mod.rs (+2 -5)",
+        "apps/oxfmt/conformance/snapshots/prettier.snap.md (+1 -9)",
+        "crates/oxc_formatter_htmlish/DIVERGENCES.md (+0 -22)",
+        "crates/oxc_formatter_htmlish/tests/fixtures/html/cdata-as-text.html.snap (+0 -69)"
+      ],
+      "filesTotal": 16
+    },
+    {
+      "number": 29351,
+      "title": "fix(formatter): keep parens around `<` on the left of `>`",
+      "url": "https://github.com/oxc-project/oxc/pull/29351",
+      "author": "leaysgur",
+      "mergedAt": "2026-11-13T04:51:39Z",
+      "labels": [
+        "A-cli",
+        "A-formatter"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "e.g. `(a < b) > c`: TS reads `a < b > (c)` as a call of `a<b>`.",
+      "files": [
+        "crates/oxc_formatter/src/print/binary_like_expression.rs (+8 -1)",
+        "apps/oxfmt/conformance/snapshots/prettier.snap.md (+2 -7)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 29353,
+      "title": "fix(formatter): print sequence in `yield` and unary like in `return`",
+      "url": "https://github.com/oxc-project/oxc/pull/29353",
+      "author": "leaysgur",
+      "mergedAt": "2026-11-13T04:52:37Z",
+      "labels": [
+        "A-cli",
+        "A-formatter"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "A sequence in `yield` / a unary prints like in `return`: no doubled parens, indented when broken.",
+      "files": [
+        "crates/oxc_formatter/src/parentheses/expression.rs (+2 -0)",
+        "crates/oxc_formatter/src/print/return_or_throw_statement.rs (+1 -16)",
+        "crates/oxc_formatter/src/print/sequence_expression.rs (+11 -3)",
+        "apps/oxfmt/conformance/snapshots/prettier.snap.md (+3 -9)",
+        "crates/oxc_formatter/DIVERGENCES.md (+1 -1)",
+        "crates/oxc_formatter/tests/fixtures/js/comments/type-cast-comment-inside-added-parens.js (+1 -1)",
+        "crates/oxc_formatter/tests/fixtures/js/comments/type-cast-comment-inside-added-parens.js.snap (+5 -5)"
+      ],
+      "filesTotal": 7
+    },
+    {
+      "number": 29392,
+      "title": "fix(formatter): keep a blank line between dangling comments",
+      "url": "https://github.com/oxc-project/oxc/pull/29392",
+      "author": "leaysgur",
+      "mergedAt": "2026-11-13T04:53:38Z",
+      "labels": [
+        "A-cli",
+        "A-formatter"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "As like other places.",
+      "files": [
+        "crates/oxc_formatter/src/formatter/trivia.rs (+9 -8)",
+        "apps/oxfmt/conformance/snapshots/prettier.snap.md (+3 -7)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 29393,
+      "title": "fix(formatter): keep a comment after `TSPropertySignature`'s `:`",
+      "url": "https://github.com/oxc-project/oxc/pull/29393",
+      "author": "leaysgur",
+      "mergedAt": "2026-11-13T04:54:36Z",
+      "labels": [
+        "A-cli",
+        "A-formatter"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "",
+      "files": [
+        "crates/oxc_formatter/src/print/mod.rs (+10 -4)",
+        "tasks/track_memory_allocations/allocs_formatter.yaml (+2 -2)",
+        "apps/oxfmt/conformance/snapshots/prettier.snap.md (+2 -4)"
+      ],
+      "filesTotal": 3
+    },
+    {
+      "number": 29407,
+      "title": "fix(formatter): print binaryish or `yield` args like `return`",
+      "url": "https://github.com/oxc-project/oxc/pull/29407",
+      "author": "leaysgur",
+      "mergedAt": "2026-11-13T04:55:35Z",
+      "labels": [
+        "A-cli",
+        "A-formatter"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Aligned with Prettier 3.10.\n\nExtra parens in:\n\n```js\n  yield (\n    task\n      // An own-line comment in the argument wraps it in parens, as for `return`\n      .run()\n  );\n```\n\nis kept for Prettier compatible.",
+      "files": [
+        "crates/oxc_formatter/src/print/binary_like_expression.rs (+2 -0)",
+        "crates/oxc_formatter/src/print/mod.rs (+0 -10)",
+        "crates/oxc_formatter/src/print/return_or_throw_statement.rs (+23 -9)",
+        "tasks/track_memory_allocations/allocs_formatter.yaml (+2 -2)",
+        "apps/oxfmt/conformance/snapshots/prettier.snap.md (+2 -8)",
+        "crates/oxc_formatter/tests/fixtures/js/yield/issue-16197.js (+1 -1)",
+        "crates/oxc_formatter/tests/fixtures/js/yield/issue-16197.js.snap (+11 -7)"
+      ],
+      "filesTotal": 7
+    },
+    {
+      "number": 29411,
+      "title": "fix(formatter):  break a conditional type alias with a generic constructor type after `=`",
+      "url": "https://github.com/oxc-project/oxc/pull/29411",
+      "author": "leaysgur",
+      "mergedAt": "2026-11-13T04:56:36Z",
+      "labels": [
+        "A-cli",
+        "A-formatter"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Just added `TSConstructorType` to `is_generic` check.",
+      "files": [
+        "crates/oxc_formatter/src/utils/assignment_like.rs (+3 -0)",
+        "apps/oxfmt/conformance/snapshots/prettier.snap.md (+1 -3)"
+      ],
+      "filesTotal": 2
+    },
+    {"number":29412,"title":"docs(formatter): re-check divergences whose pins changed in Prettier 3.10","hint":"other","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 29354,
+      "title": "fix(formatter): keep the `;` of a lone statement in a Vue event handler",
+      "url": "https://github.com/oxc-project/oxc/pull/29354",
+      "author": "leaysgur",
+      "mergedAt": "2026-11-13T06:27:34Z",
+      "labels": [
+        "A-cli",
+        "A-formatter"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Closes #24361\n\nA Vue event handler's lone expression statement now keeps its `;`, whatever `semi` says.\n\n```vue\n\n<button @click=\"a = !a;\"></button>\n\n<button @click=\"a = !a\"></button>\n\n<button @click=\"a = !a;\"></button>\n```\n\nVue's compiler returns the handler's value only from code without a `;` (`$event => (a = !a)` vs `$event => { a = !a; }`), and vue-tsc (`@vue/language-core` 3.3.14) types that value: with a prop typed `() => void | Promise<void>`, the formatted handler failed to type-check (`TS2322`).\n\nvue-tsc reads a trailing `;` only (`ast.text[endOfFileToken.pos - 1] !== ';'`), not the compiler's `exp.content.includes(';')`, so the top level's last `;` is all its typing depends on, and that is what this keeps.\n\nUntil now, only a reference or a function kept its `;` (`is_called_by_host`). That special case is gone, so `oxc_formatter` no longer encodes which expressions the host calls.\nNo option, unlike the issue asks: the `;` is a written signal of how the handler reads, not a style, and keeping it as written costs nothing.",
+      "files": [
+        "crates/oxc_formatter/src/embed_context.rs (+3 -5)",
+        "crates/oxc_formatter/src/formatter/context.rs (+1 -1)",
+        "crates/oxc_formatter/src/print/embedded/program.rs (+7 -32)",
+        "apps/oxfmt/DIVERGENCES.md (+35 -3)",
+        "apps/oxfmt/conformance/fixtures/js-in-vue/handler-lone-statement.vue (+1 -0)",
+        "apps/oxfmt/conformance/fixtures/js-in-vue/handler-lone-statement.vue.snap.md (+5 -2)",
+        "apps/oxfmt/conformance/fixtures/js-in-vue/handler-statements-semi-false.vue.snap.md (+2 -2)",
+        "apps/oxfmt/conformance/snapshots/prettier.snap.md (+5 -2)",
+        "crates/oxc_formatter/AGENTS.md (+16 -10)",
+        "crates/oxc_formatter_htmlish/AGENTS.md (+12 -9)"
+      ],
+      "filesTotal": 10
+    },
+    {"number":29413,"title":"ci(miri): run on GitHub-hosted runner with cache, shrink slowest test under Miri","hint":"other","release":"⏳ 未リリース","brief":true},
+    {"number":29404,"title":"chore(ci): remove spelling checks","hint":"other","release":"⏳ 未リリース","brief":true},
+    {"number":29414,"title":"perf(lexer): cut NEON lexing cost in carve, coalesce and compress","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":29418,"title":"refactor(formatter_htmlish/vue): bump parser deps, keep `v-pre:arg` as written","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":29420,"title":"chore(ci): remove leftover spellchecker comments","hint":"other","release":"⏳ 未リリース","brief":true},
+    {"number":29417,"title":"ci(github): deny compiler warnings in every CI job","hint":"other","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 29378,
+      "title": "fix(linter/eslint/func-style): report functions sharing type names",
+      "url": "https://github.com/oxc-project/oxc/pull/29378",
+      "author": "abdul-karim-mia",
+      "mergedAt": "2026-11-13T11:03:33Z",
+      "labels": [
+        "A-linter"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Report function declarations that share a name with a TypeScript type alias, interface, or namespace, matching ESLint. Only actual overload signatures suppress the implementation diagnostic.\n\nLimit overload lookup to TypeScript files so repeated JavaScript declarations avoid repeated semantic scans. Cover declaration order, overloads mixed with type declarations, named-export overrides, and JavaScript redeclarations.\n\nFixes #29321.",
+      "files": [
+        "crates/oxc_linter/src/rules/eslint/func_style.rs (+118 -4)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 29352,
+      "title": "fix(linter/unicorn/prefer-date-now): preserve negation and comments",
+      "url": "https://github.com/oxc-project/oxc/pull/29352",
+      "author": "guru-irl",
+      "mergedAt": "2026-11-13T11:10:50Z",
+      "labels": [
+        "A-linter"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Preserve unary negation when replacing `new Date()` with `Date.now()`, and keep token boundaries when removing unary `+`. For example, `-new Date()` becomes `-Date.now()` and `return+new Date` becomes `return Date.now()`.\n\nWithhold fixes that would discard comments, matching `eslint-plugin-unicorn`, while retaining diagnostics. Comments outside the replacement span do not block fixes. Cover parentheses, TypeScript wrappers, keyword spacing, and comments across the rule's fix paths.",
+      "files": [
+        "crates/oxc_linter/src/rules/unicorn/prefer_date_now.rs (+56 -3)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 29419,
+      "title": "fix(react-compiler): only report zero-argument new Date in render body",
+      "url": "https://github.com/oxc-project/oxc/pull/29419",
+      "author": "Boshen",
+      "mergedAt": "2026-11-13T11:17:34Z",
+      "labels": [
+        "A-react-compiler"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Closes #29094\n\n## Summary\n\nAfter #26894 made zero-argument `new Date()` impure, `react/purity` started reporting `new Date()` in callbacks that only run on events, such as React Hook Form submit handlers:\n\n```tsx\nconst onSubmit = async (formData) => {\n  await create({ ...formData, createdAt: new Date(), updatedAt: new Date() });\n};\nreturn <form onSubmit={form.handleSubmit(onSubmit)} />;\n```\n\n**Cause:** a callback passed to an unknown function (`form.handleSubmit(cb)`, `debounce(cb)`) is assumed to run during render, so its impure calls are reported. That assumption already applied to `Date.now()`. Once #26894 added `new Date()` to the impure calls, code that had never been flagged started being reported after upgrading.\n\n**Fix:** unlike upstream, argument-dependent impurity (currently only zero-argument `new Date()`) is reported only in the component or hook body, not inside nested functions. Always-impure functions such as `Date.now()`, `Math.random()` and `performance.now()` are unchanged.\n\n## Behavior\n\n| Code | Before | After | Upstream |\n| --- | --- | --- | --- |\n| `new Date()` in `form.handleSubmit(onSubmit)` callback | error | no error | error |\n| `new Date()` in `debounce(onClick)` callback | error | no error | error |\n| `Date.now()` in `debounce(onClick)` callback | error | error | error |\n| `const now = new Date()` in render | error | error | error |\n\nUpstream is `babel-plugin-react-compiler` at react `59aff3e18c` with the `eslint-plugin-react-hooks` compiler options\n…(truncated)",
+      "files": [
+        "crates/oxc_react_compiler/src/react_compiler_inference/infer_mutation_aliasing_effects.rs (+8 -1)",
+        "crates/oxc_react_compiler/fixtures/new-date-in-callback-compiles.js (+27 -0)",
+        "crates/oxc_react_compiler/fixtures/new-date-in-callback.js (+29 -0)",
+        "crates/oxc_react_compiler/tests/snapshots/new-date-in-callback-compiles.snap (+76 -0)",
+        "crates/oxc_react_compiler/tests/snapshots/new-date-in-callback.snap (+38 -0)"
+      ],
+      "filesTotal": 5
+    },
+    {"number":29423,"title":"perf(parser): avoid token loop restart after newlines","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 29430,
+      "title": "fix(linter/react/exhaustive-deps): stop autofixing missing dependency arrays",
+      "url": "https://github.com/oxc-project/oxc/pull/29430",
+      "author": "camc314",
+      "mergedAt": "2026-11-13T11:30:34Z",
+      "labels": [
+        "A-linter"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Report `useMemo(() => compute())` and `useCallback(() => onDone())` without a fix or suggestion, matching eslint-plugin-react-hooks. Adding `[]` changes behavior by retaining the initial values read by the callbacks.\n\nUpdate the rule's fix metadata and add regression coverage for inline callbacks, named callbacks, and React-qualified calls, checking that both safe and all-fixes modes leave the source unchanged.\n\nFixes #29319",
+      "files": [
+        "crates/oxc_linter/src/rules/react/exhaustive_deps.rs (+39 -17)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 29433,
+      "title": "fix(linter/unicorn/prefer-spread): avoid stack overflow on cyclic initializers",
+      "url": "https://github.com/oxc-project/oxc/pull/29433",
+      "author": "camc314",
+      "mergedAt": "2026-11-13T11:53:35Z",
+      "labels": [
+        "A-linter"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Cyclic initializers such as `var a = a; a = []; a.slice();` make `unicorn/prefer-spread` recurse until the stack overflows. Follow initializers iteratively and track visited symbols, skipping diagnostics and autofixes when a symbol repeats. This preserves normal alias handling and covers both `.slice()` and `.concat()`.",
+      "files": [
+        "crates/oxc_linter/src/rules/unicorn/prefer_spread.rs (+90 -43)"
+      ],
+      "filesTotal": 1
+    },
+    {"number":29406,"title":"ci(github): skip heavy jobs on mid-stack PRs","hint":"other","release":"⏳ 未リリース","brief":true},
+    {"number":27515,"title":"refactor(lsp): expect always `Capabilities` set for other requests besides `initialize`","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 29290,
+      "title": "fix(transformer/react-refresh): recognize TypeScript wrappers in HOC arguments",
+      "url": "https://github.com/oxc-project/oxc/pull/29290",
+      "author": "camc314",
+      "mergedAt": "2026-11-13T15:55:35Z",
+      "labels": [
+        "A-transformer"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "React Refresh skips HOC components whose arguments have TypeScript wrappers, such as `memo(Page as any)`, `memo(Page!)`, and `memo(Page satisfies any)`, leaving them without `$RefreshReg$` registrations.\n\nThe component search runs in `enter_program`, before the shared traversal erases TypeScript wrappers in descendant expressions. Use `get_inner_expression_mut()` before classifying each expression, following the same pattern used by the recursive optional-chaining transform in [885e37f8eb2](https://github.com/oxc-project/oxc/commit/885e37f8eb2dba6a245cbf0a23a084534d0e9f81).\n\n### Example\n\nWith TypeScript removal and JSX Refresh enabled, using the classic JSX runtime and the default syntax target:\n\nInput:\n\n```tsx\nimport { memo } from 'react';\nimport Page from './Page';\n\nexport const A = memo(Page as any);\n```\n\nBefore output:\n\n```js\nimport { memo } from \"react\";\nimport Page from \"./Page\";\nexport const A = memo(Page);\n```\n\nAfter output:\n\n```js\nimport { memo } from \"react\";\nimport Page from \"./Page\";\nexport const A = memo(Page);\n_c = A;\nvar _c;\n$RefreshReg$(_c, \"A\");\n```\n\n`A` now receives its Refresh registration. Regression coverage includes nested wrappers and HOCs, inline functions, and default exports.\n\nFixes #29281",
+      "files": [
+        "crates/oxc_transformer/src/jsx/refresh.rs (+2 -0)",
+        "tasks/transform_conformance/snapshots/oxc.snap.md (+2 -2)",
+        "tasks/transform_conformance/tests/babel-plugin-transform-react-jsx/test/fixtures/oxc/refresh-typescript-wrappers/input.tsx (+19 -0)",
+        "tasks/transform_conformance/tests/babel-plugin-transform-react-jsx/test/fixtures/oxc/refresh-typescript-wrappers/options.json (+7 -0)",
+        "tasks/transform_conformance/tests/babel-plugin-transform-react-jsx/test/fixtures/oxc/refresh-typescript-wrappers/output.js (+45 -0)"
+      ],
+      "filesTotal": 5
+    },
+    {"number":29439,"title":"docs(minifier): require examples in fix and optimization PRs","hint":"other","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 29436,
+      "title": "fix(ecmascript): prefer hex integers when lengths tie",
+      "url": "https://github.com/oxc-project/oxc/pull/29436",
+      "author": "camc314",
+      "mergedAt": "2026-11-13T16:29:36Z",
+      "labels": [
+        "A-minifier",
+        "A-codegen",
+        "A-ecmascript"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Compare hex against the shortest decimal/exponent representation, then prefer hex on ties. This prints `1e12` instead of `0xe8d4a51000`, and `0xfffff` instead of `1048575`.\n\nAcross the minsize fixtures, raw sizes are unchanged and gzip output is 352 bytes smaller.",
+      "files": [
+        "crates/oxc_ecmascript/src/number_literal.rs (+26 -16)",
+        "packages/codegen/src-js/print/number.ts (+9 -16)",
+        "tasks/minsize/minsize.snap (+7 -7)",
+        "crates/oxc_codegen/tests/integration/esbuild.rs (+20 -14)",
+        "packages/codegen/test/fixtures/number-literals.js (+17 -0)",
+        "packages/codegen/test/print.test.ts (+14 -12)"
+      ],
+      "filesTotal": 6
+    },
+    {
+      "number": 29446,
+      "title": "fix(ci): skip bot fix attempts for assigned issues",
+      "url": "https://github.com/oxc-project/oxc/pull/29446",
+      "author": "Dunqing",
+      "mergedAt": "2026-11-13T16:57:34Z",
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Assigned issues can trigger bot fix attempts and automatic PRs even when someone is already working on them. Keep reproduction, diagnosis, and verification enabled, but instruct the fix stage to leave implementation to the assignees and return without attempting a fix. Keep automatic PR creation disabled for assigned issues.\n\nThe fix stage reads assignment information from the issue event payload and skips implementation if that information cannot be read.\n\nRelated: https://github.com/oxc-project/oxc/issues/29382#issuecomment-6831598125\n\nVerified workflow and skill formatting and `git diff --check`. Bot behavior has not been exercised in GitHub Actions.\n\nAI assistance: Claude.",
+      "files": [
+        ".agents/skills/triage/fix.md (+8 -0)",
+        ".github/workflows/triage.yml (+2 -1)"
+      ],
+      "filesTotal": 2
+    },
+    {"number":29456,"title":"refactor(lexer): pass the source to every stage as one Source","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":29457,"title":"refactor(lexer): bundle the bitmaps and the kind buffer into types","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":29458,"title":"refactor(lexer): ask the disambiguation questions through its state","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":29459,"title":"refactor(lexer): give abbreviated names full names","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":29513,"title":"refactor(lexer): split lanes.rs into string and number modules","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":29514,"title":"refactor(lexer): pass the stages one Lex instead of the source, bitmaps, kinds and options","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":29515,"title":"refactor(lexer): keep only the output in Lanes and move the per-lex state to LexState","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 28739,
+      "title": "fix(semantic): preserve catch and var binding identities",
+      "url": "https://github.com/oxc-project/oxc/pull/28739",
+      "author": "Dunqing",
+      "mergedAt": "2026-11-14T03:12:34Z",
+      "labels": [
+        "A-linter",
+        "A-semantic",
+        "A-minifier"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "## Problem\n\n[Annex B.3.4](https://tc39.es/ecma262/#sec-variablestatements-in-catch-blocks) lets a `var` reuse the name of a simple catch parameter, and that one identifier then refers to two different bindings:\n\n```js\nfunction f() {\n  try { throw 1 } catch (e) {\n    var e = 2;      // declares `e` in f's scope, but `= 2` assigns the catch parameter\n    console.log(e); // 2: the catch parameter\n  }\n  return e;         // undefined: f's own `e`, which was never assigned\n}\n```\n\nSemantic analysis merged the two into the catch parameter's symbol. When the enclosing var scope had no binding of that name yet, it moved the catch parameter's binding there. Otherwise it kept the catch parameter as the only symbol, and the `var` declared nothing of its own. Either way, oxc saw one binding where the program has two, and every consumer inherited the mistake:\n\n- The mangler could give the catch parameter a name that is used outside the catch, so the printed `var` declared that name in the function and shadowed an outer variable (#28520).\n- After the move, the inner catch scope of nested catches no longer bound the name, so its reads resolved to the outer catch parameter. Mangled output then read the wrong value, and `no-unused-vars` reported the wrong parameter (#29076).\n- The minifier could drop `catch (a) { var a }` as dead code, so `typeof a` in a named function expression `a` resolved to the function itself instead of the hoisted `var` (#27864).\n\n## Fix\n\nKeep the two bindings as separa\n…(truncated)",
+      "files": [
+        "crates/oxc_linter/src/rules/eslint/block_scoped_var.rs (+23 -11)",
+        "crates/oxc_linter/src/rules/eslint/no_redeclare.rs (+7 -0)",
+        "crates/oxc_linter/src/rules/eslint/no_unused_vars/mod.rs (+15 -0)",
+        "crates/oxc_linter/src/rules/eslint/no_useless_assignment.rs (+7 -2)",
+        "crates/oxc_linter/src/rules/unicorn/prefer_optional_catch_binding.rs (+8 -0)",
+        "crates/oxc_linter/src/snapshots/eslint_block_scoped_var.snap (+36 -0)",
+        "crates/oxc_linter/src/snapshots/eslint_no_redeclare.snap (+9 -0)",
+        "crates/oxc_linter/src/snapshots/eslint_no_unused_vars@oxc-vars-catch.snap (+16 -0)",
+        "crates/oxc_linter/src/snapshots/eslint_no_useless_assignment.snap (+7 -0)",
+        "crates/oxc_linter/src/utils/declarator.rs (+16 -0)"
+      ],
+      "filesTotal": 35
+    },
+    {"number":29523,"title":"refactor(lexer): share the carve helpers the JS and JSX carves duplicated","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":29524,"title":"refactor(lexer): move the tsx type-argument run out of carve_jsx","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":29525,"title":"refactor(lexer): split carve_jsx into one method per mode","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":29540,"title":"refactor(lexer): keep one copy of each byte check","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":29541,"title":"refactor(lexer): give the scanners typed results instead of magic values","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":29542,"title":"refactor(lexer): name the mask steps in coalesce","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":29550,"title":"refactor(lexer): make the source finders and scans safe functions","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":29551,"title":"refactor(lexer): make the bitmaps and kinds checked handles","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":29552,"title":"refactor(lexer): check the reads of the string and number lanes","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":29553,"title":"refactor(lexer): check the stage buffers at their boundaries so lex_raw is safe","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":29554,"title":"refactor(lexer): turn the unsafe lints back on outside the raw kernels","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":29556,"title":"perf(parser): rule out type arguments from tokens before speculating","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 29569,
+      "title": "fix(napi/parser): release native parse result eagerly",
+      "url": "https://github.com/oxc-project/oxc/pull/29569",
+      "author": "Boshen",
+      "mergedAt": "2026-11-14T13:15:34Z",
+      "labels": [
+        "A-parser"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "closes #24472\nsupersedes #24362, #24575\n\n## Problem\n\n`ParseResult` is a NAPI class. Each getter does a `mem::take`, so a field's Rust-side memory is freed only when it is read, or when the finalizer runs. Finalizers run only on an event-loop turn after a GC, and V8 cannot see native memory, so it never feels pressure to collect. Callers that only read `errors` (e.g. syntax validation via Vite / Rolldown `parseSync`), or that parse in a synchronous loop, retained the serialized AST of every file.\n\n## Fix\n\n`wrap()` now takes every field out of the native object before returning. Only `JSON.parse` of the AST stays lazy.\n\n- The JSON string is dropped once `program` has been parsed, so a retained result does not hold both the JSON and the AST.\n- `module`, `comments` and `errors` become plain properties, since they are read eagerly.\n- The test uses the real binding and checks that the native `ParseResult` is empty after `wrap()`, before any field is read. It fails on `main`.\n\nTaking only `program` eagerly (#24362) still leaks about 85 KB per call in a synchronous loop (the unread `module` / `comments`), as measured in the issue.\n\n## Results\n\nIssue repro, reading only `.errors`, RSS:\n\n| | 1000 parses | 2000 | 3000 |\n|---|---|---|---|\n| main | 531 MB | 1008 MB | 1489 MB |\n| this PR | 121 MB | 118 MB | 121 MB |\n\nKeeping 2000 results alive after reading `.program`: heap 301 MB, vs 432 MB when the JSON string is not dropped.\n\n## Related\n\n- #24472 — the report, with reproductions from Vi\n…(truncated)",
+      "files": [
+        "napi/parser/src-js/wrap.js (+21 -14)",
+        "napi/parser/test/wrap.test.js (+30 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 29571,
+      "title": "fix(linter/react): exhaustive-deps misses ref.current method calls on custom refs",
+      "url": "https://github.com/oxc-project/oxc/pull/29571",
+      "author": "Boshen",
+      "mergedAt": "2026-11-14T13:53:34Z",
+      "labels": [
+        "A-linter"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "closes #27269\n\n## Problem\n\n`react-hooks/exhaustive-deps` didn't report `ref.current?.setValue(x)` with deps `[ref.current, x]` when `ref` comes from a custom hook. Plain reads (`ref.current ?? 0`) and assignments were already reported. `eslint-plugin-react-hooks` reports all three.\n\nFor member expressions that are call callees, the visitor recorded only the object chain (`ref.current`), never the base `ref`. Since `ref.current` was declared, nothing looked missing. Plain `.current` reads already record both `ref` and `ref.current`.\n\n## Fix\n\nIn the call-callee path, when the object chain ends in `.current`, also record the base dependency. This matches the read path and ESLint, whose `getDependency` never goes past `.current`. `useRef` refs are still treated as stable and aren't affected.\n\n## Tests\n\n- Fail: custom-hook ref + method call (with and without `?.`), deps `[ref.current, x]`. Now reports `missing dependency: 'ref'. Mutable values like 'ref.current' ...`.\n- Pass: same code with deps `[ref, x]`.\n- In one existing snapshot message, two missing-dependency names swapped order. Adding a set entry changed the iteration order; no diagnostics were added or removed.\n\nAI assistance (Claude Code) was used for this change.",
+      "files": [
+        "crates/oxc_linter/src/rules/react/exhaustive_deps.rs (+33 -0)",
+        "crates/oxc_linter/src/snapshots/react_exhaustive_deps.snap (+25 -1)"
+      ],
+      "filesTotal": 2
+    },
+    {"number":29527,"title":"refactor(linter): extract config builder creation helper","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":29565,"title":"refactor(lexer): make the scanners and keyword matchers safe functions","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":29566,"title":"refactor(lexer): cook strings through checked writes","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":29567,"title":"refactor(lexer): classify into plain buffers before the stages share them","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":29577,"title":"refactor(lexer): drop from_u8_unchecked and the finder's array_map","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":29578,"title":"refactor(lexer): let the compress kernels check their own ranges","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":29580,"title":"refactor(lexer): check the carve markers","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":29581,"title":"refactor(lexer): make the coalesce event and fuse kernels safe","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 29585,
+      "title": "fix(linter): print config: remove redundant extends in output",
+      "url": "https://github.com/oxc-project/oxc/pull/29585",
+      "author": "camchenry",
+      "mergedAt": "2026-11-15T03:51:02Z",
+      "labels": [
+        "A-linter"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "- related https://github.com/oxc-project/oxc/issues/17724\n\nstop showing `extends` in the `--print-config` output when it's already showing the resolved config, so `extends` isn't meaningful anyway",
+      "files": [
+        "crates/oxc_linter/src/config/config_store.rs (+3 -4)",
+        "crates/oxc_linter/src/config/mod.rs (+2 -3)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 29600,
+      "title": "fix(linter/unicorn/no-useless-spread): replace holes with `undefined` in spread arguments",
+      "url": "https://github.com/oxc-project/oxc/pull/29600",
+      "author": "shuxiachai",
+      "mergedAt": "2026-11-15T12:59:38Z",
+      "labels": [
+        "A-linter"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "The fix for `foo(...[a, b])` copies the array's elements into the arguments as they are, so a hole becomes an empty argument, which is not allowed:\n\n```js\nfoo(...[,]);       // fixed to foo(,)\nfoo(...[a, , b]);  // fixed to foo(a, , b)\n```\n\nDebug builds stop at the fixer's \"produced invalid syntax\" assertion; release builds write the broken code to disk. These inputs are already fail cases of the rule, from eslint-plugin-unicorn's tests.\n\nThis PR writes `undefined` for each hole, as eslint-plugin-unicorn does, and drops the comma after a trailing hole:\n\n```js\nfoo(...[,]);       // foo(undefined)\nfoo(...[a, , b]);  // foo(a, undefined, b)\nfoo(...[a,,]);     // foo(a,undefined)\n```\n\nThe arguments stay the same: for each case, including `foo(...[,, ,(( a )), ,,(0, b), ,,])` from the rule's tests, I compared the length and values of the arguments `foo` receives before and after the fix in Node. A comment before a hole is kept: `foo(...[a, /* hole */ , b])` becomes `foo(a, /* hole */ undefined, b)`.\n\nThese cases are added as fix cases. Spreading an array literal into another array still keeps its holes.\n\n`cargo test --all-features -p oxc_linter` and `just lint -p oxc_linter` pass.\n\n---\n\nI used AI assistance (Claude Code) to find this bug and write this change. I reviewed the code and ran the tests.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\nAdditional review fixes for shadowed `undefined` and the redundant test comment were prepared with Codex AI assistance.",
+      "files": [
+        "crates/oxc_linter/src/rules/unicorn/no_useless_spread/mod.rs (+52 -10)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 29592,
+      "title": "fix(linter/eslint/curly): don't remove braces when the statement needs a semicolon",
+      "url": "https://github.com/oxc-project/oxc/pull/29592",
+      "author": "shuxiachai",
+      "mergedAt": "2026-11-15T13:02:02Z",
+      "labels": [
+        "A-linter"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "When `curly` removes braces (e.g. with `[\"multi\"]`), it keeps the block's content as is. If the statement in the block doesn't end with a semicolon, it can run into what follows. With `{ \"rules\": { \"curly\": [\"error\", \"multi\"] } }` and `oxlint --fix`:\n\n```js\nconst foo = false;\nlet bar = 0;\nif (foo) { bar }\n(console.log(\"always runs\"));\n```\n\nbecomes\n\n```js\nconst foo = false;\nlet bar = 0;\nif (foo)  bar\n(console.log(\"always runs\"));\n```\n\nwhich is `if (foo) bar(console.log(\"always runs\"))`: the `console.log` no longer runs, and `bar` is called when `foo` is truthy.\n\n`if (a) { if (b) console.log(1); else console.log(2) } else console.log(3)` becomes `if (a)  if (b) console.log(1); else console.log(2)  else console.log(3)`, which doesn't parse. Debug builds stop at the fixer's \"produced invalid syntax\" assertion; release builds write the broken code.\n\nThis PR ports [`needsSemicolon`](https://github.com/eslint/eslint/blob/v10.15.0/lib/rules/curly.js) from ESLint, which doesn't fix these cases. The fix is skipped when the statement doesn't end with `;` or a block, and the next token is on the same line, starts with `(`, `[`, `/`, `` ` ``, `+` or `-`, or follows `++` or `--`.\n\nRemoving the braces after `else` also dropped the space: `if (foo) bar(); else{baz();}` became `if (foo) bar(); elsebaz();`. That parses, so the fixer's syntax check doesn't catch it, but it calls `elsebaz`. A space is now inserted when the body would otherwise join the keyword, as ESLint does.\n\nESLint's 10 cases\n…(truncated)",
+      "files": [
+        "crates/oxc_linter/src/rules/eslint/curly.rs (+149 -8)",
+        "crates/oxc_linter/src/snapshots/eslint_curly.snap (+14 -10)"
+      ],
+      "filesTotal": 2
+    },
+    {"number":29595,"title":"fix(linter/import/no-duplicates): handle comments after a trailing comma when merging","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":29596,"title":"fix(linter/unicorn/prefer-single-call): skip comments when checking for a trailing comma","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":29604,"title":"fix(linter/jest/no-untyped-mock-factory): copy the module name as written","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":29606,"title":"fix(linter/oxc/only-used-in-recursion): keep the line break after a line comment","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":29598,"title":"fix(linter/unicorn/prefer-at): preserve grouping in slice pop and shift fixes","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":29601,"title":"fix(linter): don't skip code between comments when checking for an ASI hazard","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":29590,"title":"fix(linter/eslint/no-var): don't fix when `let` or `const` changes behavior","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":29591,"title":"fix(linter/unicorn/prefer-response-static-json): fix the suggestion when a comment follows `new`","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":29574,"title":"fix(linter/unicorn/prefer-export-from): don't offer a fix that drops other names from the export list","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":29593,"title":"fix(linter/typescript/prefer-function-type): don't fix or double-report `export default interface`","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":29602,"title":"fix(linter/eslint/no-useless-rename): don't fix a parenthesized target with a default","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 29607,
+      "title": "feat(minifier): remove unused labels",
+      "url": "https://github.com/oxc-project/oxc/pull/29607",
+      "author": "camc314",
+      "mergedAt": "2026-11-15T13:40:34Z",
+      "labels": [
+        "A-minifier"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "The minifier kept labels even when a plain jump would reach the same target, so `break label` or `continue label` on the nearest loop or `switch` blocked other folds.\n\nThis rewrites a labeled `break` to `break` when the label marks the nearest enclosing loop or `switch`, and a labeled `continue` to `continue` when it marks the nearest loop. It then removes labels with no remaining references. Labels still used by jumps across inner loops or switches are kept, as are labeled function declarations.\n\n### Example\n\nInput:\n\n```js\nfoo: while (true) {\n  if (a()) break foo;\n  b();\n}\nbar: for (const x of y) {\n  if (x) continue bar;\n  c(x);\n}\n```\n\nBefore output:\n\n```js\nfoo: for (;;) {\n\tif (a()) break foo;\n\tb();\n}\nbar: for (let x of y) {\n\tif (x) continue bar;\n\tc(x);\n}\n```\n\nAfter output:\n\n```js\nfor (; !a();) b();\nfor (let x of y) x || c(x);\n```\n\nWith the default minifier example options and `--nospace`, the output shrinks from 77 to 39 bytes. In `minsize`, `typescript.js` drops by 103 B minified and 36 B gzip, and `bundle.min.js` drops by 4 B minified.",
+      "files": [
+        "crates/oxc_minifier/src/peephole/mod.rs (+4 -1)",
+        "crates/oxc_minifier/src/peephole/remove_dead_code.rs (+114 -1)",
+        "tasks/minsize/minsize.snap (+2 -2)",
+        "crates/oxc_minifier/tests/peephole/collapse_variable_declarations.rs (+9 -6)",
+        "crates/oxc_minifier/tests/peephole/esbuild.rs (+29 -32)",
+        "crates/oxc_minifier/tests/peephole/inline.rs (+1 -1)",
+        "crates/oxc_minifier/tests/peephole/minimize_exit_points.rs (+46 -59)",
+        "crates/oxc_minifier/tests/peephole/minimize_statements.rs (+7 -12)",
+        "crates/oxc_minifier/tests/peephole/remove_dead_code.rs (+66 -2)",
+        "napi/minify/test/minify.test.ts (+2 -2)"
+      ],
+      "filesTotal": 10
+    },
+    {"number":29573,"title":"fix(linter/oxc/no-accumulating-spread): check reduce callbacks that take the index or array","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":29563,"title":"fix(linter/vitest/prefer-importing-vitest-globals): skip value imports from non-Vitest sources","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":29597,"title":"fix(linter/unicorn/prefer-set-size): keep a space after a keyword before `[`","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":29605,"title":"fix(linter/react/no-unstable-nested-components): ignore prop callbacks that return an object holding JSX","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":29517,"title":"fix(linter/react/rules-of-hooks): match namespaced additional effect hooks","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":29570,"title":"fix(linter/jsx-a11y): match event handler props case-insensitively","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":29520,"title":"fix(linter/react/only-export-components): classify export specifiers like declarations","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":29564,"title":"fix(linter/vitest/prefer-importing-vitest-globals): avoid duplicate imports for type-only bindings","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":29450,"title":"docs(agents): require runnable playground reproductions in PRs","hint":"other","release":"⏳ 未リリース","brief":true},
+    {"number":29615,"title":"fix(sprout): support Babel 8 with FBT","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":29441,"title":"fix(linter/jsx-a11y/lang): don't report a missing lang attribute","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":29628,"title":"refactor(lexer): read the finders' vectors through source windows","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":29629,"title":"refactor(lexer): read the comment scans' vectors through source windows","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":29359,"title":"fix(parser): keep whole parenthesized `TSInstantiationExpression` with `preserve_parens: false`","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":29389,"title":"fix(formatter): fix parenthesized `TSInstantiationExpression` issue","hint":"fix","release":"⏳ 未リリース","brief":true}
+  ],
+  "errors": [],
+  "excluded": {
+    "bots": {
+      "oxc-captain[bot]": 22,
+      "renovate[bot]": 2
+    }
+  }
+}
