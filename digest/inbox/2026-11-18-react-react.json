@@ -1,0 +1,179 @@
+{
+  "kind": "repo",
+  "repo": "react/react",
+  "branch": "main",
+  "collectedAt": "2026-11-18T02:56:59Z",
+  "range": {
+    "from": "2026-11-12T15:46:51Z",
+    "to": "2026-11-18T02:56:59Z"
+  },
+  "maxPrs": 60,
+  "latest": {
+    "stable": {
+      "tag": "v19.3.1",
+      "publishedAt": "2026-10-14T17:06:15Z",
+      "url": "https://github.com/react/react/releases/tag/v19.3.1"
+    },
+    "prerelease": null
+  },
+  "releasesInRange": [],
+  "prs": [
+    {
+      "number": 38263,
+      "title": "Upgrade @playwright/test to 1.65.1 across the repo",
+      "url": "https://github.com/react/react/pull/38263",
+      "author": "eps1lon",
+      "mergedAt": "2026-11-16T18:47:54Z",
+      "labels": [
+        "CLA Signed"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Fixes\n```\nFailed to install browsers\nError: ERROR: Playwright does not support chromium on ubuntu26.04-x64\n```\n-- https://github.com/react/react/actions/runs/43270221034/job/131397237559?pr=38135#step:8:9\n\nBumps `@playwright/test` to `^1.65.1` (latest) everywhere it's declared.\n\nIt was already bumped to 1.65.0 in React DevTools inline. Other worktrees still used older versions that are not compatible with Ubuntu 26 so we need to update them as well.\n\nNow the version is consistent across the repo.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)",
+      "files": [
+        "compiler/apps/playground/package.json (+1 -1)",
+        "compiler/apps/playground/yarn.lock (+14 -21)",
+        "packages/react-devtools-inline/package.json (+1 -1)",
+        "yarn.lock (+95 -19)",
+        "fixtures/flight/package.json (+1 -1)",
+        "fixtures/flight/yarn.lock (+43 -20)"
+      ],
+      "filesTotal": 6
+    },
+    {
+      "number": 38135,
+      "title": "[Flight] Tag Server Component performance measures with React metadata",
+      "url": "https://github.com/react/react/pull/38135",
+      "author": "wbinnssmith",
+      "mergedAt": "2026-11-16T18:49:11Z",
+      "labels": [
+        "CLA Signed"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Adds `detail.react` to Flight's Server Component render and await measures so tooling can read metadata without parsing names or tooltips:\n\n```js\n{\n  version: 1,\n  requestId,\n  kind: 'component' | 'await',\n  outcome: 'completed' | 'errored' | 'aborted',\n  environment,\n}\n```\n\nThe DEV-only `unstable_requestId` option on `react-server-dom-*` client entry points (`createFromFetch`, `createFromReadableStream`, and `createFromNodeStream`, where supported) associates measures with the response that produced them.\n\nThe integration test checks concurrent stream and fetch responses in webpack and Turbopack, matching each measure's request ID to its component props.\n\n## Validation\n\n- Full default development suite on Node 24.22.1: 331 suites passed, 7,064 tests passed, 23 skipped, 302 snapshots passed.\n- Swapping the request IDs makes both integration cases fail at the attribution assertion.",
+      "files": [
+        "packages/react-client/src/ReactFlightClient.js (+20 -1)",
+        "packages/react-client/src/ReactFlightPerformanceTrack.js (+49 -0)",
+        "packages/react-flight-server-fb/src/client/ReactFlightDOMClientBrowser.js (+1 -0)",
+        "packages/react-markup/src/ReactMarkupServer.js (+2 -0)",
+        "packages/react-noop-renderer/src/ReactNoopFlightClient.js (+3 -0)",
+        "packages/react-server-dom-esm/src/client/ReactFlightDOMClientBrowser.js (+2 -0)",
+        "packages/react-server-dom-esm/src/client/ReactFlightDOMClientNode.js (+2 -0)",
+        "packages/react-server-dom-parcel/src/client/ReactFlightDOMClientBrowser.js (+2 -0)",
+        "packages/react-server-dom-parcel/src/client/ReactFlightDOMClientEdge.js (+2 -0)",
+        "packages/react-server-dom-parcel/src/client/ReactFlightDOMClientNode.js (+2 -0)"
+      ],
+      "filesTotal": 19
+    },
+    {
+      "number": 38265,
+      "title": "Fix useDeferredValue lost ping when the deferred render suspends",
+      "url": "https://github.com/react/react/pull/38265",
+      "author": "acdlite",
+      "mergedAt": "2026-11-16T20:26:06Z",
+      "labels": [
+        "CLA Signed",
+        "React Core Team"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nWhen a render suspends after `useDeferredValue` returned its `initialValue`, React spawns a deferred lane and renders the final value. That lane is entangled with the original lanes so it includes the same updates. If the deferred render also suspends, `markRootSuspended` marked the entangled lanes as suspended, which cleared any ping they had received in the meantime.\n\nThat ping is meaningful, though: the deferred render shows the final values, so it never retried whatever the original render suspended on. If the initial value's data resolved before or during the deferred render, React lost the ping, and the initial value didn't commit until the final value's data also arrived. Without a Suspense boundary, this could block the update indefinitely.\n\nNow a deferred render marks only its own lanes as suspended. The lanes that spawned it are marked warm, the same as before, since the deferred render counts as having prewarmed them, but they aren't marked suspended and their pings are kept.\n\n## How did you test this change?\n\nAdded two tests to `ReactDeferredValue-test.js`, where the initial value's data resolves during the deferred render and before it starts. Both fail on `main`.\n\n- `yarn test` for `ReactDeferredValue`, `ReactSuspenseWithNoopRenderer`, `ReactTransition`, `ReactIncrementalUpdates`, `ReactSuspense*`, `ActivitySuspense`, `ReactAsyncActions`, `ReactUse` on experimental, stable, and www-modern (`--variant=true/false`)\n- `yarn test packages/react-reconcile\n…(truncated)",
+      "files": [
+        "packages/react-reconciler/src/ReactFiberLane.js (+2 -1)",
+        "packages/react-reconciler/src/ReactFiberWorkLoop.js (+24 -5)",
+        "packages/react-reconciler/src/__tests__/ReactDeferredValue-test.js (+84 -0)"
+      ],
+      "filesTotal": 3
+    },
+    {
+      "number": 38266,
+      "title": "Fix uDV: Re-render while in \"initial\" state",
+      "url": "https://github.com/react/react/pull/38266",
+      "author": "acdlite",
+      "mergedAt": "2026-11-16T20:28:13Z",
+      "labels": [
+        "CLA Signed",
+        "React Core Team"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Resubmission of #34377, which was closed by accident. It's rebased onto current `main`, and it also updates `ReactDebugHooks` to read the new hook state shape, which was the failing debug-tools tests in the original PR.\n\n## Summary\n\nUnlike `useState`, the `initialValue` option to `useDeferredValue` is reactive — if the hook re-renders with a different initial value before the final value commits, React should update to the new initial value.\n\nTo implement this, we need to track some extra state that represents whether the hook's currently rendered value is an \"initial\" one. The state is flipped to `false` when the canonical value renders for the first time, and remains false for the rest of the component's lifetime (or until the component's visibility is toggled by an Activity boundary).\n\n## How did you test this change?\n\n- The original test, \"can update initial value in place if final value hasn't committed yet\", fails on `main` and passes with this change.\n- Added \"transition re-render while still showing initial value does not suspend on the pending final value\". On `main`, a transition that re-renders the hook while it still shows its initial value suspends on the pending final value and never commits.\n- `ReactDeferredValue` and `react-debug-tools` on experimental, stable, and www-modern (`--variant=true/false`)\n- `ReactHooks*` and `Activity*` on experimental\n- `yarn flow dom-node`\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)",
+      "files": [
+        "packages/react-debug-tools/src/ReactDebugHooks.js (+1 -1)",
+        "packages/react-reconciler/src/ReactFiberHooks.js (+48 -7)",
+        "packages/react-reconciler/src/__tests__/ReactDeferredValue-test.js (+42 -0)"
+      ],
+      "filesTotal": 3
+    },
+    {
+      "number": 38270,
+      "title": "Fix useDeferredValue regressions from #38266",
+      "url": "https://github.com/react/react/pull/38270",
+      "author": "acdlite",
+      "mergedAt": "2026-11-17T01:15:25Z",
+      "labels": [
+        "CLA Signed",
+        "React Core Team"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nFixes the two regressions from #38266 that @samselikoff reproduced in #38268. This PR includes his test commit, so it supersedes #38268.\n\n- **Inspecting older versions of React:** DevTools inspects whatever React version is on the page, and older versions store the deferred value directly instead of in a `{value, isInitial}` wrapper. `ReactDebugHooks` now checks the shape of the hook state, the same way it already handles other differences between versions (for example, `dependencies` vs. `dependencies_old`). A version check isn't an option: debug-tools doesn't receive the version, and canary builds before and after #38266 share the same version number. The caveat, noted in a comment, is that on an older version, a deferred value that is itself an object with an `isInitial` property is mistaken for the wrapper.\n- **Leaving the initial state:** If the final value committed while `initialValue` was omitted, the update path took the ordinary bailout for an identical value, which didn't clear `isInitial`. A later `initialValue` was then shown again even though the final value had already committed. The hook now leaves its initial state whenever the value matches the initial value that's shown, whether or not `initialValue` is passed.\n\n## How did you test this change?\n\n- The three tests from #38268 fail on `main` and pass with this change.\n- Added tests for the paths the fix touches: omitting `initialValue` before the final value commits keeps the hook in its initial s\n…(truncated)",
+      "files": [
+        "packages/react-debug-tools/src/ReactDebugHooks.js (+18 -1)",
+        "packages/react-reconciler/src/ReactFiberHooks.js (+10 -5)",
+        "packages/react-debug-tools/src/__tests__/ReactHooksInspectionIntegration-test.js (+65 -0)",
+        "packages/react-reconciler/src/__tests__/ReactDeferredValue-test.js (+50 -0)"
+      ],
+      "filesTotal": 4
+    },
+    {
+      "number": 38278,
+      "title": "[React Compiler] fix: don't outline 'use no memo' functions and don't recurse into them",
+      "url": "https://github.com/react/react/pull/38278",
+      "author": "tjzel",
+      "mergedAt": "2026-11-17T12:56:08Z",
+      "labels": [
+        "CLA Signed"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "> [!NOTE]\n> This pull request was authored by AI on behalf of @tjzel.\n\n> [!IMPORTANT]\n> This reopens #36983, which the stale bot closed on 2026-11-15 after it got no review. It is the same branch with the same change, now merged with the latest `main`. I could not reopen the original pull request myself, so I opened this one instead.\n\n## Human track\n\n### Why\n\nThis is a bug fix. The function outlining pass of React Compiler goes into functions that are marked with `'use no memo'` (or `'use no forget'`) and outlines the functions inside them. A function with an opt-out directive should not be changed by the compiler.\n\n### How\n\nThe outlining pass now checks the directives of each function expression and object method it visits. When the function has an opt-out directive, the pass skips it: it does not outline the function and does not go into it, so the functions inside it stay in place too.\n\nThe change is made in both implementations of the pass, the TypeScript one and the Rust one. The Rust list of opt-out directives moved to the HIR crate, so that the outlining pass can use the same list as the entry point.\n\n### Testing\n\nExisting fixtures did not cover this case, so I added two:\n\n- `outline-functions-skip-use-no-memo`: an arrow function with `'use no memo'` next to a plain arrow function. Only the plain one is outlined.\n- `outline-functions-skip-object-method-use-no-memo`: an object method with `'use no memo'` that has an inner function. Nothing is outlined.\n\nRun locally on t\n…(truncated)",
+      "files": [
+        "compiler/crates/react_compiler/src/entrypoint/program.rs (+1 -3)",
+        "compiler/crates/react_compiler_hir/src/lib.rs (+3 -0)",
+        "compiler/crates/react_compiler_optimization/src/outline_functions.rs (+17 -1)",
+        "compiler/packages/babel-plugin-react-compiler/src/Optimization/OutlineFunctions.ts (+8 -0)",
+        "compiler/packages/babel-plugin-react-compiler/docs/passes/37-outlineFunctions.md (+11 -0)",
+        "compiler/packages/babel-plugin-react-compiler/src/__tests__/fixtures/compiler/outline-functions-skip-object-method-use-no-memo.expect.md (+55 -0)",
+        "compiler/packages/babel-plugin-react-compiler/src/__tests__/fixtures/compiler/outline-functions-skip-object-method-use-no-memo.js (+15 -0)",
+        "compiler/packages/babel-plugin-react-compiler/src/__tests__/fixtures/compiler/outline-functions-skip-use-no-memo.expect.md (+68 -0)",
+        "compiler/packages/babel-plugin-react-compiler/src/__tests__/fixtures/compiler/outline-functions-skip-use-no-memo.js (+14 -0)"
+      ],
+      "filesTotal": 9
+    },
+    {
+      "number": 38227,
+      "title": "[DevTools] Expose Suspense suspended state in facade inspection results",
+      "url": "https://github.com/react/react/pull/38227",
+      "author": "eps1lon",
+      "mergedAt": "2026-11-17T17:25:23Z",
+      "labels": [
+        "CLA Signed",
+        "React Core Team"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\n`react-devtools-facade`'s `NodeInfo` gains an always-present `meta` field that carries info specific to built-in component types. Keeping it always present (never optional) preserves a single hidden class for `NodeInfo`. The `meta` type can be refined based on the Component type.\n\nSuspense boundaries use the meta field to exposes whether they're suspended. It has the same downside as the DevTools extension where we treat dehydrated boundaries as suspended even though we can't know. A dehydrated boundary can show its fallback or content.\n\n## How did you test this change?\n\n- added tests for both suspended states\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)",
+      "files": [
+        "packages/react-devtools-cdt-mcp/src/DevToolsCdtMcp.js (+12 -8)",
+        "packages/react-devtools-facade/src/DevToolsFacadeTools.js (+2 -0)",
+        "packages/react-devtools-facade/src/DevToolsFacadeTreeTools.js (+16 -0)",
+        "packages/react-devtools-cdt-mcp/src/__tests__/DevToolsCdtMcp-test.js (+2 -0)",
+        "packages/react-devtools-facade/src/__tests__/DevToolsFacade-test.js (+92 -0)"
+      ],
+      "filesTotal": 5
+    }
+  ],
+  "errors": []
+}

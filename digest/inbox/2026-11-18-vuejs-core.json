@@ -1,0 +1,65 @@
+{
+  "kind": "repo",
+  "repo": "vuejs/core",
+  "branch": "main",
+  "collectedAt": "2026-11-18T02:56:59Z",
+  "range": {
+    "from": "2026-11-13T05:56:28Z",
+    "to": "2026-11-18T02:56:59Z"
+  },
+  "maxPrs": 60,
+  "latest": {
+    "stable": {
+      "tag": "v3.5.45",
+      "publishedAt": "2026-11-05T09:15:06Z",
+      "url": "https://github.com/vuejs/core/releases/tag/v3.5.45"
+    },
+    "prerelease": {
+      "tag": "v3.6.0-rc.15",
+      "publishedAt": "2026-11-12T08:50:28Z",
+      "url": "https://github.com/vuejs/core/releases/tag/v3.6.0-rc.15"
+    }
+  },
+  "releasesInRange": [],
+  "prs": [
+    {
+      "number": 16287,
+      "title": "fix(compiler-sfc): match tsconfig includes relative to the config file",
+      "url": "https://github.com/vuejs/core/pull/16287",
+      "author": "danielroe",
+      "mergedAt": "2026-11-17T01:02:12Z",
+      "labels": [
+        "ready to merge",
+        "scope: sfc"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "### the issue\n\nI hit this while moving `@nuxt/module-builder` to a project-references tsconfig layout, where the referenced tsconfig only extends a generated one in another directory:\n\n```jsonc\n// tsconfig.json\n{ \"files\": [], \"references\": [{ \"path\": \"./tsconfig.app.json\" }] }\n\n// tsconfig.app.json\n{ \"extends\": \"./.nuxt/tsconfig.app.json\" }\n\n// .nuxt/tsconfig.app.json\n{\n  \"compilerOptions\": { \"paths\": { \"#my-types\": [\"../src/types\"] } },\n  \"include\": [\"../app/**/*\"]\n}\n```\n\n```vue\n<script setup lang=\"ts\">\nimport type { Trigger } from '#my-types' // 'onNuxtReady' | string[] | boolean\ndefineProps<{ trigger?: Trigger }>()\n</script>\n```\n\n`trigger` compiles to `{ type: null }` rather than `[String, Array, Boolean]`, so `<Comp trigger />` is no longer cast to `true`. referencing `.nuxt/tsconfig.app.json` directly from the root works fine.\n\n### the cause\n\nthe issue is that TypeScript copies the inherited include and exclude arrays into the extending config's `raw`, rewritten relative to the _extending file_, but `resolveWithTS` joins them to `pathsBasePath`, which is the directory the `paths` came from.\n\nso no reference matches and we fall back to the root config, which has no `paths`.\n\ninstead, this PR uses the config file's directory as the base instead, which is what typescript intends.\n\n## Summary by CodeRabbit\n\n* **Bug Fixes**\n  * Improved TypeScript type resolution across project references and extended configurations, including configurations stored in different directories.\n \n…(truncated)",
+      "files": [
+        "packages/compiler-sfc/src/script/resolveType.ts (+2 -3)",
+        "packages/compiler-sfc/__tests__/compileScript/resolveType.spec.ts (+123 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 16334,
+      "title": "fix(compiler-ssr): map static DOM prop aliases to HTML attribute names",
+      "url": "https://github.com/vuejs/core/pull/16334",
+      "author": "edison1105",
+      "mergedAt": "2026-11-18T02:32:15Z",
+      "labels": [
+        "scope: ssr",
+        ":cake: p2-nice-to-have"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "## Summary by CodeRabbit\n\n* **Bug Fixes**\n  * Server-rendered HTML now uses the expected attribute names for `className`, `htmlFor`, `acceptCharset`, and `httpEquiv` in applicable contexts. Existing behavior is preserved for SVG, custom elements, unrelated attributes, and cases where the mapped attribute is already present. Bound and bare attributes are also covered.",
+      "files": [
+        "packages/compiler-ssr/src/transforms/ssrTransformElement.ts (+26 -2)",
+        "packages/compiler-ssr/__tests__/ssrElement.spec.ts (+40 -0)"
+      ],
+      "filesTotal": 2
+    }
+  ],
+  "errors": []
+}

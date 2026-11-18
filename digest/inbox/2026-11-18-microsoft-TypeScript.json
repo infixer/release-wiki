@@ -1,0 +1,470 @@
+{
+  "kind": "repo",
+  "repo": "microsoft/TypeScript",
+  "branch": "main",
+  "collectedAt": "2026-11-18T02:56:59Z",
+  "range": {
+    "from": "2026-11-14T00:46:07Z",
+    "to": "2026-11-18T02:56:59Z"
+  },
+  "maxPrs": 60,
+  "latest": {
+    "stable": {
+      "tag": "v7.0.2",
+      "publishedAt": "2026-08-20T18:09:49Z",
+      "url": "https://github.com/microsoft/TypeScript/releases/tag/v7.0.2"
+    },
+    "prerelease": {
+      "tag": "v7.1-beta",
+      "publishedAt": "2026-10-20T17:38:20Z",
+      "url": "https://github.com/microsoft/TypeScript/releases/tag/v7.1-beta"
+    }
+  },
+  "releasesInRange": [],
+  "prs": [
+    {
+      "number": 65523,
+      "title": "Remove the compiler options dependency from the printer",
+      "url": "https://github.com/microsoft/TypeScript/pull/65523",
+      "author": "arnavdugar",
+      "mergedAt": "2026-11-16T08:17:12Z",
+      "labels": [
+        "For Uncommitted Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Importing the native printer pulls in compiler project options and Windows IPC through `GetProjectReferenceFromSource` on `printer.EmitHost`. On case-insensitive filesystems, Go vendoring can fold the `microsoft` and `Microsoft` directories into one, causing a later Linux build to miss the TypeScript imports.\n\nRemove the redundant method and its import from the printer. The full compiler still inherits the method through `DeclarationEmitHost`, and the printer can be imported without pulling in Windows IPC.\n\nFixes #65521. The issue is awaiting Backlog triage.\n\nValidation\n- The Windows dependency list for `./internal/printer` no longer includes `go-winio`.\n- `hereby test:tsc`, `hereby test:api`, `hereby lint`, and `hereby tidy` passed. The changed file passed formatting checks.\n- The full compiler cross-built for Windows x64 with `go-winio` still included.\n\nAI disclosure: Codex authored the patch and ran the validation.",
+      "files": [
+        "tsc/internal/printer/emithost.go (+0 -2)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 65030,
+      "title": "Preserve reliability flags for cached relations during variance measurement",
+      "url": "https://github.com/microsoft/TypeScript/pull/65030",
+      "author": "1-DARK",
+      "mergedAt": "2026-11-16T15:35:57Z",
+      "labels": [
+        "For Uncommitted Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Fixes #64995\nFixes #64891\n\n## Problem\n\nSince #4820 (\"Order variance computation by associated type symbol\"), generic types that are part of a reference cycle can have a type parameter measured as plain invariant, even though it was previously measured `unmeasurable`. A plain `in out` variance has no structural fallback, so valid assignments are rejected:\n\n```ts\ndeclare const l: Link<Sub, D, EntityApi<EntityBase, D>>;\nexport const l2: Link<EntityBase, D, EntityApi<EntityBase, D>> = l; // TS2322 on 7.1, OK on 7.0.2\n```\n\n## Root cause\n\n`isTypeRelatedTo` has a fast path that reads the relation cache and returns only the `Succeeded` bit:\n\n```go\nrelated := relation.get(id)\nif related != RelationComparisonResultNone {\n    return related&RelationComparisonResultSucceeded != 0\n}\n```\n\nCached entries also carry the `Unmeasurable`/`Unreliable` reliability bits, and this path drops them. (The cache lookup in `recursiveTypeRelatedTo` does propagate them into `c.reliabilityFlags`.)\n\nBefore #4820 each variance probe ran once, so measurement never hit this fast path. #4820 restarts measurement from the smallest symbol in a cycle, so the restarted measurement re-runs the same marker-type probes. Those are now answered from the cache without their flags, and the type parameter is recorded without `Unmeasurable`.\n\nI confirmed this by logging variance measurement for the repro from #64995. The outermost measurement of `Link.EntityT` sees the `Unmeasurable` flag, but after the restart the same pro\n…(truncated)",
+      "files": [
+        "tsc/internal/checker/relater.go (+3 -0)",
+        "tsc/testdata/baselines/reference/compiler/circularVarianceCachedReliability.symbols (+80 -0)",
+        "tsc/testdata/baselines/reference/compiler/circularVarianceCachedReliability.types (+49 -0)",
+        "tsc/testdata/baselines/reference/compiler/circularVarianceCachedReliability2.symbols (+67 -0)",
+        "tsc/testdata/baselines/reference/compiler/circularVarianceCachedReliability2.types (+35 -0)",
+        "tsc/testdata/tests/cases/compiler/circularVarianceCachedReliability.ts (+22 -0)",
+        "tsc/testdata/tests/cases/compiler/circularVarianceCachedReliability2.ts (+16 -0)"
+      ],
+      "filesTotal": 7
+    },
+    {
+      "number": 65352,
+      "title": "lib: remove obsolete Atomics.pause parameter",
+      "url": "https://github.com/microsoft/TypeScript/pull/65352",
+      "author": "JemmyIndex",
+      "mergedAt": "2026-11-16T18:32:10Z",
+      "labels": [
+        "For Backlog Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Fixes #65339.\n\nThe current ECMAScript draft defines [`Atomics.pause()`](https://tc39.es/ecma262/multipage/structured-data.html#sec-atomics.pause) with no arguments, but the bundled declaration still accepts an optional number. Remove the obsolete parameter so `Atomics.pause(1)` reports TS2554 while `Atomics.pause()` continues to compile. [TC39's rationale](https://github.com/tc39/proposal-atomics-microwait#why-doesnt-atomicspause-take-an-optional-argument) explains why the parameter was removed.\n\nThe existing `esnextSharedMemory` conformance case already exercises both calls. Update its type baseline and add the expected diagnostic baseline; no new test case is needed.\n\nValidation:\n\n- The existing conformance case passes before the change with no diagnostics. After the declaration change, it produces TS2554 for the call with an argument. It passes again with the updated baselines.\n- The CLI repro passes for `Atomics.pause()` and reports TS2554 for `Atomics.pause(1.5)`.\n- `validate --all` completed: build, compiler/conformance, parser, fourslash, CLI, extension, native/WASM API, lint and formatting checks passed. Its overall exit status is unsuccessful because `TestSubscribeSymlinkCreate/windows` and `TestSubscribeSymlinkDelete/windows` cannot create symlinks on this machine (`A required privilege is not held by the client`). Both were reproduced independently.\n- `hereby tidy` passed without dependency changes.\n\nAI assistance: This patch and its validation were prepared with C\n…(truncated)",
+      "files": [
+        "tsc/internal/bundled/libs/lib.esnext.sharedmemory.d.ts (+1 -1)",
+        "tsc/testdata/baselines/reference/conformance/esnextSharedMemory.errors.txt (+9 -0)",
+        "tsc/testdata/baselines/reference/conformance/esnextSharedMemory.types (+4 -4)"
+      ],
+      "filesTotal": 3
+    },
+    {
+      "number": 65467,
+      "title": "Bind every destructured parameter in node-builder scopes",
+      "url": "https://github.com/microsoft/TypeScript/pull/65467",
+      "author": "jakebailey",
+      "mergedAt": "2026-11-16T18:37:18Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Returning from the binding-pattern loop after its first element leaves later parameter names out of the fake scope. Declaration emit can then drop `globalThis` qualifiers and resolve `typeof` queries to the parameters instead of the intended globals.\n\nFix that by continuing instead of returning. Surprisingly no test caught this.",
+      "files": [
+        "tsc/internal/checker/nodebuilderscopes.go (+2 -2)",
+        "tsc/testdata/baselines/reference/compiler/declarationEmitGlobalThisPreserved.js (+18 -0)",
+        "tsc/testdata/baselines/reference/compiler/declarationEmitGlobalThisPreserved.symbols (+152 -107)",
+        "tsc/testdata/baselines/reference/compiler/declarationEmitGlobalThisPreserved.types (+51 -0)",
+        "tsc/testdata/tests/cases/compiler/declarationEmitGlobalThisPreserved.ts (+8 -0)"
+      ],
+      "filesTotal": 5
+    },
+    {
+      "number": 65026,
+      "title": "Create decl emit accessibility diagnostic closures lazily",
+      "url": "https://github.com/microsoft/TypeScript/pull/65026",
+      "author": "jakebailey",
+      "mergedAt": "2026-11-16T18:52:06Z",
+      "labels": [
+        "Domain: Performance",
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Declaration emit tracks a \"symbol accessibility diagnostic\" callback describing how to report an inaccessible name for the declaration currently being visited. Previously a new selector closure (capturing the node) was allocated every time the transformer entered a node that can produce diagnostics, and visitDeclarationSubtree additionally allocated a cleanup closure for every node it visited. Since these diagnostics are rarely reported, almost all of that work was thrown away.\n\nStore the context as a small value instead: the node and whether the name-based selector applies, or an explicit callback for the few special cases. The selector closure is only built when the tracker actually reports an accessibility error, and the saved context is restored from a plain struct rather than a closure.\n\nThanks @teamchong for finding this!",
+      "files": [
+        "tsc/internal/transformers/declarations/diagnostics.go (+34 -0)",
+        "tsc/internal/transformers/declarations/tracker.go (+10 -10)",
+        "tsc/internal/transformers/declarations/transform.go (+62 -52)"
+      ],
+      "filesTotal": 3
+    },
+    {
+      "number": 65529,
+      "title": "Optimize `getPropertiesOfUnionOrIntersectionType`",
+      "url": "https://github.com/microsoft/TypeScript/pull/65529",
+      "author": "ahejlsberg",
+      "mergedAt": "2026-11-16T22:46:07Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "This PR optimizes `getPropertiesOfUnionOrIntersectionType` when applied to union types. We now locate the constituent with the fewest properties and no index signatures and use that as the representative for checking properties of the union, as all properties must be present in all constituent types.\n\nFixes #64692.",
+      "files": [
+        "tsc/internal/checker/checker.go (+31 -7)",
+        "tsc/internal/checker/relater.go (+1 -1)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 65506,
+      "title": "Clarify the error when an interface extends a constrained type parameter",
+      "url": "https://github.com/microsoft/TypeScript/pull/65506",
+      "author": "Lior-Altarescu",
+      "mergedAt": "2026-11-17T16:57:17Z",
+      "labels": [
+        "For Backlog Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Fixes #57037.\n\n`interface Example<T extends object> extends T {}` currently reports TS2430, which describes `T` as an interface. When the existing interface base-type assignability check fails for a type parameter, report TS2884 with a message that identifies the type parameter. The assignability check and its diagnostic details stay the same.\n\nThe regression test covers a constrained type parameter, an unconstrained type parameter, and an incompatible property inherited from another interface.\n\nVerified with `go test ./internal/testrunner` from `tsc/`.\n\nAI disclosure: Codex authored the patch. I reviewed the change and will handle maintainer feedback.",
+      "files": [
+        "tsc/internal/checker/checker.go (+5 -1)",
+        "tsc/internal/diagnostics/diagnosticMessages.generated.json (+1 -0)",
+        "tsc/internal/diagnostics/diagnosticMessages.json (+4 -0)",
+        "tsc/internal/diagnostics/diagnostics_generated.go (+3 -0)",
+        "tsc/testdata/baselines/reference/compiler/interfaceExtendsConstrainedTypeParameter.errors.txt (+24 -0)",
+        "tsc/testdata/tests/cases/compiler/interfaceExtendsConstrainedTypeParameter.ts (+7 -0)"
+      ],
+      "filesTotal": 6
+    },
+    {
+      "number": 65495,
+      "title": "Fix kqueue descriptor ownership across watch replacement",
+      "url": "https://github.com/microsoft/TypeScript/pull/65495",
+      "author": "jakebailey",
+      "mergedAt": "2026-11-17T18:36:37Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Subscriptions can retain descriptor numbers after entries are reopened. Closing a stale number can close an unrelated file and leave the current watch descriptor open.\n\nFix this.\n\nCaught in some automated code review.",
+      "files": [
+        "tsc/internal/fswatch/kqueue.go (+107 -204)",
+        "tsc/internal/fswatch/kqueue_test.go (+415 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 65528,
+      "title": "Update repo docs re: AI activity",
+      "url": "https://github.com/microsoft/TypeScript/pull/65528",
+      "author": "RyanCavanaugh",
+      "mergedAt": "2026-11-17T18:54:27Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "other",
+      "release": "⏳ 未リリース",
+      "filesTotal": 3
+    },
+    {
+      "number": 65551,
+      "title": "Omit DWARF from race-instrumented test archives",
+      "url": "https://github.com/microsoft/TypeScript/pull/65551",
+      "author": "jakebailey",
+      "mergedAt": "2026-11-17T19:36:48Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "The race-instrumented archives of all packages fill the disk of the race mode CI job, as the coverage-instrumented ones did, so that job fails to build its last packages once enough code is added. Omit their DWARF as for coverage; race reports read the symbol table.",
+      "files": [
+        "Herebyfile.mjs (+2 -2)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 65550,
+      "title": "Publish PR builds from validated, extracted files",
+      "url": "https://github.com/microsoft/TypeScript/pull/65550",
+      "author": "jakebailey",
+      "mergedAt": "2026-11-17T20:00:11Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "This is a bit belt-and-suspenders as we only `pack this` on trusted PRs, but these are not unreasonable as a matter of correctness.",
+      "files": [
+        "tools/scripts/validate-pr-build.mjs (+62 -31)",
+        ".github/workflows/pr-build.yml (+11 -8)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 65500,
+      "title": "Preserve JSON-RPC error details in string formatting",
+      "url": "https://github.com/microsoft/TypeScript/pull/65500",
+      "author": "jakebailey",
+      "mergedAt": "2026-11-17T20:27:16Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "This code was accidentally flipped around.",
+      "files": [
+        "tsc/internal/jsonrpc/jsonrpc.go (+2 -2)",
+        "tsc/internal/lsp/lsproto/jsonrpc_test.go (+43 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 64385,
+      "title": "Fix panic when declaration emit resolves an oversized tuple type",
+      "url": "https://github.com/microsoft/TypeScript/pull/64385",
+      "author": "mohit-nayak",
+      "mergedAt": "2026-11-17T21:00:44Z",
+      "labels": [
+        "For Backlog Bug"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Fixes #64384\n\n### Problem\n\ntsgo --strict --declaration --emitDeclarationOnly --noCheck --target es2015 crashes with a nil pointer dereference when declaration emit has to resolve a tuple type that exceeds the 10,000 element limit:\n\ntype BuildTuple<L extends number, T extends any[] = [any]> =\n    T['length'] extends L ? T : BuildTuple<L, [...T, ...T]>;\ntype A = BuildTuple<3>;\n\nexport class C {\n    p? = null! as A | string;\n}\n\npanic: runtime error: invalid memory address or nil pointer dereference\nast.IsPartOfTypeNode(...)                tsc/internal/ast/utilities.go:2059\nchecker.(*TupleNormalizer).normalize(...) tsc/internal/checker/checker.go:23773\n\nWithout --noCheck the same file is handled correctly and reports error TS2799: Type produces a tuple type that is too large to represent.\n\n### Cause\n\nThe oversized-tuple bailout in TupleNormalizer.normalize chooses between two diagnostic messages by calling ast.IsPartOfTypeNode(c.currentNode), and IsPartOfTypeNode reads node.Kind on its first line with no nil check.\n\nc.currentNode is only ever set on the checking paths: checkSourceElement (checker.go:2287), checkDeferredNode (:2550) and checkExpressionEx (:7732). Declaration emit enters the checker through a completely different door, EmitResolver.CreateTypeOfDeclaration (emitresolver.go:979) → SerializeTypeForDeclaration → getTypeOfSymbol, which never sets it. Under --noCheck no checking pass runs first, so currentNode is still nil when the emit resolver triggers normalization an\n…(truncated)",
+      "files": [
+        "tsc/internal/checker/checker.go (+9 -4)",
+        "tsc/testdata/baselines/reference/compiler/noCheckDeclarationEmitOversizedTuple.js (+21 -0)",
+        "tsc/testdata/baselines/reference/compiler/noCheckDeclarationEmitOversizedTuple.symbols (+29 -0)",
+        "tsc/testdata/baselines/reference/compiler/noCheckDeclarationEmitOversizedTuple.types (+19 -0)",
+        "tsc/testdata/tests/cases/compiler/noCheckDeclarationEmitOversizedTuple.ts (+13 -0)"
+      ],
+      "filesTotal": 5
+    },
+    {
+      "number": 65464,
+      "title": "Check the preceding rune before recognizing conflict markers",
+      "url": "https://github.com/microsoft/TypeScript/pull/65464",
+      "author": "jakebailey",
+      "mergedAt": "2026-11-17T21:35:00Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Looking two bytes behind a marker can mistake inline text for a line boundary and miss Unicode line separators. Decode the rune ending at the marker instead, retaining the ASCII fast path.",
+      "files": [
+        "tsc/internal/scanner/scanner.go (+2 -2)",
+        "tsc/internal/scanner/scanner_test.go (+39 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 65499,
+      "title": "Fix JSDoc node types",
+      "url": "https://github.com/microsoft/TypeScript/pull/65499",
+      "author": "jakebailey",
+      "mergedAt": "2026-11-17T21:36:36Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "These are all mistakes in the AST types.\n\n`ModuleBody` is the most spooky of them. But in fact, `ModuleBody` could be `Identifier` in Strada and was declared that way! So, I guess bring that back so the types are truthful.",
+      "files": [
+        "packages/typescript/src/ast/ast.generated.ts (+5 -2)",
+        "packages/typescript/src/ast/factory.generated.ts (+2 -2)",
+        "packages/typescript/src/ast/is.generated.ts (+1 -1)",
+        "packages/typescript/src/ast/visitor.generated.ts (+2 -1)",
+        "tools/scripts/tsc/ast.json (+13 -6)",
+        "tools/scripts/tsc/generate-ts-ast.ts (+1 -1)",
+        "tools/scripts/tsc/schema.ts (+1 -1)",
+        "tsc/internal/ast/ast_generated.go (+9 -15)",
+        "tsc/internal/ast/utilities.go (+0 -1)",
+        "tsc/internal/parser/reparser.go (+3 -3)"
+      ],
+      "filesTotal": 11
+    },
+    {
+      "number": 65475,
+      "title": "Prevent emitted files from retriggering native watch builds",
+      "url": "https://github.com/microsoft/TypeScript/pull/65475",
+      "author": "jakebailey",
+      "mergedAt": "2026-11-17T21:50:28Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Caught this in an audit.\n\nFixes #64037 (which I did not realize before making this fix)",
+      "files": [
+        "tsc/internal/execute/incremental/program.go (+17 -0)",
+        "tsc/internal/execute/tsctests/contentmapper_watch_test.go (+48 -0)",
+        "tsc/internal/execute/tsctests/watch_shallow_test.go (+461 -0)",
+        "tsc/internal/execute/watcher.go (+131 -28)",
+        "tsc/internal/tsoptions/parsedcommandline.go (+19 -0)"
+      ],
+      "filesTotal": 5
+    },
+    {
+      "number": 65489,
+      "title": "Fix incorrect node type annotations",
+      "url": "https://github.com/microsoft/TypeScript/pull/65489",
+      "author": "jakebailey",
+      "mergedAt": "2026-11-17T21:50:28Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "This came up in an audit; these type annotations are incorrect.",
+      "files": [
+        "tsc/internal/checker/nodecopy.go (+1 -1)",
+        "tsc/internal/printer/factory.go (+9 -9)",
+        "tsc/internal/transformers/estransforms/namedevaluation.go (+8 -8)",
+        "tsc/internal/transformers/utilities.go (+1 -1)"
+      ],
+      "filesTotal": 4
+    },
+    {
+      "number": 65490,
+      "title": "Match typed-path lint URL detection to runtime roots",
+      "url": "https://github.com/microsoft/TypeScript/pull/65490",
+      "author": "jakebailey",
+      "mergedAt": "2026-11-17T21:52:28Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "The lint rule was wrong here.",
+      "files": [
+        "tools/customlint/testdata/typedpaths/typedpaths.go (+8 -0)",
+        "tools/customlint/testdata/typedpaths/typedpaths.go.golden (+14 -0)",
+        "tools/customlint/typedpaths.go (+3 -6)"
+      ],
+      "filesTotal": 3
+    },
+    {
+      "number": 65491,
+      "title": "Keep formatting fragments out of source-file statement lists",
+      "url": "https://github.com/microsoft/TypeScript/pull/65491",
+      "author": "jakebailey",
+      "mergedAt": "2026-11-17T21:56:30Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "The old way is technically violating the type annotations, though they are not currently checked.",
+      "files": [
+        "tsc/internal/api/session.go (+1 -1)",
+        "tsc/internal/format/api.go (+3 -1)",
+        "tsc/internal/format/api_test.go (+81 -0)",
+        "tsc/internal/format/indent.go (+1 -1)",
+        "tsc/internal/ls/change/trackerimpl.go (+4 -10)",
+        "tsc/internal/ls/completions.go (+1 -1)",
+        "tsc/internal/printer/changetrackerwriter.go (+1 -1)",
+        "tsc/internal/printer/syntheticfile.go (+6 -6)"
+      ],
+      "filesTotal": 8
+    },
+    {
+      "number": 65537,
+      "title": "Parse JSDoc `@augments` and `@implements` as TypeReference",
+      "url": "https://github.com/microsoft/TypeScript/pull/65537",
+      "author": "jakebailey",
+      "mergedAt": "2026-11-17T22:13:41Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "This is a wart in our AST layout; I had refactored the AST in microsoft/typescript-go#4797 to try and make sure that expressions were expressions and types were types, but I missed JSDoc and so we were left with a bunch of extra checks everywhere.\n\nIf we instead make JSDoc actually parse `TypeReference` like real TS, then #65502 becomes a lot easier.\n\nAlso fixes a bug where we gave a diag suggesting `@extends` when that doesn't make any sense.",
+      "files": [
+        "packages/typescript/src/ast/ast.generated.ts (+2 -2)",
+        "packages/typescript/src/ast/factory.generated.ts (+4 -4)",
+        "packages/typescript/src/ast/is.ts (+1 -5)",
+        "packages/typescript/src/ast/visitor.generated.ts (+3 -3)",
+        "tools/scripts/tsc/ast.json (+2 -2)",
+        "tsc/internal/ast/ast_generated.go (+6 -6)",
+        "tsc/internal/ast/utilities.go (+1 -13)",
+        "tsc/internal/checker/checker.go (+8 -2)",
+        "tsc/internal/checker/grammarchecks.go (+7 -0)",
+        "tsc/internal/checker/jsdoc.go (+1 -1)"
+      ],
+      "filesTotal": 20
+    },
+    {
+      "number": 65556,
+      "title": "Revert \"Align object binding defaults with arrays\"",
+      "url": "https://github.com/microsoft/TypeScript/pull/65556",
+      "author": "jakebailey",
+      "mergedAt": "2026-11-18T00:21:43Z",
+      "labels": [
+        "Author: Team",
+        "For Backlog Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Fixes #64431\nFixes #64974\n\nReopens #59920\n\nCloses #64440\nCloses #64671\nCloses #64978\nCloses #65070\nCloses #65542\n\nThis reverts #64043, keeping its tests along with the cases from the issues above.\n\nIt's too close to 7.1 and I don't want to try and really fix this right now.",
+      "files": [
+        "tsc/internal/checker/checker.go (+6 -7)",
+        "tsc/testdata/baselines/reference/compiler/inferredRestTypeFixedOnce.errors.txt (+0 -9)",
+        "tsc/testdata/baselines/reference/compiler/objectBindingPatternDefaultMissingElements.errors.txt (+324 -7)",
+        "tsc/testdata/baselines/reference/compiler/objectBindingPatternDefaultMissingElements.symbols (+439 -0)",
+        "tsc/testdata/baselines/reference/compiler/objectBindingPatternDefaultMissingElements.types (+532 -13)",
+        "tsc/testdata/tests/cases/compiler/objectBindingPatternDefaultMissingElements.ts (+150 -0)"
+      ],
+      "filesTotal": 6
+    }
+  ],
+  "errors": [],
+  "excluded": {
+    "bots": {
+      "typescript-automation[bot]": 1,
+      "Copilot": 1
+    }
+  }
+}

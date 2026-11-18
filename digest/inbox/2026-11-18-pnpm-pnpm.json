@@ -1,0 +1,833 @@
+{
+  "kind": "repo",
+  "repo": "pnpm/pnpm",
+  "branch": "main",
+  "collectedAt": "2026-11-18T02:56:59Z",
+  "range": {
+    "from": "2026-11-15T23:03:11Z",
+    "to": "2026-11-18T02:56:59Z"
+  },
+  "maxPrs": 30,
+  "latest": {
+    "stable": {
+      "tag": "v12.21.0",
+      "publishedAt": "2026-11-13T21:02:22Z",
+      "url": "https://github.com/pnpm/pnpm/releases/tag/v12.21.0"
+    },
+    "prerelease": {
+      "tag": "pnpr@0.1.0-alpha.21",
+      "publishedAt": "2026-11-17T20:02:40Z",
+      "url": "https://github.com/pnpm/pnpm/releases/tag/pnpr%400.1.0-alpha.21"
+    }
+  },
+  "releasesInRange": [
+    {
+      "tag": "pnpr@0.1.0-alpha.21",
+      "name": "pnpr 0.1.0-alpha.21",
+      "publishedAt": "2026-11-17T20:02:40Z",
+      "url": "https://github.com/pnpm/pnpm/releases/tag/pnpr%400.1.0-alpha.21",
+      "prerelease": true
+    },
+    {
+      "tag": "v11.28.13",
+      "name": "pnpm 11.28.13",
+      "publishedAt": "2026-11-17T20:12:21Z",
+      "url": "https://github.com/pnpm/pnpm/releases/tag/v11.28.13",
+      "prerelease": false,
+      "body": "pnpm 11.28.13 includes a security fix. After the default or a scoped registry changed, `pnpm install` could skip the `minimumReleaseAge` and `trustPolicy` checks against the new registry. It also fixes `pnpm audit` dropping advisories with string ids, offline installs failing the `minimumReleaseAge` check, and peer and injected-package resolution bugs.\n\n### Patch Changes\n\n#### Security\n\n* `pnpm install` now re-verifies lockfile resolutions when the default registry or a scoped registry changes. Before, it reused the result cached for the previous registry and skipped the `minimumReleaseAge` and `trustPolicy` checks against the new one [#18070](https://github.com/pnpm/pnpm/pull/18070).\n\n* `pnpm dlx` now keys its cache on active `overrides`, `packageExtensions`, `minimumReleaseAge`, `trustPolicy`, `trustLockfile`, and `blockExoticSubdeps` settings. Cached installs created under looser settings are no longer reused when stricter policies apply [#18075](https://github.com/pnpm/pnpm/pull/18075).\n\n  `pnpm dlx --allow-build=!<pkg>` now denies build scripts for `<pkg>`, including the executed package itself. Denied packages also skip interactive build approval.\n\n* `pnpm audit` now reports advisories whose `id` is a string. Such advisories were dropped, and `pnpm audit` reported no known vulnerabilities [#18184](https://github.com/pnpm/pnpm/issues/18184).\n\n#### Installs that failed\n\n* Fixed an offline install failing the `minimumReleaseAge` lockfile check with `ERR_PNPM_NO_OFFLINE_META` after an online install resolved the same packages with the same cache directory. The check now reads publish times from the metadata that the resolution cached [#18063](https://github.com/pnpm/pnpm/issues/18063).\n\n* pnpm no longer stalls on a patch file whose `diff --git` line contains a long run of spaces.\n\n* Installing an injected local package no longer fails with a \"no such file or directory\" error when another process renames or removes files in that package while pnpm lists them. This happened most often on macOS in workspaces with `sharedWorkspaceLockfile: false`, where the install of the package itself writes its lockfile at the same time.\n\n* Fixed `pnpm install --merge-git-branch-lockfiles --frozen-lockfile` failing with `ERR_PNPM_OUTDATED_LOCKFILE` when a project sets or removes `publishConfig.directory`, `publishConfig.linkDirectory`, or `dependenciesMeta`. Lockfile merging now preserves and reconciles `publishDirectory`, `linkDirectory`, and `dependenciesMeta` on importers.\n\n* Tarball URLs that reject HEAD requests with 405 Method Not Allowed now fall back to a GET request during resolution.\n\n#### Resolving and linking dependencies\n\n* With `autoInstallPeers`, an optional peer is no longer bound to a version outside its range that only another dependency's subtree brings in. Before, adding an unrelated dependency could flip that binding and rewrite the peer suffixes of other projects in the lockfile [#18162](https://github.com/pnpm/pnpm/issues/18162).\n\n* `pnpm \n…(truncated)"
+    },
+    {
+      "tag": "v12.22.0",
+      "name": "pnpm 12.22.0",
+      "publishedAt": "2026-11-17T20:20:31Z",
+      "url": "https://github.com/pnpm/pnpm/releases/tag/v12.22.0",
+      "prerelease": false,
+      "body": "pnpm 12.22.0 adds a `globalPackagesConfig` section to the global `config.yaml` for settings that apply only to global packages, adds `pnpm why --ranges`, and lists workspace projects in dependency order in `pnpm list --recursive`. It also includes a security fix. After the default or a scoped registry changed, `pnpm install` could skip the `minimumReleaseAge` and `trustPolicy` checks against the new registry.\n\n### Minor Changes\n\n- Settings under `globalPackagesConfig` in the global `config.yaml` now apply only to commands that act on global packages, such as `pnpm add -g` and `pnpm update -g`. For example, `globalPackagesConfig.trustPolicyExclude` excludes a package from the trust policy for global installs only [#18130](https://github.com/pnpm/pnpm/issues/18130).\n\n  `pnpm approve-builds -g` and `pnpm add -g --allow-build` now save build decisions under `globalPackagesConfig.permissions`. pnpm still applies build settings from the `pnpm-workspace.yaml` of the global packages directory, with a deprecation warning. The next approval moves them to `config.yaml`.\n\n- Added `pnpm why --ranges`, which lists the version range that each direct dependent declares for the package. `pnpm why --json` now includes the declared range of each dependent in a `requires` field [#18121](https://github.com/pnpm/pnpm/pull/18121).\n\n- `pnpm list --recursive` now lists workspace projects in dependency order. Use `--no-sort` to retain workspace order [#7716](https://github.com/pnpm/pnpm/issues/7716).\n\n- A `file:` dependency on a local directory now resolves `catalog:` specifiers in that directory's `package.json` against the workspace catalogs, as an injected workspace package does. Before, the install failed with `ERR_PNPM_SPEC_NOT_SUPPORTED_BY_ANY_RESOLVER`.\n\n  A `file:` dependency on the `publishConfig.directory` of a project is now described by that project's `package.json`, as an injected workspace package is. A `package.json` that a build writes into that directory no longer changes the resolution.\n\n- The experimental `v13` lockfile format records a local directory package's declared specifiers in its `dependencies` and `optionalDependencies`, beside the versions they resolved to. A dependency marked `injected` in `dependenciesMeta` has `injected: true`. The format no longer has a `dependenciesMeta` field. Run `pnpm install` to rewrite a `v13` lockfile that an earlier pnpm wrote.\n\n### Patch Changes\n\n#### Security\n\n- `pnpm install` now re-verifies lockfile resolutions when the default registry or a scoped registry changes. Before, it reused the result cached for the previous registry and skipped the `minimumReleaseAge` and `trustPolicy` checks against the new one [#18070](https://github.com/pnpm/pnpm/pull/18070).\n\n  For a registry with `serverType: pnpr`, `pnpm install` also verifies locked package revisions against the registry when no cached result applies.\n\n- `pnpm dlx` no longer reuses a cached install made under looser `overrides`, `packageExtensions`, `minimumR\n…(truncated)"
+    }
+  ],
+  "prs": [
+    {"number":18144,"title":"chore: update dependencies, Node.js, pnpm, and GitHub Actions","hint":"other","release":"📦 pnpr@0.1.0-alpha.21","brief":true},
+    {
+      "number": 18143,
+      "title": "fix(update): move the engines.pnpm range along with the pnpm pin",
+      "url": "https://github.com/pnpm/pnpm/pull/18143",
+      "author": "lazerg",
+      "mergedAt": "2026-11-16T16:02:40Z",
+      "labels": [
+        "product: pacquet",
+        "state: automerge",
+        "reviewed: coderabbit"
+      ],
+      "hint": "fix",
+      "release": "📦 pnpr@0.1.0-alpha.21",
+      "body": "## Summary\n\n`pnpm update` bumps the pnpm version in `packageManager` and `devEngines.packageManager` but leaves `engines.pnpm` alone. Since pnpm/pnpm#17789 made an unsatisfied `engines.pnpm` fail the command, the next `pnpm install` switches to the new pnpm and fails with `ERR_PNPM_UNSUPPORTED_ENGINE`.\n\nThe update path now runs `engines.pnpm` through the same `write_engines_pnpm` helper `self-update` has used since pnpm/pnpm#17737, so exact versions and `^`/`~` ranges move to the new version and a range that still accepts it stays as it is. v11's `pnpm update` doesn't touch the pnpm pin, so this is v12 only.\n\nCloses pnpm/pnpm#18142.\n\n## Squash Commit Body\n\n```text\npnpm update rewrote the pnpm version in packageManager and\ndevEngines.packageManager but not engines.pnpm, so the next install\nswitched to the new pnpm and failed the engines check.\n\napply_engine_dep_update_to_value now calls write_engines_pnpm (the\nself-update helper, made pub(crate)) for the pnpm entry, with the\nsame update_version_constraint rule. v11's update does not rewrite\nthe pnpm pin, so only v12 changes.\n\nCloses pnpm/pnpm#18142.\n```\n\n## Checklist\n\n- [x] I checked the referenced issue and verified that none of the PRs\n  already linked to it solves it.\n- [x] New features are implemented only in the Rust pnpm v12 CLI. Bug fixes\n  are implemented in every affected version.\n- [x] Added a changeset (`pnpm changeset`) if this PR changes any published\n  package. Keep it short and written for pnpm users — it become\n…(truncated)",
+      "files": [
+        "pnpm/crates/cli/src/cli_args/engine_deps/persist.rs (+9 -3)",
+        "pnpm/crates/cli/src/cli_args/self_update/project_pin.rs (+6 -6)",
+        ".changeset/18142-update-engines-pnpm.md (+5 -0)",
+        "pnpm/crates/cli/tests/suite/update.rs (+4 -1)",
+        "pnpm/docs/cli/update.md (+1 -1)"
+      ],
+      "filesTotal": 5
+    },
+    {
+      "number": 18150,
+      "title": "fix(lockfile): recover hashed peer providers past a cycle cut",
+      "url": "https://github.com/pnpm/pnpm/pull/18150",
+      "author": "zkochan",
+      "mergedAt": "2026-11-16T16:03:19Z",
+      "labels": [
+        "product: pacquet",
+        "reviewed: coderabbit"
+      ],
+      "hint": "fix",
+      "release": "📦 pnpr@0.1.0-alpha.21",
+      "body": "## Summary\n\nFixes pnpm/pnpm#18148. With `lockfile.format: v13`, converting a v9 lockfile failed with `ERR_PNPM_NEXT_LOCKFILE_NOT_REPRESENTABLE` for a snapshot whose hashed peer suffix both\n\n- names some providers without their nested groups (cycle cuts), and\n- leaves out a dependency that the package also lists as a peer.\n\nThe recovery search already tries omissions, but it ran out of its budget first. Once no all-full or all-bare set matched, every provider with nested groups got a second, bare variant. For the reporter's `expo-router` snapshot that is 1024 combinations before any omission and about 6000 for one omission, against a budget of 4096.\n\nThe resolver writes a provider bare only while that provider is still being walked, so a cut provider lies on a dependency cycle. The search now offers the bare variant only for providers whose snapshot can reach their own package or the consumer's. In the reporter's lockfile all 17 cut providers are on a cycle with their consumer, and only 3 of the 133 uncut ones are.\n\nThe cycle does not have to include the consumer. A provider cut inside a cycle of its own is carried bare up to a consumer outside it, which `injected_peer_cycles_do_not_bind_unlisted_transitive_providers` in `pnpm-package-manager` covers.\n\nA provider with no snapshot entry, or one that the probe cannot settle within its visit limit, keeps both variants, as before.\n\nOnly pnpm v12 has the v13 format, so there is no v11 change.\n\nVerified by running `pnpm install --lo\n…(truncated)",
+      "files": [
+        "pnpm/crates/lockfile/src/peer_bindings/hashed.rs (+12 -4)",
+        "pnpm/crates/lockfile/src/peer_bindings/hashed/cycle_probe.rs (+62 -0)",
+        "pnpm/crates/lockfile/src/peer_bindings/hashed/tests.rs (+4 -1)",
+        "pnpm/crates/lockfile/src/peer_bindings/tests.rs (+63 -0)",
+        ".changeset/v13-convert-cycle-cut-own-dependency.md (+5 -0)"
+      ],
+      "filesTotal": 5
+    },
+    {
+      "number": 18153,
+      "title": "fix(fetch): process selected dedicated workspace lockfiles",
+      "url": "https://github.com/pnpm/pnpm/pull/18153",
+      "author": "zkochan",
+      "mergedAt": "2026-11-16T16:47:15Z",
+      "labels": [
+        "product: pacquet",
+        "product: pnpm@11",
+        "reviewed: coderabbit"
+      ],
+      "hint": "fix",
+      "release": "📦 pnpr@0.1.0-alpha.21",
+      "body": "## Summary\n\n`pnpm -r fetch` now fetches each selected project's dedicated lockfile when `sharedWorkspaceLockfile: false`. This fixes both pnpm v11 and v12 and supports `--filter` without fetching unselected projects. Explicit `--lockfile-dir` values and shared-lockfile fetch behavior stay the same.\n\nCloses pnpm/pnpm#18152.\n\n## Squash Commit Body\n\n```text\nRoute recursive fetches with dedicated lockfiles through workspace project\nselection. Reuse the Rust dedicated-project runner and state-to-install\nhelper, and the TypeScript workspace task scheduler and project config reader.\nEach selected project fetches against its own lockfile and virtual store.\nFetches run without dependency-order constraints and preserve explicit\nlockfile directory overrides.\n\nAdd end-to-end regressions in both CLIs using distinct seed and fetch stores,\nthen verify frozen offline installation. Cover filtered selection, explicit lockfile directories, and absence\nof importer links. Both original implementations fail the new regressions.\nDocument recursive fetch for dedicated workspace lockfiles.\n\nCloses pnpm/pnpm#18152.\n```\n\n## Checklist\n\n- [x] I checked the referenced issue and verified that none of the PRs already linked to it solves it.\n- [x] New features are implemented only in the Rust pnpm v12 CLI. Bug fixes are implemented in every affected version.\n- [x] Added a changeset (`pnpm changeset`) if this PR changes any published package. Keep it short and written for pnpm users — it becomes a release not\n…(truncated)",
+      "files": [
+        "pnpm/crates/cli/src/cli_args/dispatch_install/maintenance.rs (+3 -3)",
+        "pnpm/crates/cli/src/cli_args/fetch.rs (+4 -20)",
+        "pnpm/crates/cli/src/cli_args/pipelines.rs (+2 -0)",
+        "pnpm/crates/cli/src/cli_args/pipelines/fetch.rs (+55 -0)",
+        "pnpm11/installing/commands/src/fetch.ts (+48 -3)",
+        ".changeset/fetch-dedicated-workspace-lockfiles.md (+7 -0)",
+        "pnpm/crates/cli/tests/suite/fetch.rs (+93 -0)",
+        "pnpm/docs/cli/fetch.md (+7 -0)",
+        "pnpm11/docs/cli/fetch.md (+7 -0)",
+        "pnpm11/pnpm/test/fetch.test.ts (+37 -0)"
+      ],
+      "filesTotal": 10
+    },
+    {
+      "number": 18151,
+      "title": "feat(config): add globalPackagesConfig settings to the global config",
+      "url": "https://github.com/pnpm/pnpm/pull/18151",
+      "author": "zkochan",
+      "mergedAt": "2026-11-16T18:33:32Z",
+      "labels": [
+        "product: pacquet",
+        "product: pnpm@11",
+        "product: pnpr",
+        "reviewed: coderabbit"
+      ],
+      "hint": "feature",
+      "release": "📦 pnpr@0.1.0-alpha.21",
+      "body": "## Summary\n\nAdds a `globalPackagesConfig` section to the global `config.yaml`. Its settings apply only to the commands that act on global packages (`add -g`, `update -g`, `remove -g`, `outdated -g`, `peers -g`, `approve-builds -g`, `runtime -g`, `env`). They sit in the slot a project's `pnpm-workspace.yaml` has: above the rest of `config.yaml`, below `PNPM_CONFIG_*` and the command line.\n\n```yaml\ntrustPolicy: no-downgrade\nglobalPackagesConfig:\n  trustPolicyExclude:\n    - vercel\n  permissions:\n    esbuild:\n      build: true\n```\n\nBuild approvals for global packages move there too. `approve-builds -g` and `add -g --allow-build` write `globalPackagesConfig.permissions.<pkg>.build`, since `permissions` is replacing `allowBuilds`. The `pnpm-workspace.yaml` of the global packages directory, where they used to go, is still read, now with a deprecation warning. The next approval moves its `allowBuilds` and `permissions` entries into `config.yaml`.\n\nCloses pnpm/pnpm#18130. This supersedes pnpm/pnpm#18131, which copies `trustPolicyExclude` alone out of the global packages directory's `pnpm-workspace.yaml`. That is one more per-key read in the group config, and it lets the file override `PNPM_CONFIG_TRUST_POLICY_EXCLUDE`.\n\nScope:\n\n- pnpm v12 only. pnpm v11 already applies the global packages directory's `pnpm-workspace.yaml` in full for `-g` commands (`applyGlobalPackageDirWorkspaceManifest`), so it does not have the bug. The one v11 change lists `globalPackagesConfig` among the pnpm v12\n…(truncated)",
+      "files": [
+        "pnpm/crates/cli/src/cli_args/add.rs (+6 -10)",
+        "pnpm/crates/cli/src/cli_args/add/tests.rs (+12 -7)",
+        "pnpm/crates/cli/src/cli_args/approve_builds.rs (+22 -52)",
+        "pnpm/crates/cli/src/cli_args/approve_builds/store.rs (+185 -0)",
+        "pnpm/crates/cli/src/cli_args/approve_builds/tests.rs (+82 -6)",
+        "pnpm/crates/cli/src/cli_args/dispatch.rs (+16 -11)",
+        "pnpm/crates/cli/src/cli_args/dispatch/config_scope.rs (+31 -0)",
+        "pnpm/crates/cli/src/cli_args/dispatch/configuration.rs (+4 -0)",
+        "pnpm/crates/cli/src/cli_args/dispatch/context.rs (+4 -0)",
+        "pnpm/crates/cli/src/cli_args/dispatch_install.rs (+6 -6)"
+      ],
+      "filesTotal": 63
+    },
+    {
+      "number": 18092,
+      "title": "fix(pnpr): freeze a clean 1.0 SQL schema baseline",
+      "url": "https://github.com/pnpm/pnpm/pull/18092",
+      "author": "zkochan",
+      "mergedAt": "2026-11-16T19:07:26Z",
+      "labels": [
+        "product: pnpr",
+        "reviewed: coderabbit"
+      ],
+      "hint": "fix",
+      "release": "📦 pnpr@0.1.0-alpha.21",
+      "body": "## Summary\n\nFixes three schema problems that would be expensive to change once the 1.0 schema is frozen.\n\n1. **One 1.0 baseline.** Migration step 1 created six team-roster and rule-override tables that step 3 dropped. Steps 2 and 3 are folded into step 1 (`SCHEMA_VERSION` 3 → 1). pnpr is still pre-1.0 and `pnpr/AGENTS.md` rules out migrations between alphas, so alpha databases are not migrated. A database with `schema_migrations` and the alpha `notes` table but no `version_notes` is an alpha one. pnpr refuses it with the existing \"wipe pnpr's tables and its hosted store\" message. Another application's `notes` table in a shared database does not trigger the refusal. On MySQL, the 1.0 baseline marks an unfinished first migration with its own `pnpr-init:1.0` table comment, so an interrupted alpha setup is refused instead of resumed over alpha-shaped tables. Without that check, an alpha database at version 2 or 3 would be reported as newer than pnpr, with the advice to upgrade.\n2. **Byte-order keys on PostgreSQL.** `postgres.sql` used the server's default collation, so `ORDER BY name`/`username`/`tag`/`version` and key comparisons differed from SQLite (`BINARY`) and MySQL (`VARBINARY`). Text columns now declare `COLLATE \"C\"`. Changing this after 1.0 would mean rebuilding every primary-key index.\n3. **Consistent keys.**\n   - A table that holds one ecosystem's rows no longer stores that ecosystem in every row. Its name starts with the ecosystem and its rows are keyed by `(namespace\n…(truncated)",
+      "files": [
+        "pnpr/crates/sql/src/network/dialect/tests.rs (+2 -1)",
+        "pnpr/crates/sql/src/network/mysql_schema.rs (+3 -2)",
+        "pnpr/crates/sql/src/schema.rs (+44 -94)",
+        "pnpr/crates/sql/src/schema/mysql.sql (+57 -88)",
+        "pnpr/crates/sql/src/schema/postgres.sql (+191 -218)",
+        "pnpr/crates/sql/src/schema/tables.sql (+60 -91)",
+        "pnpr/crates/storage/src/database/sql.rs (+9 -0)",
+        "pnpr/crates/storage/src/database/sql/cargo_rows.rs (+15 -17)",
+        "pnpr/crates/storage/src/database/sql/commit.rs (+6 -6)",
+        "pnpr/crates/storage/src/database/sql/log.rs (+9 -7)"
+      ],
+      "filesTotal": 31
+    },
+    {
+      "number": 18157,
+      "title": "fix(verify-deps): apply runtimeOnFail to the manifests the gate reads",
+      "url": "https://github.com/pnpm/pnpm/pull/18157",
+      "author": "zkochan",
+      "mergedAt": "2026-11-16T20:57:47Z",
+      "labels": [
+        "product: pacquet",
+        "reviewed: coderabbit"
+      ],
+      "hint": "fix",
+      "release": "📦 pnpr@0.1.0-alpha.21",
+      "body": "## Summary\n\nCloses pnpm/pnpm#18155.\n\nWith `runtimeOnFail: warn` (or any value other than `download`), the install applies the override to the manifest, so a `devEngines.runtime` entry with `onFail: download` adds no `node` dependency to the lockfile. The verify-deps-before-run gate read `package.json` without the override and still saw the `node` dependency. It then failed with \"a modified manifest is no longer satisfied by the lockfile\", even right after `pnpm install`.\n\nChanges:\n\n- The gate applies `runtimeOnFail` to the manifests it reads, as the install does. That covers the root manifest, the workspace projects it discovers, and the never-installed check. The repeat-install fast path's read of workspace projects from disk gets the override too.\n- An install without a project selection, such as a non-recursive `pnpm add -w`, read the other workspace projects without the override. It recorded, and downloaded, a `node` runtime for a child project that `runtimeOnFail` excludes. The install's project walk, `add`'s walk for workspace specifiers, and the projects an embedder supplies now get the override.\n- The override helper moves into `pnpm-package-manager`, and the CLI's two copies now call it.\n\npnpm v11 does not show this gate failure, but for a different reason: its `pnpm install` writes the override into the project's `package.json`, rewriting `devEngines.runtime.onFail` from `download` to `warn`. The gate then reads a manifest that already agrees with the lockfile. That\n…(truncated)",
+      "files": [
+        "pnpm/crates/cli/src/cli_args/pipelines/configuration.rs (+0 -19)",
+        "pnpm/crates/cli/src/cli_args/pipelines/selection.rs (+6 -2)",
+        "pnpm/crates/cli/src/state.rs (+1 -6)",
+        "pnpm/crates/package-manager/src/add/workspace_specifier.rs (+4 -2)",
+        "pnpm/crates/package-manager/src/install.rs (+1 -1)",
+        "pnpm/crates/package-manager/src/install/lifecycle.rs (+19 -1)",
+        "pnpm/crates/package-manager/src/install/run/workspace/loaded_workspace.rs (+26 -24)",
+        "pnpm/crates/package-manager/src/lib.rs (+2 -0)",
+        "pnpm/crates/package-manager/src/optimistic_repeat_install/up_to_date/discovery.rs (+11 -10)",
+        "pnpm/crates/package-manager/src/optimistic_repeat_install/up_to_date/from_files.rs (+8 -13)"
+      ],
+      "filesTotal": 14
+    },
+    {
+      "number": 18158,
+      "title": "fix(patching): keep the last added line when appending after an unterminated last line",
+      "url": "https://github.com/pnpm/pnpm/pull/18158",
+      "author": "zkochan",
+      "mergedAt": "2026-11-16T20:58:42Z",
+      "labels": [
+        "product: pacquet",
+        "product: pnpm@11",
+        "reviewed: coderabbit"
+      ],
+      "hint": "fix",
+      "release": "📦 pnpr@0.1.0-alpha.21",
+      "body": "## Summary\n\nCloses pnpm/pnpm#18156.\n\nA hunk can match a file's last line as context even though that line has no final newline. When the insertion that follows carries `\\ No newline at end of file`, both appliers ran the marker's \"pop\" on a line list that had no trailing empty element. The pop then removed the last inserted line, so the installed file was cut short.\n\nThe fix restores the final newline before such an insertion, so the pop removes it and the file ends exactly as the patch says.\n\n- **v12** (`pnpm/crates/patching/src/apply/tolerant.rs`): `push_insertion` pushes the restored newline when the pre-image stopped on an unterminated last line.\n- **v11**: patches are applied by `@pnpm/patch-package`. The same fix landed there in pnpm/patch-package#5 and shipped in 0.0.2, so this PR bumps the catalog entry from 0.0.1 to 0.0.2. The CLI bundle includes it (checked `dist/pnpm.mjs`), and published consumers of `@pnpm/patching.apply-patch` get it through the dependency.\n\n  0.0.2 also unlinks a target file before rewriting it, so a hardlinked store copy is not written through. pnpm 11 imports patched packages as private copies (`requiresBuild` is set for patched packages, which triggers `needsPrivateFiles`), so that change has no effect on installs.\n\n### Why apply instead of reject\n\nThe issue suggests rejecting the hunk as `git apply` does. pnpm cannot do that, because its own `pnpm patch-commit` writes this shape: both CLIs diff with `git diff --ignore-cr-at-eol`, which write\n…(truncated)",
+      "files": [
+        ".config/pnpm/catalog.yaml (+1 -1)",
+        "pnpm-lock.yaml (+3 -3)",
+        "pnpm/crates/patching/src/apply/tolerant.rs (+36 -2)",
+        "pnpm/crates/patching/src/apply/tolerant/tests.rs (+40 -0)",
+        ".changeset/patch-append-after-unterminated-last-line.md (+7 -0)",
+        "pnpm11/patching/apply-patch/test/applyPatchToDir.ts (+39 -0)"
+      ],
+      "filesTotal": 6
+    },
+    {
+      "number": 18159,
+      "title": "fix(config): treat globalPackagesConfig credentials like top-level ones",
+      "url": "https://github.com/pnpm/pnpm/pull/18159",
+      "author": "zkochan",
+      "mergedAt": "2026-11-16T21:25:55Z",
+      "labels": [
+        "product: pacquet",
+        "reviewed: coderabbit"
+      ],
+      "hint": "fix",
+      "release": "📦 pnpr@0.1.0-alpha.21",
+      "body": "## Summary\n\nFollow-up to pnpm/pnpm#18151, which merged before these review findings were addressed.\n\n- A cache signing key (`privateKey`) set under `globalPackagesConfig`, for example `globalPackagesConfig.remoteCache.privateKey`, was printed by `pnpm config list` and `pnpm config get`. The censor now masks protected settings inside the section, setting by setting.\n- `pnpm config set --global` wrote such a section to `config.yaml` without owner-only permissions. The private writer is now chosen when any setting inside `globalPackagesConfig` carries credentials.\n- `trustPolicyExclude` and other settings in the global packages directory's `pnpm-workspace.yaml` are not applied to global packages, and pnpm said nothing about it. That silent failure is what pnpm/pnpm#18130 reported. `add -g`, `update -g`, and `approve-builds -g` now warn about them and point to `globalPackagesConfig`.\n\n`globalPackagesConfig` has not been released, so this has no changeset.\n\n## Squash Commit Body\n\n```text\nA cache signing key set under globalPackagesConfig was printed by\npnpm config list and get, and written to a config.yaml that was not\nowner-only. The censor and the private-writer check now look inside the\nsection, setting by setting.\n\nThe global packages directory's pnpm-workspace.yaml now also gets a\nwarning for the settings it holds that do not apply, such as\ntrustPolicyExclude, which was the silent failure pnpm/pnpm#18130 reported.\n\ncarries_global_credentials moves to its own module to keep co\n…(truncated)",
+      "files": [
+        "pnpm/crates/cli/src/cli_args/approve_builds/store.rs (+5 -4)",
+        "pnpm/crates/cli/src/cli_args/config.rs (+2 -9)",
+        "pnpm/crates/cli/src/cli_args/config/credentials.rs (+27 -0)",
+        "pnpm/crates/cli/src/cli_args/global.rs (+3 -3)",
+        "pnpm/crates/cli/src/cli_args/global/build_policy.rs (+60 -13)",
+        "pnpm/crates/cli/src/cli_args/global/build_policy/tests.rs (+19 -0)",
+        "pnpm/crates/cli/src/cli_args/global/builds.rs (+2 -2)",
+        "pnpm/crates/config/src/global_packages.rs (+1 -1)",
+        "pnpm/crates/config/src/lib.rs (+1 -0)",
+        "pnpm/crates/config/src/protected_settings.rs (+11 -1)"
+      ],
+      "filesTotal": 12
+    },
+    {
+      "number": 18145,
+      "title": "fix(get-pnpm): download the binary from registries without version documents",
+      "url": "https://github.com/pnpm/pnpm/pull/18145",
+      "author": "MikaelEdebro",
+      "mergedAt": "2026-11-16T23:09:43Z",
+      "labels": [
+        "product: pacquet",
+        "state: automerge",
+        "reviewed: coderabbit"
+      ],
+      "hint": "fix",
+      "release": "📦 pnpr@0.1.0-alpha.21",
+      "body": "## Summary\n\nBehind an Azure Artifacts feed, the `pnpm` package cannot download its native binary on first run. That is the path Corepack takes, and so does Dependabot, which runs pnpm through Corepack and sets `COREPACK_NPM_REGISTRY` to the configured feed. Every Dependabot update job in a pnpm 12 repository that uses an Azure feed fails:\n\n```\nGET https://pkgs.dev.azure.com/<org>/<project>/_packaging/<feed>/npm/registry/@pnpm/exe.linux-x64/12.20.0\n404 Not Found\n```\n\nAzure Artifacts differs from npm in two ways:\n\n| Request | npm | Azure Artifacts |\n| --- | --- | --- |\n| Version document `/<name>/<version>` | 200 | 404, for every package, e.g. `lodash/4.17.21` |\n| Package document `/<name>` | 200 | 200, with `dist.tarball` and `dist.integrity` |\n| `dist.signatures` | present | stripped everywhere; no `/-/npm/v1/keys` either |\n\nThe `integrity` the feed serves is identical to npm's, because the feed mirrors the tarball unchanged.\n\nChanges in `get-pnpm`:\n\n- `fetchVersionMeta`: when the version document is a 404, the version is read from the package document. If it is not there either, the original 404 is thrown.\n- `fetchSignatures`: when neither document carries signatures, `downloadPnpmExecutable` takes npm's signatures for `<name>@<version>` from registry.npmjs.org.\n  - No credentials are sent there.\n  - The signatures still have to cover the checksum the mirror served, and the tarball is still checked against that checksum. So only the signature, never the binary, comes from np\n…(truncated)",
+      "files": [
+        "pnpm/npm/get-pnpm/src/downloadExecutable.ts (+14 -3)",
+        "pnpm/npm/get-pnpm/src/registry.ts (+83 -14)",
+        ".changeset/registry-without-version-documents.md (+6 -0)",
+        "pnpm/npm/get-pnpm/README.md (+10 -0)",
+        "pnpm/npm/get-pnpm/test/downloadExecutable.test.ts (+86 -7)"
+      ],
+      "filesTotal": 5
+    },
+    {
+      "number": 18160,
+      "title": "fix(pnpr): hold PostgreSQL write and schema locks in the transaction",
+      "url": "https://github.com/pnpm/pnpm/pull/18160",
+      "author": "zkochan",
+      "mergedAt": "2026-11-16T23:44:16Z",
+      "labels": [
+        "product: pnpr",
+        "reviewed: coderabbit"
+      ],
+      "hint": "fix",
+      "release": "📦 pnpr@0.1.0-alpha.21",
+      "body": "## Summary\n\npnpr on PostgreSQL stalled behind a connection pooler in transaction mode (PgBouncer, and poolers that work like it) once more than one writer was active.\n\nThe write lock and the schema lock were session advisory locks: `pg_advisory_lock` before `BEGIN`, `pg_advisory_unlock` after `COMMIT`. A transaction-mode pooler runs those statements on different server connections. The lock then stays on a server connection that nobody unlocks, and every later write waits for it until its statement times out.\n\nBoth locks now end with their transaction:\n\n- **Write lock.** A write begins with `BEGIN ISOLATION LEVEL SERIALIZABLE; LOCK TABLE schema_migrations IN SHARE ROW EXCLUSIVE MODE`. The mode queues writers and admits readers. `LOCK TABLE` takes no snapshot, so the serializable snapshot is taken after the wait and holds every commit made under the lock, as it did when the lock came before `BEGIN`. `pg_advisory_xact_lock` cannot do this: the `SELECT` that calls it fixes the snapshot before it waits, and the transaction then fails with a serialization error on the first row the previous writer changed.\n- **Schema lock.** A migration runs in a `READ COMMITTED` transaction that takes `pg_advisory_xact_lock` first, so what it reads after the wait includes the migration that held the lock. It also takes the table lock when `schema_migrations` exists, which keeps writers out as before. In a new database the table does not exist yet, and no writer can be running.\n- **MySQL** keeps i\n…(truncated)",
+      "files": [
+        "pnpr/crates/sql/src/adapter.rs (+3 -0)",
+        "pnpr/crates/sql/src/network/dialect.rs (+65 -54)",
+        "pnpr/crates/sql/src/network/driver.rs (+39 -10)",
+        "pnpr/crates/storage/src/database/sql/tests.rs (+2 -0)",
+        ".changeset/pnpr-postgres-transaction-pooler.md (+5 -0)",
+        "pnpr/crates/storage/src/database/sql/tests/nul_text.rs (+5 -1)",
+        "pnpr/crates/storage/src/database/sql/tests/postgres_locks.rs (+151 -0)",
+        "pnpr/crates/storage/src/database/sql/tests/postgres_schemas.rs (+7 -1)",
+        "pnpr/crates/storage/src/database/sql/tests/schema.rs (+3 -0)",
+        "pnpr/docs/auth-backends.md (+14 -0)"
+      ],
+      "filesTotal": 10
+    },
+    {"number":18161,"title":"refactor(patching): move patch-package's applier into apply-patch","hint":"unknown","release":"📦 pnpr@0.1.0-alpha.21","brief":true},
+    {
+      "number": 8925,
+      "title": "fix(resolving): fall back to GET request when tarball URL returns 405 Method Not Allowed",
+      "url": "https://github.com/pnpm/pnpm/pull/8925",
+      "author": "btea",
+      "mergedAt": "2026-11-17T01:04:49Z",
+      "labels": [
+        "product: pacquet",
+        "state: automerge",
+        "product: pnpm@11",
+        "reviewed: coderabbit",
+        "reviewed: zoltan's agent"
+      ],
+      "hint": "fix",
+      "release": "📦 pnpr@0.1.0-alpha.21",
+      "body": "## Summary\n\nSome tarball hosts, such as `pkg.pr.new`, do not support `HEAD` requests and return `405 Method Not Allowed` when pnpm preflights the URL to check redirect destinations and `Cache-Control: immutable`.\n\nThis change updates both the TypeScript CLI (`@pnpm/resolving.tarball-resolver`) and Rust pacquet (`pnpm-resolving-tarball-resolver`):\n- When a `HEAD` preflight receives `405 Method Not Allowed`, pnpm falls back to sending a `GET` request.\n- In TypeScript, `response.body?.cancel()` cancels the stream immediately so no payload is downloaded.\n- In Rust, headers and redirect destinations are inspected without consuming the body.\n- Adds test coverage for both implementations.\n\nReference: https://github.com/vitejs/vite/pull/18525#discussion_r1828964024\n\n## Summary by CodeRabbit\n\n* **Bug Fixes**\n  * Tarball resolution now retries with a GET request when a server responds to a HEAD request with “405 Method Not Allowed,” allowing installations to proceed.\n  * Redirects from the GET request are respected. The dependency remains associated with the original URL, while the redirected destination is used for tarball resolution when the response is marked immutable.",
+      "files": [
+        "pnpm/crates/resolving-tarball-resolver/src/tarball_resolver.rs (+26 -12)",
+        "pnpm/crates/resolving-tarball-resolver/src/tarball_resolver/tests.rs (+76 -0)",
+        "pnpm11/resolving/tarball-resolver/src/index.ts (+6 -1)",
+        ".changeset/tarball-head-405-fallback.md (+7 -0)",
+        "pnpm/crates/cli/tests/suite/tarball_url_dependency.rs (+46 -0)",
+        "pnpm11/resolving/tarball-resolver/test/index.ts (+65 -0)"
+      ],
+      "filesTotal": 6
+    },
+    {
+      "number": 18129,
+      "title": "fix(lockfile): refresh local peers from catalogs",
+      "url": "https://github.com/pnpm/pnpm/pull/18129",
+      "author": "kairosci",
+      "mergedAt": "2026-11-17T01:11:51Z",
+      "labels": [
+        "state: automerge",
+        "product: pnpm@11",
+        "reviewed: coderabbit"
+      ],
+      "hint": "fix",
+      "release": "📦 pnpr@0.1.0-alpha.21",
+      "body": "## Summary\n\nFixed v11 lockfile freshness for catalog peers in local `file:` dependencies. The v12 behavior needs a separate reproduction and is not changed here. Related to pnpm/tasks#310.\n\n## Squash Commit Body\n\n```text\nThe TypeScript freshness check accepted a local file dependency's raw\n`catalog:` peer range, so changing the catalog entry of an auto-installed\npeer kept the old version locked.\n\nFor a package declared by path, check the `catalog:` peers that the\nresolver auto-installs: peers the prepared manifest takes and no\ndependency in scope provides. The package the snapshot locks for such a\npeer must still match the current catalog entry, by name and by range.\nPeers that a dependency in scope provides, or that the package's own\ndependency shadows, are left alone, since the resolver binds them\nwhatever the range. Prerelease providers match as they do in peer\nresolution.\n\nRelated to pnpm/tasks#310. The Rust implementation is not changed because\nthe issue's v12 behavior remains unverified.\n```\n\n## Checklist\n\n- [x] I checked the referenced issue and verified that none of the PRs\n  already linked to it solves it.\n- [x] New features are implemented only in the Rust pnpm v12 CLI. Bug fixes\n  are implemented in every affected version.\n- [x] Added a changeset (`pnpm changeset`) if this PR changes any published\n  package. Keep it short and written for pnpm users — it becomes a release note.\n- [x] Added or updated tests.\n- [x] Updated the documentation if needed.\n\n---\n\n## Summary\n…(truncated)",
+      "files": [
+        "pnpm-lock.yaml (+1 -0)",
+        "pnpm11/lockfile/verification/package.json (+1 -0)",
+        "pnpm11/lockfile/verification/src/localDirectoryDepIsUpToDate.ts (+10 -29)",
+        "pnpm11/lockfile/verification/src/recordedPeersMatch.ts (+76 -0)",
+        "pnpm11/lockfile/verification/tsconfig.json (+3 -0)",
+        ".changeset/clean-peers-resolve.md (+5 -0)",
+        "pnpm11/installing/deps-installer/test/install/autoInstallPeers.ts (+25 -0)",
+        "pnpm11/lockfile/verification/test/allProjectsAreUpToDate.test.ts (+85 -0)"
+      ],
+      "filesTotal": 8
+    },
+    {
+      "number": 18121,
+      "title": "feat(why): show declared dependency ranges",
+      "url": "https://github.com/pnpm/pnpm/pull/18121",
+      "author": "tats-u",
+      "mergedAt": "2026-11-17T01:21:50Z",
+      "labels": [
+        "product: pacquet",
+        "state: automerge",
+        "reviewed: coderabbit"
+      ],
+      "hint": "feature",
+      "release": "📦 pnpr@0.1.0-alpha.21",
+      "body": "## Summary\n\nShow the dependency ranges that dependents declare for a package in pnpm (v12)'s `pnpm why`. This helps explain why a package resolves to a particular version and which dependents constrain an upgrade.\n\nWhen a dependent's declared range prevents `pnpm audit --fix=update` from reaching a patched version, showing that range should make the blocking dependent faster to identify. For coding agents performing dependency updates, this is expected to reduce investigative turns and command executions, potentially saving usage charges and quota.\n\n- `pnpm why --ranges` groups the direct dependents of each installed version by the range they declare, in the Installed/Wanted layout of `pnpm peers check`. The two commands share that renderer.\n- JSON output exposes each dependent's declared range through an optional `requires` field. It is omitted when the specifier cannot be read.\n- The default tree and `--parseable` output are unchanged, and read no dependency manifests.\n- NAPI `getDependents` fills `requires` only when called with the new `includeRequires` option.\n\nFor example:\n\n```text\n$ pnpm why --ranges esbuild\nesbuild\n  Installed: 0.28.1\n  Wanted:\n    ^0.28.0:\n      vite@6.1.0\n    ~0.28.0:\n      tsx@4.23.1\n```\n\nDirect dependency specifiers come from the lockfile, and package-to-package specifiers from the declaring package's installed `package.json`. No lockfile format change is needed. This is a new feature for v12 only, with a minor `pacquet` changeset and updated docu\n…(truncated)",
+      "files": [
+        "pnpm/crates/cli/src/cli_args/why.rs (+27 -3)",
+        "pnpm/crates/cli/src/cli_args/why/ranges.rs (+81 -0)",
+        "pnpm/crates/cli/src/cli_args/why/ranges/tests.rs (+81 -0)",
+        "pnpm/crates/cli/src/cli_args/why/tests.rs (+25 -0)",
+        "pnpm/crates/deps-inspection-peers/src/lib.rs (+3 -1)",
+        "pnpm/crates/deps-inspection-peers/src/render.rs (+19 -3)",
+        "pnpm/crates/deps-inspection/src/dependents.rs (+96 -98)",
+        "pnpm/crates/deps-inspection/src/dependents/manifest.rs (+84 -0)",
+        "pnpm/crates/deps-inspection/src/dependents/selection.rs (+2 -0)",
+        "pnpm/crates/deps-inspection/src/dependents/tests.rs (+167 -0)"
+      ],
+      "filesTotal": 20
+    },
+    {
+      "number": 18116,
+      "title": "fix(cargo): retain locked transitive crate versions",
+      "url": "https://github.com/pnpm/pnpm/pull/18116",
+      "author": "kairosci",
+      "mergedAt": "2026-11-17T01:23:30Z",
+      "labels": [
+        "product: pacquet",
+        "state: automerge",
+        "product: pnpr",
+        "reviewed: coderabbit"
+      ],
+      "hint": "fix",
+      "release": "📦 pnpr@0.1.0-alpha.21",
+      "body": "## Summary\n\nTargeted Cargo adds and updates preserve compatible locked transitive versions across local, pnpr, and Cargo-backed resolution. `pnpm update` without selectors still re-resolves every crate, as `cargo update` does. Closes pnpm/tasks#257.\n\n## Squash Commit Body\n\n```text\nFor `pnpm add crate:` and a targeted `pnpm update`, pass the Cargo.lock versions to the shared Cargo resolver as preferences, carry them through pnpr, and run the Cargo-backed fallback as `cargo update --workspace`. An untargeted `pnpm update` skips the preferences and runs `cargo generate-lockfile`, so it still moves every crate. Add resolver and command regressions. Closes pnpm/tasks#257.\n```\n\n## Checklist\n\n- [x] I checked the referenced issue and verified that none of the PRs already linked to it solves it.\n- [x] New behavior is implemented only in the Rust pnpm v12 CLI.\n- [x] Added a changeset for the published package.\n- [x] Added resolver and command regression tests.\n- [x] Updated the Cargo dependencies documentation.\n\n---\nWritten by an agent (Codex, gpt-6.1-sol).\n\n---\n<a href=\"https://backend.blacksmith.sh/track/enable-autofix?expires=1797248844&installation_model_id=426870&pr_number=18116&ref=codesmith_pr_footer&repository=pnpm%2Fpnpm&return_to=https%3A%2F%2Fgithub.com%2Fpnpm%2Fpnpm%2Fpull%2F18116&signature=3f37ab69b06c19525da8e7952b4467522da539970e8bb47d584dc47716ecdb2c\"><picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://pr-comments-assets.blacksmith.sh/codesmith/autofix\n…(truncated)",
+      "files": [
+        "pnpm/crates/cargo-resolver/src/discovery.rs (+59 -8)",
+        "pnpm/crates/cargo-resolver/src/features.rs (+14 -5)",
+        "pnpm/crates/cargo-resolver/src/lib.rs (+7 -3)",
+        "pnpm/crates/cargo-resolver/src/lockfile.rs (+71 -26)",
+        "pnpm/crates/cargo-resolver/src/packages.rs (+60 -13)",
+        "pnpm/crates/cargo-resolver/src/preferences.rs (+56 -0)",
+        "pnpm/crates/cargo-resolver/src/preferences/tests.rs (+27 -0)",
+        "pnpm/crates/cargo-resolver/src/registry.rs (+40 -7)",
+        "pnpm/crates/cargo-resolver/src/resolution.rs (+202 -169)",
+        "pnpm/crates/cargo-resolver/src/resolution/registration.rs (+220 -0)"
+      ],
+      "filesTotal": 32
+    },
+    {
+      "number": 18141,
+      "title": "fix: check project engines against linked runtime",
+      "url": "https://github.com/pnpm/pnpm/pull/18141",
+      "author": "kairosci",
+      "mergedAt": "2026-11-17T01:26:09Z",
+      "labels": [
+        "product: pacquet",
+        "state: automerge",
+        "product: pnpm@11",
+        "reviewed: coderabbit"
+      ],
+      "hint": "fix",
+      "release": "📦 pnpr@0.1.0-alpha.21",
+      "body": "## Summary\n\nFixes [pnpm/tasks#302](https://github.com/pnpm/tasks/issues/302) by checking `engines.node` against the runtime linked for each project.\n\n## Squash Commit Body\n\n```text\nSelect the runtime from the dependency groups included in the install and use its locked version for engine checks when available. Before resolution, use the declared runtime rule. Apply the behavior to root and workspace projects in both CLI implementations, with regression coverage and documentation. Closes https://github.com/pnpm/tasks/issues/302.\n```\n\n## Checklist\n\nThe referenced issue and existing fixes were reviewed. The shared bug fix covers both CLI versions, and includes a changeset, regression tests, and documentation updates. Tests were not run locally per request.\n\n---\n<a href=\"https://backend.blacksmith.sh/track/enable-autofix?expires=1797382571&installation_model_id=426870&pr_number=18141&ref=codesmith_pr_footer&repository=pnpm%2Fpnpm&return_to=https%3A%2F%2Fgithub.com%2Fpnpm%2Fpnpm%2Fpull%2F18141&signature=5b9217e05b96adfb68267a7156807a2486924aa472e62c5d6ebc96b39e9022e0\"><picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://pr-comments-assets.blacksmith.sh/codesmith/autofix-with-codesmith-dark.svg\"><source media=\"(prefers-color-scheme: light)\" srcset=\"https://pr-comments-assets.blacksmith.sh/codesmith/autofix-with-codesmith-light.svg\"></picture></a>\n<sup><a href=\"https://app.blacksmith.sh/pnpm/codesmith/pnpm/pr/18141?autoLogin=true&ref=codesmith_pr_footer\">Open in [co\n…(truncated)",
+      "files": [
+        "pnpm-lock.yaml (+2 -0)",
+        "pnpm/crates/cli/src/cli_args/add.rs (+1 -0)",
+        "pnpm/crates/cli/src/cli_args/pipelines/configuration.rs (+2 -0)",
+        "pnpm/crates/cli/src/state.rs (+3 -0)",
+        "pnpm/crates/cli/src/state/project_installability.rs (+162 -29)",
+        "pnpm/crates/config/src/cli_layer.rs (+4 -0)",
+        "pnpm/crates/deps-restorer/src/installability.rs (+44 -8)",
+        "pnpm/crates/deps-restorer/src/installability/project.rs (+90 -13)",
+        "pnpm/crates/deps-restorer/src/installability/project/tests.rs (+79 -2)",
+        "pnpm/crates/package-manager/src/install.rs (+44 -7)"
+      ],
+      "filesTotal": 32
+    },
+    {
+      "number": 15855,
+      "title": "feat(cli): sort recursive list by workspace dependencies",
+      "url": "https://github.com/pnpm/pnpm/pull/15855",
+      "author": "JAVA-LW",
+      "mergedAt": "2026-11-17T01:42:04Z",
+      "labels": [
+        "product: pacquet",
+        "state: automerge",
+        "reviewed: coderabbit",
+        "reviewed: zoltan's agent"
+      ],
+      "hint": "feature",
+      "release": "📦 pnpr@0.1.0-alpha.21",
+      "body": "## Summary\n\nCloses pnpm/pnpm#7716.\n\nThe Rust CLI now lists recursive workspace projects in dependency order. `--no-sort` keeps the workspace selection order, and `--reverse` reverses the result. The same order is used for JSON and text output with shared or dedicated lockfiles. This extends the existing recursive project graph sequencer.\n\nThe `list` and recursive command docs describe the new order.\n\n## Squash Commit Body\n\n```text\nReuse the recursive workspace graph sequencer for list output so projects are rendered after their workspace dependencies. Apply the selected order before the shared-lockfile and dedicated-lockfile rendering paths diverge. Keep --no-sort and --reverse aligned with other recursive commands.\n\nCloses pnpm/pnpm#7716.\n```\n\n## Checklist\n\n- [x] I checked the referenced issue and verified that none of the PRs already linked to it solves it.\n- [x] New features are implemented only in the Rust pnpm v12 CLI. Bug fixes are implemented in every affected version.\n- [x] Added a changeset (`pnpm changeset`) if this PR changes any published package. Keep it short and written for pnpm users — it becomes a release note.\n- [x] Added or updated tests.\n\n---\nWritten by an agent (Codex, GPT-6). Updated by an agent (Claude Code, claude-opus-5-5).\n\n## Summary by CodeRabbit\n\n* **New Features**\n  * `pnpm list --recursive` lists workspace projects in dependency order by default, in both text and JSON output.\n  * Dependency-based ordering also applies to production-only listings\n…(truncated)",
+      "files": [
+        "pnpm/crates/cli/src/cli_args/list/recursive.rs (+22 -7)",
+        "pnpm/crates/cli/src/cli_args/recursive.rs (+1 -9)",
+        "pnpm/crates/cli/src/cli_args/recursive/dependencies.rs (+1 -1)",
+        "pnpm/crates/cli/src/cli_args/recursive/selection_order.rs (+26 -0)",
+        ".changeset/list-recursive-topological.md (+5 -0)",
+        "pnpm/crates/cli/tests/suite/list.rs (+95 -0)",
+        "pnpm/docs/cli/list.md (+5 -0)",
+        "pnpm/docs/cli/recursive.md (+1 -0)"
+      ],
+      "filesTotal": 8
+    },
+    {
+      "number": 18163,
+      "title": "fix(peers): bind an optional peer to a hoisted provider only inside its range",
+      "url": "https://github.com/pnpm/pnpm/pull/18163",
+      "author": "zkochan",
+      "mergedAt": "2026-11-17T09:46:21Z",
+      "labels": [
+        "product: pacquet",
+        "product: pnpm@11",
+        "reviewed: coderabbit"
+      ],
+      "hint": "fix",
+      "release": "📦 pnpr@0.1.0-alpha.21",
+      "body": "## Summary\n\nCloses pnpm/pnpm#18162\n\nWith `autoInstallPeers`, a peer provider resolved deep in the tree is added to the importer's direct dependencies as a hoisted peer provider (`addResolvedPeerProviders` in v11, `append_resolved_peer_providers` in v12). That makes it visible to every node of the importer, so an optional peer of an unrelated sibling was bound to it even outside the peer range.\n\nIn the reported workspace, `vite-plus` depends on `oxlint@1.83.0` and `oxlint-tsgolint@7.0.2001`. That hoists `oxlint-tsgolint@7.0.2001` to the root, and the root's own `oxlint@1.86.0` (optional peer `oxlint-tsgolint >=7.0.2003`) bound it. A root with only `oxlint@1.86.0` and `vite-plus@0.3.3` reproduces the out-of-range binding on both v11 (11.28.12) and v12. In the large workspace, whether the provider gets hoisted depends on which subtrees are re-walked, so `pnpm --filter @vite-hub/env add is-number` dropped the binding and rewrote about 280 lockfile lines.\n\nA hoisted peer provider now binds an optional peer only inside the peer's range, the rule the optional peer hoist (`max_hoistable_optional_version` / `getHoistableOptionalPeers`) already applies. Required peers, in-range optional peers, and providers the project declares or reaches through a real ancestor are unchanged.\n\nThe importer-level parent ref records that it is a hoisted provider, using the importer's own hoisted set: a leaf's node ID is the same in every importer, so a workspace-wide set would mark another project's dec\n…(truncated)",
+      "files": [
+        "pnpm/crates/resolving-deps-resolver/src/resolve_peers.rs (+13 -3)",
+        "pnpm/crates/resolving-deps-resolver/src/resolve_peers/cache.rs (+9 -3)",
+        "pnpm/crates/resolving-deps-resolver/src/resolve_peers/cache/fast_match.rs (+10 -2)",
+        "pnpm/crates/resolving-deps-resolver/src/resolve_peers/cache/restricted_providers.rs (+63 -0)",
+        "pnpm/crates/resolving-deps-resolver/src/resolve_peers/cache/tests.rs (+143 -2)",
+        "pnpm/crates/resolving-deps-resolver/src/resolve_peers/context.rs (+6 -0)",
+        "pnpm/crates/resolving-deps-resolver/src/resolve_peers/context/peer_specifier.rs (+1 -0)",
+        "pnpm/crates/resolving-deps-resolver/src/resolve_peers/discovery/peers_cache.rs (+3 -0)",
+        "pnpm/crates/resolving-deps-resolver/src/resolve_peers/optional_peer_ranges.rs (+70 -0)",
+        "pnpm/crates/resolving-deps-resolver/src/resolve_peers/walker.rs (+7 -2)"
+      ],
+      "filesTotal": 36
+    },
+    {"number":18170,"title":"chore: compile with TypeScript 7.0.2","hint":"other","release":"📦 pnpr@0.1.0-alpha.21","brief":true},
+    {
+      "number": 18168,
+      "title": "feat(pnpr): make teams instance-wide and store them in tables",
+      "url": "https://github.com/pnpm/pnpm/pull/18168",
+      "author": "zkochan",
+      "mergedAt": "2026-11-17T09:48:36Z",
+      "labels": [
+        "product: pacquet",
+        "product: pnpm@11",
+        "product: pnpr",
+        "reviewed: coderabbit"
+      ],
+      "hint": "feature",
+      "release": "📦 pnpr@0.1.0-alpha.21",
+      "body": "## Summary\n\npnpr teams belonged to one registry: a team was declared under a registry's `teams:` key in the stored registry graph, and only that registry's access lists could name it. One team usually owns several registries (a hosted npm registry, its upstream, a Cargo registry), so its member list had to be repeated per registry and edited in each copy.\n\nTeams now belong to the instance:\n\n- **Storage.** Teams and their members are rows in two new tables, `teams` and `team_members`. A third, one-row table holds the generation of the last change, so a replica rereads the teams only after one. A team edit no longer writes a revision of the registry graph, and restoring a graph revision does not change a team.\n- **Access lists.** `team:<id>` in any registry's `access`, `publish` or `unpublish` list names the same team. A request's identity now lists the caller's team IDs, taken from this replica's copy of the teams when the request arrives, so evaluating a `team:` entry reads nothing else. The per-registry `TeamDirectory` in `pnpr-policy` is gone.\n- **Team API.** `pnpm team` and the npm team endpoints edit the one set of teams. The `{scope}` in the path still selects the registry whose `access:` list gates the request. A caller who is not an admin sees the teams they are in; before, a member of one of a registry's teams saw all of that registry's teams.\n- **Graph writes.** A write that starts to name a `team:<id>` no team has is refused with `400`. A team that an access list na\n…(truncated)",
+      "files": [
+        "Cargo.lock (+0 -1)",
+        "pnpr/crates/auth/src/oidc/tests.rs (+1 -3)",
+        "pnpr/crates/config/src/access.rs (+25 -115)",
+        "pnpr/crates/config/src/artifacts.rs (+2 -3)",
+        "pnpr/crates/config/src/config_file.rs (+1 -19)",
+        "pnpr/crates/config/src/graph_document/edits.rs (+28 -112)",
+        "pnpr/crates/config/src/hosted.rs (+2 -7)",
+        "pnpr/crates/config/src/lib.rs (+1 -2)",
+        "pnpr/crates/config/src/loading.rs (+0 -18)",
+        "pnpr/crates/config/src/oidc.rs (+2 -3)"
+      ],
+      "filesTotal": 81
+    },
+    {
+      "number": 18171,
+      "title": "fix(resolver): reject invalid tokens in strict semver range checks",
+      "url": "https://github.com/pnpm/pnpm/pull/18171",
+      "author": "zkochan",
+      "mergedAt": "2026-11-17T10:03:31Z",
+      "labels": [
+        "product: pacquet",
+        "reviewed: coderabbit"
+      ],
+      "hint": "fix",
+      "release": "📦 pnpr@0.1.0-alpha.21",
+      "body": "## Summary\n\nFixes `pnpm` v12 misparsing `npm:<pkg>@<range>` and named-registry (`<alias>:<pkg>@<range>`) package aliases whose `<range>` contains space-separated comparators (such as `>=1.0.0 <2.0.0` or `1.0.0 - 2.0.0`) as bare ranges on the outer dependency key.\n\n- Replaces the `Range::parse` check inside `pnpm_semver_include_prerelease::is_valid_semver_range` (`node_semver::Range::parse` always runs in loose mode and drops unparsable whitespace-separated tokens whenever another comparator in the set parses) with strict comparator-set desugaring and validation matching JavaScript `semver.validRange(range) != null`.\n- Adds `parse_strict_semver_range`, desugaring each strict comparator and hyphen endpoint into canonical primitive bounds intersected per union branch so wildcard operators and sibling bounds are preserved without `node_semver` loose-mode drops or panics.\n- Routes specifier-shape disambiguations across `calc_specifier`, `peer_range`, `peer_provider`, `stale_peer_pins`, lockfile manifest/directory-dep freshness, `manifest_spec_bumps`, dependency-tree reuse/pinning, fast lockfile updates (`fast_update_importers`, `fast_update_catalogs`, `fast_update_catalog_versions`, `fast_update_overrides`), `overrides`, `catalog_mode`, `update` rewrites, `versioning`, `workspace-range-resolver`, and `workspace-projects-graph` through strict validation so aliased space-separated ranges are preserved end-to-end across `install`, `add`, `update`, `--frozen-lockfile`, and workspace t\n…(truncated)",
+      "files": [
+        ".config/crate-layers.toml (+3 -2)",
+        "Cargo.lock (+3 -0)",
+        "pnpm/crates/lockfile/src/freshness/manifest.rs (+9 -7)",
+        "pnpm/crates/package-manager/src/catalog_mode.rs (+3 -2)",
+        "pnpm/crates/package-manager/src/catalog_mode/tests.rs (+1 -0)",
+        "pnpm/crates/package-manager/src/fast_update_catalog_versions.rs (+3 -2)",
+        "pnpm/crates/package-manager/src/fast_update_catalogs.rs (+5 -2)",
+        "pnpm/crates/package-manager/src/fast_update_importers.rs (+3 -2)",
+        "pnpm/crates/package-manager/src/fast_update_importers/importer_update.rs (+5 -4)",
+        "pnpm/crates/package-manager/src/fast_update_overrides.rs (+5 -3)"
+      ],
+      "filesTotal": 54
+    },
+    {
+      "number": 18173,
+      "title": "fix(get-pnpm): read an empty global config.yaml as no settings",
+      "url": "https://github.com/pnpm/pnpm/pull/18173",
+      "author": "lazerg",
+      "mergedAt": "2026-11-17T10:09:39Z",
+      "labels": [
+        "product: pacquet",
+        "state: automerge",
+        "product: pnpm@11",
+        "product: pnpr",
+        "reviewed: coderabbit"
+      ],
+      "hint": "fix",
+      "release": "📦 pnpr@0.1.0-alpha.21",
+      "body": "## Summary\n\nSince 12.16.0 the `pnpm` package reads proxy settings from the global `config.yaml` before downloading its native binary. When that file is empty or only has comments, confbox's `parseYAML` throws \"expected a document, but the input is empty\", so the first Corepack run of any uncached version fails on every command. The native binary already reads such a file as no settings.\n\n`readGlobalConfigProxySettings` now skips parsing when the file has nothing but blank lines and comments, and treats it like a `null` document. A file that isn't a map, like a list, still fails as before.\n\nFixes pnpm/pnpm#18172\n\n## Squash Commit Body\n\n```text\nconfbox's parseYAML throws \"expected a document, but the input is\nempty\" for a file that holds only blank lines or comments. The first-run\nbinary download reads the global config.yaml for proxy settings, so a\nplaceholder or fully commented-out file made every command fail until\nthe binary was cached.\n\nSuch a file is now read as no settings, the same as a null document.\n\nCloses pnpm/pnpm#18172\n```\n\n## Checklist\n\n- [x] I checked the referenced issue and verified that none of the PRs\n  already linked to it solves it.\n- [x] Bug fixes are implemented in every affected version. Only the v12\n  `pnpm` package downloads its binary through get-pnpm.\n- [x] Added a changeset (`pnpm changeset`) if this PR changes any published\n  package. Keep it short and written for pnpm users — it becomes a release note.\n- [x] Added or updated tests.\n\n---\nWritten b\n…(truncated)",
+      "files": [
+        "pnpm/npm/get-pnpm/src/pnpmConfig.ts (+7 -1)",
+        ".changeset/empty-global-config-first-run.md (+6 -0)",
+        "pnpm/npm/get-pnpm/test/pnpmConfig.test.ts (+22 -0)"
+      ],
+      "filesTotal": 3
+    },
+    {"number":18174,"title":"chore: update dependencies, Node.js, pnpm, and GitHub Actions","hint":"other","release":"📦 pnpr@0.1.0-alpha.21","brief":true},
+    {
+      "number": 18120,
+      "title": "fix(config): warn on legacy updateConfig registry routes",
+      "url": "https://github.com/pnpm/pnpm/pull/18120",
+      "author": "kairosci",
+      "mergedAt": "2026-11-17T11:00:05Z",
+      "labels": [
+        "product: pacquet",
+        "state: automerge",
+        "product: pnpm@11",
+        "reviewed: coderabbit"
+      ],
+      "hint": "fix",
+      "release": "📦 pnpr@0.1.0-alpha.21",
+      "body": "## Summary\n\nWarn when an `updateConfig` hook returns registry routes under the legacy `registries` name and routes stay on their configured registries. pnpm 11 ignores a returned `registries`, so its warning can also name the `default` route. Correct the rc.7 release note. Closes pnpm/tasks#62.\n\n## Squash Commit Body\n\n```text\nCompare the hook's legacy registry routes with the routes applied to each scope in both CLI versions. Warn for routes that remain on a different configured registry. pnpm 11 ignores the returned `registries`, so it also checks the default route. Correct the rc.7 note to describe the hook fields that changed.\n```\n\n## Checklist\n\n- [x] I checked the referenced issue and verified that none of the PRs already linked to it solves it.\n- [x] New features are implemented only in the Rust pnpm v12 CLI. Bug fixes are implemented in every affected version.\n- [x] Added a changeset (`pnpm changeset`) if this PR changes any published package.\n- [x] Added or updated tests.\n- [x] Updated the documentation if needed.\n\n## Summary by CodeRabbit\n\n* **New Features**\n  * Added a warning when an `updateConfig` hook changes legacy registry routes but leaves configured scope routes unchanged. The warning identifies affected scopes and points to `registriesByScope`. No warning appears when scope routes are updated alongside legacy routes or when registry settings remain unchanged.\n* **Documentation**\n  * Clarified that hooks read and return per-scope and per-prefix registry maps a\n…(truncated)",
+      "files": [
+        "pnpm/crates/cli/src/config_deps/hooks.rs (+110 -0)",
+        "pnpm/crates/cli/src/config_deps/tests.rs (+274 -3)",
+        "pnpm11/pnpm/src/getConfig.ts (+42 -1)",
+        ".changeset/changelogs/@pnpm!testing.command-defaults@1100.0.11.md (+1 -1)",
+        ".changeset/legacy-update-config-registries-warning.md (+6 -0)",
+        "pnpm11/pnpm/test/getConfig.test.ts (+110 -1)"
+      ],
+      "filesTotal": 6
+    },
+    {
+      "number": 18176,
+      "title": "fix(real-hoist): dedupe transitive peer bindings",
+      "url": "https://github.com/pnpm/pnpm/pull/18176",
+      "author": "kVizOps",
+      "mergedAt": "2026-11-17T11:17:59Z",
+      "labels": [
+        "product: pacquet",
+        "state: automerge",
+        "reviewed: coderabbit"
+      ],
+      "hint": "fix",
+      "release": "📦 pnpr@0.1.0-alpha.21",
+      "body": "## Summary\n\nWith `nodeLinker: hoisted` and `autoInstallPeers: false`, a package can be duplicated beneath a parent with conflicting dependencies even when both copies have identical transitive peer bindings. Follow descendant snapshot edges, including dependencies already hoisted away, when comparing those bindings. This covers the transitive case missing from pnpm/pnpm#18004.\n\nValidation: 48 hoister tests (including 20,000 generated graphs), 67 hoisted-linker CLI tests, 23 CLI smoke tests, and an unchanged application's full Jest suite (116 suites, 1,249 tests). The original reproduction failed before the fix; the v11 hoister deduplicates it correctly. Workspace Rust check, lint, formatting, and spelling checks pass.\n\n## Squash Commit Body\n\n```text\nResolve transitive peer providers from descendant snapshots before falling\nback to the candidate's ancestor directories. A conflicting dependency of\nan ancestor does not replace the provider recorded by those snapshots.\n\nCompare inherited bindings separately from recorded providers, including\nwhen a package moves into a free root slot. Follow dependencies already\nhoisted out of a node. Distinguish cycles with recorded providers from\ncycles that need an inherited provider. Cover traversal orders, peer\ncontexts, distinct and missing bindings, cycles, and Node.js resolution\nafter both fresh and frozen-lockfile installs.\n\nFollow-up to pnpm/pnpm#18004.\n```\n\n## Checklist\n\n- [x] New features are implemented only in the Rust pnpm v12 CLI.\n…(truncated)",
+      "files": [
+        "pnpm/crates/real-hoist/src/absorption.rs (+148 -19)",
+        ".changeset/tidy-transitive-peers.md (+5 -0)",
+        "pnpm/crates/cli/tests/suite/hoisted_node_linker.rs (+2 -0)",
+        "pnpm/crates/cli/tests/suite/hoisted_node_linker/peer_bindings.rs (+61 -0)",
+        "pnpm/crates/real-hoist/src/tests/peer_bindings.rs (+258 -21)"
+      ],
+      "filesTotal": 5
+    },
+    {
+      "number": 18179,
+      "title": "fix: exclude missing hoisted orphan counts",
+      "url": "https://github.com/pnpm/pnpm/pull/18179",
+      "author": "zkochan",
+      "mergedAt": "2026-11-17T11:56:23Z",
+      "labels": [
+        "product: pacquet",
+        "product: pnpm@11",
+        "product: pnpr",
+        "reviewed: coderabbit"
+      ],
+      "hint": "fix",
+      "release": "📦 pnpr@0.1.0-alpha.21",
+      "body": "## Summary\n\nFix the inflated removal count from `pnpm install` with `nodeLinker: hoisted` in both supported CLI versions. Orphan candidates that do not exist on disk no longer contribute to `pnpm:stats.removed`, including optional packages skipped on the current platform.\n\nCloses pnpm/pnpm#18178.\n\nValidation: the 22 Rust hoisted-linker tests and TypeScript regression test pass, along with workspace check, Clippy, formatting, spelling, and pre-push checks. The tests reproduce the inflated count, fatal `ENOTDIR` lookup, and nested-removal undercount on the corresponding earlier implementations. Three existing comment punctuation violations found by prose lint are also corrected.\n\n## Squash Commit Body\n\n```text\nThe previous hoisted layout includes incompatible optional packages, even\nwhen they were never installed. Exclude confirmed missing paths from the attempted removal count in both\nlinkers, using metadata that does not follow the final symlink. Probe every candidate before deleting any parent that may contain another\ncandidate. Run the probes in parallel in Rust and with bounded concurrency\nin TypeScript.\nKeep other lookup errors best-effort, like the removal operation itself.\nRetain the inclusive previous-layout replay and quarantine ownership rules.\n\nAdd matching regression tests that verify a real orphan is removed and\ncounted, while a missing scoped orphan is not. Repeating cleanup reports\nzero removals, including when a stale path's parent becomes a file.\nNested orphan\n…(truncated)",
+      "files": [
+        "pnpm/crates/deps-restorer/src/link_hoisted_modules/orphans.rs (+25 -4)",
+        "pnpm/crates/deps-restorer/src/link_hoisted_modules/orphans/tests.rs (+62 -7)",
+        "pnpm11/exec/commands/src/dlx.ts (+1 -1)",
+        "pnpm11/installing/deps-restorer/src/linkHoistedModules.ts (+16 -2)",
+        ".changeset/hoisted-removed-count.md (+7 -0)",
+        "pnpm11/installing/deps-restorer/test/linkHoistedModules.test.ts (+55 -0)",
+        "pnpr/crates/pnpr/tests/cache_eviction/sqlite_security.rs (+2 -2)"
+      ],
+      "filesTotal": 7
+    },
+    {
+      "number": 18181,
+      "title": "fix(pnpr): refetch a fresh packument that lacks a requested version",
+      "url": "https://github.com/pnpm/pnpm/pull/18181",
+      "author": "zkochan",
+      "mergedAt": "2026-11-17T14:15:20Z",
+      "labels": [
+        "product: pacquet",
+        "product: pnpm@11",
+        "product: pnpr",
+        "reviewed: coderabbit"
+      ],
+      "hint": "fix",
+      "release": "📦 pnpr@0.1.0-alpha.21",
+      "body": "## Summary\n\nCloses pnpm/pnpm#18180.\n\npnpr treated a cached upstream packument as authoritative while it was within `packumentTtl`. A version published upstream after the fetch got a 404 on all three version routes (`<name>@<version>`, `<name>/-/<file>.tgz`, `<name>/<version>`) until the TTL expired. A frozen-lockfile install through a mirror with a long TTL then failed for any locked version newer than the cached packument.\n\nNow, when the fresh cached packument does not list the requested version (or dist-tag, or tarball filename), the route reads the packument again, at most once a minute per package. It returns the cached copy if another request refetched it within the last minute, otherwise it refetches. A failed upstream fetch counts as an attempt too, so during an outage a miss doesn't ask the upstream twice.\n\n- One helper in `upstream_packuments/missing_versions.rs` (`reload_upstream_packument_lacking_version`), called from the three routes.\n- It reuses `fetch_coalesced_upstream_packument` with the one-minute window as the freshness bound. Concurrent misses share one upstream call. Integrity pins, the stale-if-error fallback, and the authoritative-404 purge work as they do for a TTL refresh.\n- Refetch attempts are recorded per package in a bounded in-memory table (`PackumentRefetches`, 16k packages; when full, expired entries and then a quarter of the rest are dropped), whether or not they succeed. The attempt is claimed by the leader of the coalesced fetch, so requests\n…(truncated)",
+      "files": [
+        "pnpr/crates/pnpr/src/server.rs (+3 -2)",
+        "pnpr/crates/pnpr/src/server/package_reads.rs (+3 -2)",
+        "pnpr/crates/pnpr/src/server/package_reads/version_documents.rs (+22 -10)",
+        "pnpr/crates/pnpr/src/server/state.rs (+2 -0)",
+        "pnpr/crates/pnpr/src/server/upstream_packuments.rs (+40 -15)",
+        "pnpr/crates/pnpr/src/server/upstream_packuments/missing_versions.rs (+131 -0)",
+        "pnpr/crates/pnpr/src/server/upstream_packuments/missing_versions/tests.rs (+182 -0)",
+        "pnpr/crates/pnpr/src/server/upstream_tarballs.rs (+10 -3)",
+        "pnpr/crates/pnpr/src/server/version_tarballs/dist.rs (+25 -1)",
+        ".changeset/pnpr-serve-unlisted-upstream-versions.md (+5 -0)"
+      ],
+      "filesTotal": 13
+    },
+    {
+      "number": 18182,
+      "title": "feat(pnpr): decide access by grants stored in tables",
+      "url": "https://github.com/pnpm/pnpm/pull/18182",
+      "author": "zkochan",
+      "mergedAt": "2026-11-17T14:15:49Z",
+      "labels": [
+        "product: pacquet",
+        "product: pnpr",
+        "reviewed: coderabbit"
+      ],
+      "hint": "feature",
+      "release": "📦 pnpr@0.1.0-alpha.21",
+      "body": "## Summary\n\npnpr decided access with lists inside the registry graph document: a registry-level `access`, and `access`, `publish` and `unpublish` under each `packages:` key, the most specific key winning. This replaces them with grants, the second step of the access model after instance-wide teams (pnpm/pnpm#18168).\n\nA grant gives subjects (accounts, teams, built-in groups) actions on the packages of one or more registries. A caller may do an action when any grant that covers the registry and the package gives it. Grants only add; `exclude` carves a package out.\n\n- **Storage.** Grants are rows in `grants`, `grant_registries`, `grant_patterns` and `grant_subjects`, followed by replicas through a generation in `grant_directory`, as teams are. They are not in the graph document, so restoring a graph revision does not give back access that was revoked since, and a grant edit writes no graph revision.\n- **Actions.** `read`, `cache`, `publish`, `annotate`, `delete`, `manage`.\n  - Dist-tags, deprecations, notes, maintainers and yanks now take `annotate`. They took `publish`. A `PUT` of a package document that attaches no version is a deprecation and takes `annotate`. One that attaches a version and also changes a published version's deprecation or dist-tag takes both.\n  - Unpublishing and image deletion take `delete`.\n  - `cache` is separate from `read`: a caller with `read` but not `cache` on an upstream is served what the cache holds, however old, and a request that needs the orig\n…(truncated)",
+      "files": [
+        "pnpm/tasks/registry-mock/src/pnpr_command.rs (+18 -5)",
+        "pnpr/.fixtures/grants.yaml (+22 -0)",
+        "pnpr/.fixtures/registries.yaml (+64 -68)",
+        "pnpr/crates/auth/src/sqlx_backend/mysql/on_mysql.rs (+3 -0)",
+        "pnpr/crates/config/registries.yaml (+2 -2)",
+        "pnpr/crates/config/src/access.rs (+1 -33)",
+        "pnpr/crates/config/src/config_file.rs (+39 -23)",
+        "pnpr/crates/config/src/graph_document.rs (+1 -1)",
+        "pnpr/crates/config/src/graph_document/edits.rs (+20 -116)",
+        "pnpr/crates/config/src/hosted.rs (+6 -8)"
+      ],
+      "filesTotal": 134
+    },
+    {
+      "number": 18183,
+      "title": "fix(real-hoist): bound transitive peer traversal costs",
+      "url": "https://github.com/pnpm/pnpm/pull/18183",
+      "author": "kVizOps",
+      "mergedAt": "2026-11-17T14:29:54Z",
+      "labels": [
+        "product: pacquet",
+        "state: automerge",
+        "reviewed: coderabbit"
+      ],
+      "hint": "fix",
+      "release": "📦 pnpr@0.1.0-alpha.21",
+      "body": "## Summary\n\nThe transitive peer walk added in pnpm/pnpm#18176 can overflow the stack on deep graphs and compare large provider sets quadratically. Use an explicit worklist, retain parent edges through shared nodes and cycles, and compare sets of the existing canonical package locators. This addresses the two findings in [Qodo's review](https://github.com/pnpm/pnpm/pull/18176#issuecomment-6945933692).\n\nValidation: the new 20,000-node chain reproduces the stack overflow before the change. All 49 hoister tests, 67 hoisted-linker tests, 23 CLI smoke tests, and an unchanged application's 1,249 tests pass. The synthetic 512-provider/512-comparison case drops from 897–920 ms to 87–92 ms. On two application lockfiles, hoisting medians remain about 7 ms and 25–27 ms; these measurements exclude parsing and filesystem installation. Temporary benchmark code is excluded.\n\n## Squash Commit Body\n\n```text\nWalk transitive peer edges with an explicit worklist and retain parent\nedges when revisiting shared nodes or cycles. Add a deep-chain regression\nthat overflows the recursive collector's stack.\n\nUse canonical package locators in sets to remove quadratic provider\nmembership and equality scans. Read bindings from the current graph for\neach decision rather than caching across hoist mutations.\n\nFollow-up to pnpm/pnpm#18176.\n```\n\n## Checklist\n\n- [x] Verified the review findings and checked for an existing follow-up.\n- [x] The affected traversal was added only to the Rust pnpm CLI.\n- [x] Added a r\n…(truncated)",
+      "files": [
+        "pnpm/crates/real-hoist/src/absorption.rs (+49 -43)",
+        "pnpm/crates/real-hoist/src/absorption/tests.rs (+28 -0)",
+        "pnpm/crates/real-hoist/src/tests.rs (+1 -1)"
+      ],
+      "filesTotal": 3
+    },
+    {
+      "number": 18186,
+      "title": "fix(audit): report advisories with string ids",
+      "url": "https://github.com/pnpm/pnpm/pull/18186",
+      "author": "lazerg",
+      "mergedAt": "2026-11-17T14:47:19Z",
+      "labels": [
+        "product: pacquet",
+        "state: automerge",
+        "product: pnpm@11",
+        "reviewed: coderabbit"
+      ],
+      "hint": "fix",
+      "release": "📦 pnpr@0.1.0-alpha.21",
+      "body": "## Summary\n\n`pnpm audit` only kept advisories whose `id` was a number, so a registry that sends its own string ids (like `CUSTOM-ADVISORY-1`) had every advisory dropped and the audit passed with \"No known vulnerabilities found\". Both v11 and v12 had the same check.\n\nAdvisory ids are now a number or a non-blank string in both CLIs. Numeric ids still come out as numbers in `--json`, and string ids keep their string form, so the report and `--fix update` summary work the same for both.\n\nFixes pnpm/pnpm#18184\n\n## Squash Commit Body\n\n```text\nThe bulk advisories response was read with a numeric-only id: v12 used\nserde_json::Value::as_u64 and v11 checked typeof id === 'number', and\nanything else was skipped. Registries that use their own string ids\nhad all of their advisories dropped, and the audit exited 0.\n\nThe advisory id is now a number or a non-blank string. v12 gets an\nuntagged AdvisoryId enum so --json keeps the registry's type, and the\n--fix update bookkeeping carries it instead of u64. v11 widens the id\ntype to number | string.\n\nCloses pnpm/pnpm#18184\n```\n\n## Checklist\n\n- [x] I checked the referenced issue and verified that none of the PRs\n  already linked to it solves it.\n- [x] New features are implemented only in the Rust pnpm v12 CLI. Bug fixes\n  are implemented in every affected version.\n- [x] Added a changeset (`pnpm changeset`) if this PR changes any published\n  package. Keep it short and written for pnpm users — it becomes a release note.\n- [x] Added or updated tests\n…(truncated)",
+      "files": [
+        "pnpm/crates/cli/src/cli_args/audit/fix.rs (+1 -1)",
+        "pnpm/crates/cli/src/cli_args/audit/fix/update.rs (+37 -37)",
+        "pnpm/crates/cli/src/cli_args/audit/report.rs (+26 -5)",
+        "pnpm/crates/cli/src/cli_args/audit/tests.rs (+45 -3)",
+        "pnpm11/deps/compliance/audit/src/index.ts (+9 -4)",
+        "pnpm11/deps/compliance/audit/src/types.ts (+4 -1)",
+        "pnpm11/deps/compliance/commands/src/audit/audit.ts (+4 -3)",
+        "pnpm11/deps/compliance/commands/src/audit/auditOutput.ts (+3 -3)",
+        "pnpm11/deps/compliance/commands/src/audit/fixWithUpdate.ts (+8 -8)",
+        ".changeset/18184-audit-string-advisory-ids.md (+8 -0)"
+      ],
+      "filesTotal": 13
+    },
+    {"number":18187,"title":"chore(release): 11.28.13, pacquet 12.22.0, pnpr 0.1.0-alpha.21, get-pnpm 0.0.13","hint":"other","release":"📦 pnpr@0.1.0-alpha.21","brief":true},
+    {
+      "number": 18188,
+      "title": "fix(doctor): compile the write-access probe for Android",
+      "url": "https://github.com/pnpm/pnpm/pull/18188",
+      "author": "zkochan",
+      "mergedAt": "2026-11-17T16:04:20Z",
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nThe [v12.22.0 release run](https://github.com/pnpm/pnpm/actions/runs/44110546712/job/134135762051) failed in `Package pnpm (Rust) android-x64`:\n\n```\nerror[E0425]: cannot find value `AT_EACCESS` in crate `libc`\n  --> pnpm/crates/cli/src/cli_args/doctor/probe_path.rs:161:89\n```\n\nThe `libc` crate does not define `AT_EACCESS` for Android targets. The call arrived with pnpm/pnpm#18122. No pull request workflow builds an Android target, so the release run was the first to compile it.\n\nThis passes `0` as the `faccessat` flag on Android and keeps `AT_EACCESS` on the other Unix targets. [Bionic's `faccessat`](https://android.googlesource.com/platform/bionic/+/refs/heads/main/libc/bionic/faccessat.cpp) returns `EINVAL` for every non-zero flag, on the grounds that Android never runs code with a euid different from the uid.\n\nVerification:\n\n- The changed function, copied into a standalone crate with `libc` 0.2.191, passes `cargo check` for `x86_64-linux-android`, `aarch64-linux-android`, and `x86_64-unknown-linux-gnu`.\n- The doctor tests of `pnpm-cli` pass on Linux.\n- Not verified: a full `pnpm-cli` build for Android. A local `cross` run failed before compiling on an unrelated `dashmap` patch resolution error, and a host `cargo check` needs the NDK for the C dependencies. The release workflow is the first place that will build it.\n\nNo changeset: 12.22.0 was never published, so the broken code has not shipped.\n\nNot in this PR: an Android `cargo check` in the pull request CI, wh\n…(truncated)",
+      "files": [
+        "pnpm/crates/cli/src/cli_args/doctor/probe_path.rs (+13 -2)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 18165,
+      "title": "fix(cli): report an unknown shorthand option as typed",
+      "url": "https://github.com/pnpm/pnpm/pull/18165",
+      "author": "zkochan",
+      "mergedAt": "2026-11-17T19:34:21Z",
+      "labels": [
+        "product: pacquet",
+        "product: pnpm@11",
+        "product: pnpr",
+        "reviewed: coderabbit"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "## Problem\n\n`-l` is a universal shorthand for `--long`. Commands that don't support `--long` therefore fail with an error that names an option the user never typed:\n\n```\n$ pnpm update -l\n[ERROR] Unknown option: 'long'\nFor help, run: pnpm help update\n```\n\nReported in pnpm/pnpm#6802. That PR special-cased `update` in `main.ts`, but the confusing message comes from every command and every shorthand.\n\n## Fix\n\n`@pnpm/cli.parse-cli-args` now attributes each unknown option to the shorthand that produced it. This includes `--l` and grouped shorthands such as `-rl`. The parser returns that attribution as `unknownOptionShorthands`, and the error prints the shorthand as typed. For such an option, the suggestion is the shorthand of the other case, but only when that one expands to an option the command knows:\n\n```\n$ pnpm update -l\n[ERROR] Unknown option: '-l'\nDid you mean '-L'? Use \"--config.unknown=value\" to force an unknown option.\n\n$ pnpm add -l foo\n[ERROR] Unknown option: '-l'\n```\n\nTo tell which shorthands nopt actually expanded, the parser reads the arguments a second time with the unknown options in each expansion renamed after the shorthand. A token nopt reads as an option value, or one after `--` or an escape argument, is therefore not attributed.\n\nThe keys of `unknownOptions` are still the expanded names, because `main.ts` uses them to drop the options from the CLI options.\n\npnpm v12 is not affected: it already reports `unexpected argument '-l' found`.\n\n## Tests\n\n- `pnpm11/cli/p\n…(truncated)",
+      "files": [
+        "pnpm11/cli/parse-cli-args/src/commandParse.ts (+3 -1)",
+        "pnpm11/cli/parse-cli-args/src/index.ts (+27 -5)",
+        "pnpm11/cli/parse-cli-args/src/shorthandAttribution.ts (+161 -0)",
+        "pnpm11/pnpm/src/formatError.ts (+7 -3)",
+        "pnpm11/pnpm/src/main.ts (+1 -1)",
+        ".changeset/unknown-shorthand-option-error.md (+6 -0)",
+        "pnpm11/cli/parse-cli-args/test/index.ts (+114 -0)",
+        "pnpm11/pnpm/test/cli.ts (+10 -0)",
+        "pnpm11/pnpm/test/formatError.test.ts (+11 -0)"
+      ],
+      "filesTotal": 9
+    },
+    {
+      "number": 18190,
+      "title": "fix(install): write the importer of a new project without dependencies",
+      "url": "https://github.com/pnpm/pnpm/pull/18190",
+      "author": "lazerg",
+      "mergedAt": "2026-11-17T23:45:48Z",
+      "labels": [
+        "product: pacquet",
+        "state: automerge",
+        "reviewed: coderabbit"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nWhen a new workspace package has no dependencies, `pnpm install` leaves it out of `importers` in `pnpm-lock.yaml`. The freshness gate allows the missing entry, and the fast lockfile update saw no drift for it, so nothing wrote the lockfile. pnpm 11 adds an empty importer for such a project and writes the lockfile.\n\nThe fast update now counts a missing importer as drift even when the project declares nothing, and writes the importer from the manifest (`publishDirectory` and `dependenciesMeta` included). The result is the same entry a full resolve writes. `--frozen-lockfile` still accepts the missing entry and does not write it.\n\nFixes pnpm/pnpm#18189\n\n## Squash Commit Body\n\n```text\nA workspace project with no dependencies and no importer entry passed the\nfreshness gate, and the fast lockfile update reported no drift for it, so\npnpm install never wrote its importer. Tools that list workspace packages\nfrom pnpm-lock.yaml missed it until --fix-lockfile ran.\n\nThe fast update now treats a missing importer as drift whatever the\nmanifest declares, and builds the entry the way it does for a new project\nwith dependencies. pnpm 11 already writes these importers when it reads\nthe lockfile.\n\nFixes pnpm/pnpm#18189\n```\n\n## Checklist\n\n- [x] I checked the referenced issue and verified that none of the PRs\n  already linked to it solves it.\n- [x] Bug fixes are implemented in every affected version. pnpm 11 already\n  writes the empty importer.\n- [x] Added a changeset (`pnpm changeset\n…(truncated)",
+      "files": [
+        "pnpm/crates/package-manager/src/fast_update_importers.rs (+1 -5)",
+        "pnpm/crates/package-manager/src/fast_update_importers/importer_update.rs (+6 -2)",
+        ".changeset/18189-record-dependency-free-importers.md (+5 -0)",
+        "pnpm/crates/cli/tests/suite/lockfile_only.rs (+2 -8)",
+        "pnpm/crates/cli/tests/suite/workspace_install/freshness.rs (+12 -6)",
+        "pnpm/crates/package-manager/src/fast_update_importers/tests/workspace.rs (+20 -0)"
+      ],
+      "filesTotal": 6
+    },
+    {"number":18076,"title":"test(audit): assert invalid fix flags make no registry requests","hint":"other","release":"⏳ 未リリース","brief":true}
+  ],
+  "errors": []
+}
