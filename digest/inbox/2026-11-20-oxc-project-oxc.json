@@ -1,0 +1,723 @@
+{
+  "kind": "repo",
+  "repo": "oxc-project/oxc",
+  "branch": "main",
+  "collectedAt": "2026-11-20T02:23:31Z",
+  "range": {
+    "from": "2026-11-18T02:11:54Z",
+    "to": "2026-11-20T02:23:31Z"
+  },
+  "maxPrs": 30,
+  "latest": {
+    "stable": {
+      "tag": "oxlint_v1.94.0",
+      "publishedAt": "2026-11-16T12:26:24Z",
+      "url": "https://github.com/oxc-project/oxc/releases/tag/oxlint_v1.94.0"
+    },
+    "prerelease": null
+  },
+  "releasesInRange": [],
+  "prs": [
+    {"number":29807,"title":"ci(triage): use `triage: fix verified` for bot PRs","hint":"other","release":"⏳ 未リリース","brief":true},
+    {"number":29810,"title":"chore(coverage): update stale test262 runtime snapshot","hint":"other","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 29809,
+      "title": "perf(semantic): size the `Scoping` arena from symbol, reference and scope counts",
+      "url": "https://github.com/oxc-project/oxc/pull/29809",
+      "author": "Boshen",
+      "mergedAt": "2026-11-18T07:40:35Z",
+      "labels": [
+        "A-semantic"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Every `Scoping` owns an arena for symbol names, bindings and resolved references. The arena starts empty, so its first chunk is the allocator's default 16 KiB, however small the file. A consumer that keeps the `Scoping` of every file alive at once, such as a bundler, pays that for every module.\n\n`SemanticBuilder` already knows the symbol, reference and scope counts before it visits the AST. For small files, this PR uses them to create the arena at an estimated size. Larger files allocate exactly as before.\n\n### Example\n\nInput (`counter.js`):\n\n```js\nimport { useState } from \"react\";\n\nexport function Counter() {\n  const [count, setCount] = useState(0);\n  return count + setCount.length;\n}\n```\n\nBoth outputs come from a local example program (not part of this PR). It installs a counting global allocator, parses the file, and prints how many heap bytes are still held after `SemanticBuilder::new().build(&program).semantic.into_scoping()`.\n\nBefore output:\n\n```text\ncounter.js: 4 symbols, 3 references, 2 scopes -> Scoping holds 16936 bytes\n```\n\nAfter output:\n\n```text\ncounter.js: 4 symbols, 3 references, 2 scopes -> Scoping holds 1576 bytes\n```\n\nThe difference is the arena chunk: 16 KiB before, 1 KiB after. There is no playground link because the playground does not show memory use.\n\n### Change\n\n- **Estimate:** `Scoping::with_capacity(symbols, references, scopes)` sizes the arena at 160 bytes per symbol, 16 per reference and 64 per scope, then reserves the tables as before. The figures \n…(truncated)",
+      "files": [
+        "crates/oxc_semantic/src/builder.rs (+3 -1)",
+        "crates/oxc_semantic/src/scoping.rs (+57 -1)",
+        "tasks/track_memory_allocations/allocs_minifier.yaml (+14 -14)",
+        "tasks/track_memory_allocations/allocs_semantic.yaml (+14 -14)"
+      ],
+      "filesTotal": 4
+    },
+    {
+      "number": 29794,
+      "title": "perf(parser): read each comment once",
+      "url": "https://github.com/oxc-project/oxc/pull/29794",
+      "author": "Boshen",
+      "mergedAt": "2026-11-18T08:03:34Z",
+      "labels": [
+        "A-parser"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "## Problem\n\nThe lexer read most comments more than once:\n\n- **Line comments:** one `memchr3` search for the line break, then a second search of the same bytes for `@license` / `@preserve`.\n- **Block comments:** up to two `memchr2` searches for `/` or `@`, then a `memmem` search for `*/`, then a search of the remainder for the tags, and another for line breaks.\n- **Short block comments** (`/* harmony import */`, `/*#__PURE__*/`): scanned byte by byte, then searched again for the tags. Their lengths vary, so the branch which leaves the byte loop mispredicts on most of them.\n\n## Change\n\nEach comment is now read once, a chunk of bytes at a time. One pass finds the end of the comment, whether it contains a line break, and whether it contains `@license` or `@preserve`.\n\n- Line and block comments share one loop (`CommentScan::scan`). Each says which bytes to look for, and what to do with a byte which is found.\n- How many bytes are checked at once depends on the platform:\n\n  | Platform | Chunk | Instructions |\n  |---|---|---|\n  | 64-bit ARM | 16 bytes | NEON |\n  | x86-64 built with AVX2 | 32 bytes | AVX2 |\n  | x86-64 otherwise, first 32 bytes of a comment | 16 bytes | SSE2 |\n  | x86-64 otherwise, rest of a comment | 32 bytes | AVX2 if the CPU supports it (checked at runtime), else SSE2 |\n  | 32-bit WebAssembly built with `simd128` | 16 bytes | WebAssembly SIMD |\n  | Everything else | 8 bytes | integer arithmetic |\n\n- On x86-64, looking up whether the CPU supports AVX2, and calling th\n…(truncated)",
+      "files": [
+        ".gitattributes (+1 -0)",
+        "crates/oxc_parser/src/lexer/comment.rs (+502 -292)",
+        "crates/oxc_parser/src/lexer/mod.rs (+0 -4)",
+        "crates/oxc_parser/src/lexer/trivia_builder.rs (+17 -91)",
+        "tasks/coverage/misc/pass/comment-chunk-boundaries.js (+932 -0)",
+        "tasks/coverage/snapshots/codegen_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/formatter_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/lexer_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/parser_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/semantic_misc.snap (+2 -2)"
+      ],
+      "filesTotal": 11
+    },
+    {"number":29819,"title":"chore(github): update formatter diff template","hint":"other","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 29816,
+      "title": "fix(transformer/async-to-generator): remove leading digits from inferred function names",
+      "url": "https://github.com/oxc-project/oxc/pull/29816",
+      "author": "magurotuna",
+      "mergedAt": "2026-11-18T10:07:26Z",
+      "labels": [
+        "A-transformer"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "An async function in an object property gets an invalid wrapper name if the key starts with digits. For example, `404` gives `function 04`, and `\"12a\"` gives `function 2a`. The cause is that [`normalize_function_name`](crates/oxc_transformer/src/es2017/async_to_generator.rs#L651-L658) removes only the first character if it cannot start an identifier.\n\n### Example\n\nInput ([playground](https://playground.oxc.rs/?t=codegen&options=%7B%22run%22%3A%7B%22transform%22%3Atrue%7D%2C%22transformer%22%3A%7B%22target%22%3A%22es2016%22%7D%7D&code=const+o+%3D+%7B+404%3A+async+%28x%29+%3D%3E+x+%7D%3B%0Ao%5B404%5D%281%29.then%28console.log%29%3B%0A), target `es2016`; the playground runs the released version):\n\n```js\nconst o = { 404: async (x) => x };\no[404](1).then(console.log);\n```\n\nBefore output:\n\n```js\nconst o = { 404: function() {\n  var _ref = babelHelpers.asyncToGenerator(function* (x) {\n    return x;\n  });\n  return function 04(_x) {\n    return _ref.apply(this, arguments);\n  };\n}() };\no[404](1).then(console.log);\n```\n\nAfter output:\n\n```js\nconst o = { 404: function() {\n  var _ref = babelHelpers.asyncToGenerator(function* (x) {\n    return x;\n  });\n  return function _(_x) {\n    return _ref.apply(this, arguments);\n  };\n}() };\no[404](1).then(console.log);\n```\n\nTo run an output, I added `import asyncToGenerator from \"./npm/runtime/src/helpers/esm/asyncToGenerator.js\"; const babelHelpers = { asyncToGenerator };` at the top and ran `node output.mjs` with Node.js 24. Before: `SyntaxError: Unexpe\n…(truncated)",
+      "files": [
+        "crates/oxc_transformer/src/es2017/async_to_generator.rs (+23 -20)",
+        "tasks/transform_conformance/tests/babel-plugin-transform-async-to-generator/test/fixtures/object/property-name-invalid-start/exec.js (+16 -0)",
+        "tasks/transform_conformance/tests/babel-plugin-transform-async-to-generator/test/fixtures/object/property-name-invalid-start/input.js (+8 -0)",
+        "tasks/transform_conformance/tests/babel-plugin-transform-async-to-generator/test/fixtures/object/property-name-invalid-start/output.js (+66 -2)"
+      ],
+      "filesTotal": 4
+    },
+    {"number":29833,"title":"docs(skills): add PR title guidance","hint":"other","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 29839,
+      "title": "fix(linter/typescript/prefer-as-const): report angle-bracket literal assertions",
+      "url": "https://github.com/oxc-project/oxc/pull/29839",
+      "author": "camc314",
+      "mergedAt": "2026-11-18T14:01:36Z",
+      "labels": [
+        "A-linter"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Report matching angle-bracket literal assertions such as `<\"baz\">\"baz\"` and replace only the asserted type with `const`. Run the regression cases as `.ts` so they exercise the rule instead of producing TSX parser errors.\n\nPart of #29822",
+      "files": [
+        "crates/oxc_linter/src/rules/typescript/prefer_as_const.rs (+63 -39)",
+        "crates/oxc_linter/src/snapshots/typescript_prefer_as_const.snap (+68 -37)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 29843,
+      "title": "fix(linter/typescript/explicit-function-return-type): check block-bodied arrows in returned objects",
+      "url": "https://github.com/oxc-project/oxc/pull/29843",
+      "author": "camc314",
+      "mergedAt": "2026-11-18T14:19:35Z",
+      "labels": [
+        "A-linter"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Oxlint misses block-bodied arrow functions without an explicit return type when they are properties of an object returned by a typed function.\n\nPart of #29822 (item 3).\n\n### Example\n\nInput ([playground for this example](https://playground.oxc.rs/?t=codegen&options=%7B%22run%22%3A%7B%22lint%22%3Atrue%7D%2C%22parser%22%3A%7B%22extension%22%3A%22ts%22%7D%7D&code=type+R+%3D+%7B+run%3A+%28%29+%3D%3E+Promise%3Cnumber%3E+%7D%3B%0Aexport+function+f%28%29%3A+R+%7B%0A++return+%7B%0A++++run%3A+async+%28%29+%3D%3E+%7B%0A++++++return+1%3B%0A++++%7D%2C%0A++%7D%3B%0A%7D%0A&lintRules=typescript%2Fexplicit-function-return-type); it runs the released version, not this PR):\n\n```ts\ntype R = { run: () => Promise<number> };\nexport function f(): R {\n  return {\n    run: async () => {\n      return 1;\n    },\n  };\n}\n```\n\nBefore output:\n\n```text\n(no diagnostics)\n```\n\nAfter output:\n\n```text\nexample.ts:4:5: Missing return type on function. [Error/typescript(explicit-function-return-type)]\n\n1 problem\n```\n\nThe rule now reports the block-bodied arrow, matching typescript-eslint. Expression-bodied arrows in returned objects and contextually typed default callbacks remain exempt.\n\nVerified with `just test -p oxc_linter`, `just lint -p oxc_linter`, and `cargo fmt --all --check`.\n\nAI disclosure: OpenAI Codex was used to investigate, implement, and test the change. The exact model name, version, and reasoning effort are unavailable.",
+      "files": [
+        "crates/oxc_linter/src/rules/typescript/explicit_function_return_type.rs (+43 -18)",
+        "crates/oxc_linter/src/snapshots/typescript_explicit_function_return_type.snap (+9 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 29841,
+      "title": "fix(linter/typescript/array-type): report and fix `Readonly<T[]>`",
+      "url": "https://github.com/oxc-project/oxc/pull/29841",
+      "author": "camc314",
+      "mergedAt": "2026-11-18T14:24:35Z",
+      "labels": [
+        "A-linter"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "`typescript/array-type` misses `Readonly<T[]>` when the configured readonly style prefers bracket syntax. Recognize the built-in `Readonly` wrapper and fix it to `readonly T[]`, preserving parentheses where TypeScript requires them.\n\n### Example\n\n**Input** (`typescript/array-type` with default options):\n\n```ts\nexport const a: Readonly<string[]> = [];\n```\n\n**Before:** No `typescript/array-type` diagnostic; no fix applied.\n\n**After:** `Array type using 'Readonly<string[]>' is forbidden. Use 'readonly string[]' instead.`\n\n```ts\nexport const a: readonly string[] = [];\n```\n\nVerified before and after with the rule test harness. [Reproduction on the released playground](https://playground.oxc.rs/?t=codegen&options=%7B%22run%22%3A%7B%22lint%22%3Atrue%7D%2C%22parser%22%3A%7B%22extension%22%3A%22tsx%22%7D%7D&code=export+const+a%3A+Readonly%3Cstring%5B%5D%3E+%3D+%5B%5D%3B&lintRules=typescript%2Farray-type).\n\nAI disclosure: OpenAI Codex assisted with implementation and verification. The exact model name, version, and reasoning effort were unavailable.\n\nPart of #29822",
+      "files": [
+        "crates/oxc_linter/src/rules/typescript/array_type.rs (+100 -2)",
+        "crates/oxc_linter/src/snapshots/typescript_array_type.snap (+35 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 29849,
+      "title": "perf(diagnostics): loosen lifetime bound on `OxcDiagnostic::with_source_code`",
+      "url": "https://github.com/oxc-project/oxc/pull/29849",
+      "author": "overlookmotel",
+      "mergedAt": "2026-11-18T22:00:40Z",
+      "labels": [
+        "A-linter",
+        "A-semantic",
+        "A-regular-expression"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "`with_source_code` required `T: SourceCode + 'static`, because it returned `Error` (`Box<dyn Diagnostic + Send + Sync>`, which is implicitly `'static`). So callers which only render a diagnostic on the spot had to copy the source text into an owned `String` or `Arc<String>` first.\n\nReturn `Box<dyn Diagnostic + Send + Sync + 's>` instead, bounded by the lifetime of the source. When the source is `'static`, that is still the `Error` type, so callers which need one (e.g. `DiagnosticService`, which sends diagnostics across threads) are unaffected.\n\nRemove the copies this made unnecessary - in the linter's rule `Tester` (which copied the whole source text for every diagnostic), the coverage runner, and various tests and examples.\n\nThis also allows `with_source_code` to integrate with the new `Source` API (#29763) where source text is always a borrowed `&str` in the arena, not an owned `String`.",
+      "files": [
+        "crates/oxc_diagnostics/src/handlers/graphical/report.rs (+5 -10)",
+        "crates/oxc_diagnostics/src/lib.rs (+8 -2)",
+        "crates/oxc_linter/src/tester.rs (+2 -4)",
+        "crates/oxc_semantic/examples/cfg.rs (+4 -4)",
+        "crates/oxc_semantic/examples/semantic.rs (+6 -6)",
+        "tasks/coverage/src/tools.rs (+4 -11)",
+        "crates/oxc_regular_expression/tests/diagnostics.rs (+1 -1)",
+        "crates/oxc_semantic/tests/conformance/mod.rs (+4 -6)",
+        "crates/oxc_semantic/tests/integration/util/mod.rs (+8 -6)",
+        "crates/oxc_semantic/tests/integration/util/symbol_tester.rs (+4 -4)"
+      ],
+      "filesTotal": 10
+    },
+    {
+      "number": 29850,
+      "title": "perf(various): avoid copying source text in `OxcDiagnostic::render_with_source_code` callers",
+      "url": "https://github.com/oxc-project/oxc/pull/29850",
+      "author": "overlookmotel",
+      "mergedAt": "2026-11-18T22:01:37Z",
+      "labels": [
+        "A-linter",
+        "A-parser",
+        "A-transformer",
+        "A-codegen",
+        "A-isolated-declarations",
+        "A-formatter",
+        "F-lang-js",
+        "A-napi"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "`render_with_source_code` has never required `'static` source, but many callers still copied the source text before rendering (`.to_string()`, `.clone()`, `Arc<String>`), a leftover from `with_source_code`'s old `'static` bound (removed in #29849).\n\nPass `&str` instead to avoid cloning and copying source text strings, and having to create `Arc<String>`s.\n\nThis benfits NAPI error paths in `oxc_napi` and `oxc_parser_napi`, which copied the whole source text on every call that produced errors. Most of the other reductions in allocations are in examples and tests.\n\n`OxcError::from_diagnostic` is made generic over the source type rather than changing its parameter type, so existing callers still compile.",
+      "files": [
+        "crates/oxc/examples/compiler.rs (+1 -1)",
+        "crates/oxc_codegen/examples/codegen.rs (+1 -1)",
+        "crates/oxc_formatter/examples/formatter.rs (+1 -1)",
+        "crates/oxc_formatter/examples/sort_imports.rs (+1 -1)",
+        "crates/oxc_isolated_declarations/examples/isolated_declarations.rs (+2 -2)",
+        "crates/oxc_linter/examples/linter.rs (+1 -1)",
+        "crates/oxc_napi/src/error.rs (+4 -4)",
+        "crates/oxc_parser/examples/parser.rs (+1 -1)",
+        "crates/oxc_parser/examples/regular_expression.rs (+13 -14)",
+        "crates/oxc_parser/examples/visitor.rs (+1 -1)"
+      ],
+      "filesTotal": 17
+    },
+    {
+      "number": 29851,
+      "title": "perf(diagnostics)!: `NamedSource` support `&str` as name",
+      "url": "https://github.com/oxc-project/oxc/pull/29851",
+      "author": "overlookmotel",
+      "mergedAt": "2026-11-18T22:02:17Z",
+      "labels": [
+        "A-parser",
+        "A-semantic",
+        "A-napi"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "`NamedSource::new` always copied the name into a new `String`, even when given an owned `String`.\n\nMake the name type generic. `NamedSource<S, N = String>` stores any `N: AsRef<str>` as given. Owned names are moved in, and borrowed names are not copied.\n\nThis avoids copying source text in various places. Notably:\n\n- `DiagnosticService::named_source` no longer copies the file path it has just built, and the NAPI error paths no longer allocate for the name, or need an `Arc`.\n- `OxcError::from_diagnostic` now accepts any `&S` where `S: SourceCode + Clone`. Existing callers still compile.\n\n### Breaking change\n\nThis is technically a breaking change, but minor in practice.\n\nCode which passes `NamedSource::new(..)` straight to `with_source_code` or `render_with_source_code` (almost all callers) compiles unchanged. It only breaks where:\n\n- A `NamedSource` given a non-`String` name is stored somewhere typed `NamedSource<S>` (which means `NamedSource<S, String>`).\n- A borrowed name is now borrowed rather than copied, so a diagnostic which must outlive it (e.g. an `Error`, which is `'static`) no longer compiles.\n- The name type is not `Send + Sync` (e.g. `Rc<str>`).\n\nThe fix in each case is to pass an owned `String` as the name. Only one call site in this repo needed changing in this way.",
+      "files": [
+        "crates/oxc_diagnostics/src/named_source.rs (+11 -9)",
+        "crates/oxc_napi/src/error.rs (+4 -6)",
+        "napi/parser/src/raw_transfer_types.rs (+3 -5)",
+        "crates/oxc_semantic/tests/integration/util/mod.rs (+8 -10)"
+      ],
+      "filesTotal": 4
+    },
+    {
+      "number": 29852,
+      "title": "perf(diagnostics)!: implement `SourceCode` for `&T`",
+      "url": "https://github.com/oxc-project/oxc/pull/29852",
+      "author": "overlookmotel",
+      "mergedAt": "2026-11-18T22:02:53Z",
+      "labels": [
+        "A-linter",
+        "A-parser",
+        "A-transformer",
+        "A-napi"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Only `&str` implemented `SourceCode`, not references to other source types. So sharing one `NamedSource` across several diagnostics meant cloning it, or wrapping it in an `Arc`.\n\nReplace `impl SourceCode for &str` with a blanket `impl<T: ?Sized + SourceCode> SourceCode for &T` (`&str` is still covered). Render from `&named_source` instead of cloning in the NAPI error paths, coverage, transform conformance, and the linter's rule `Tester`. `OxcError::from_diagnostic` drops its `Clone` bound.\n\n### Breaking change\n\nLike #29851, this is technically a breaking change, but very minor in practce.\n\nA downstream `impl SourceCode for &TheirType` now conflicts with the blanket impl. In practice, such impls are unlikely, and are now unnecessary. `impl SourceCode for TheirType` gets the `&` impl for free, so the fix is just to delete the conflicting impl.",
+      "files": [
+        "crates/oxc_diagnostics/src/source_impls.rs (+7 -3)",
+        "crates/oxc_linter/src/tester.rs (+2 -2)",
+        "crates/oxc_napi/src/error.rs (+2 -2)",
+        "napi/parser/src/raw_transfer_types.rs (+1 -1)",
+        "tasks/coverage/src/tools.rs (+6 -6)",
+        "tasks/coverage/src/typescript/meta.rs (+1 -4)",
+        "tasks/transform_conformance/src/test_case.rs (+1 -1)"
+      ],
+      "filesTotal": 7
+    },
+    {
+      "number": 29806,
+      "title": "perf(parser): mark missing-digit lexer errors cold",
+      "url": "https://github.com/oxc-project/oxc/pull/29806",
+      "author": "Boshen",
+      "mergedAt": "2026-11-19T01:53:37Z",
+      "labels": [
+        "A-parser"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Mark `Lexer::unexpected_err` as `#[cold]`. Both callers reach it after failing to find a required numeric digit.\n\n### Example\n\n**Input**\n\n```js\nconst value = 0x;\n```\n\n[Playground for this example (released Oxc)](https://playground.oxc.rs/?t=ast&options=%7B%22parser%22%3A%7B%22extension%22%3A%22js%22%2C%22sourceType%22%3A%22unambiguous%22%2C%22preserveParens%22%3Atrue%2C%22allowReturnOutsideFunction%22%3Afalse%2C%22allowV8Intrinsics%22%3Afalse%2C%22semanticErrors%22%3Afalse%7D%2C%22run%22%3A%7B%22lint%22%3Afalse%2C%22scope%22%3Afalse%2C%22symbol%22%3Afalse%2C%22cfg%22%3Afalse%7D%7D&code=const+value+%3D+0x%3B%0A)\n\n**Before output**\n\n```text\n  x Invalid Character `;`\n```\n\n**After output**\n\n```text\n  x Invalid Character `;`\n```\n\nParser and ESTree token conformance snapshots matched. Against `2d2279dedc` on Apple Silicon, retired instructions moved by at most 0.02% across six fixtures. Follow-up runs measured 0.12% lower elapsed time on `App.tsx` and 0.27% lower on the numeric-heavy fixture, both within run-to-run variation.\n\nAI assistance from OpenAI Codex (GPT-6 family). Exact model version and reasoning effort were unavailable.",
+      "files": [
+        "crates/oxc_parser/src/lexer/mod.rs (+1 -0)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 29748,
+      "title": "fix(transformer): keep classes whose decorators are preserved",
+      "url": "https://github.com/oxc-project/oxc/pull/29748",
+      "author": "Dunqing",
+      "mergedAt": "2026-11-19T02:55:34Z",
+      "labels": [
+        "A-transformer",
+        "run-monitor-oxc",
+        "A-napi"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Oxc's downstream tests hit invalid JavaScript when compiling Puppeteer's private auto-accessor ([report](https://github.com/oxc-project/oxc/issues/8628#issuecomment-2603477670)). Class-field lowering leaves the auto-accessor in the class but extracts the private method that reads it and emits a helper call with a missing argument. With legacy decorators disabled, the same lowering can erase a decorated field and its decorator.\n\nChoose whether to preserve or lower each class before TypeScript strips its type-only elements. Classes with preserved decorators or runtime auto-accessors keep their class elements and private bindings for a downstream transform. Plain classes and unrelated syntax still receive target-selected transforms. Private references follow their declaring class, even when nested classes use a different lowering mode. For TypeScript parameter properties in assignment mode, the constructor assignment remains, without a synthetic field that would shadow an inherited setter.\n\n### Example\n\nInput ([playground for this example](https://playground.oxc.rs/?t=codegen&options=%7B%22run%22%3A%7B%22transform%22%3Atrue%7D%2C%22parser%22%3A%7B%22extension%22%3A%22js%22%7D%2C%22transformer%22%3A%7B%22target%22%3A%22chrome49%22%2C%22useDefineForClassFields%22%3Atrue%2C%22experimentalDecorators%22%3Afalse%7D%7D&code=let+x%3B%0Aclass+C+%7B+accessor+%23prop+%3D+123%3B+%23method%28%29+%7B+this.%23prop%3B+%7D+%7D%0A)):\n\n```js\nlet x;\nclass C { accessor #prop = 123; #method() { this.\n…(truncated)",
+      "files": [
+        "Cargo.lock (+1 -0)",
+        "crates/oxc_transformer/Cargo.toml (+1 -0)",
+        "crates/oxc_transformer/src/common/class_lowering.rs (+145 -0)",
+        "crates/oxc_transformer/src/common/class_transform.rs (+8 -5)",
+        "crates/oxc_transformer/src/common/mod.rs (+1 -0)",
+        "crates/oxc_transformer/src/decorator/legacy/mod.rs (+2 -1)",
+        "crates/oxc_transformer/src/decorator/mod.rs (+17 -17)",
+        "crates/oxc_transformer/src/decorator/options.rs (+20 -0)",
+        "crates/oxc_transformer/src/es2022/class_properties/class.rs (+44 -10)",
+        "crates/oxc_transformer/src/es2022/class_properties/class_details.rs (+66 -21)"
+      ],
+      "filesTotal": 34
+    },
+    {
+      "number": 29041,
+      "title": "fix(isolated-declarations): preserve const literal initializers through parentheses",
+      "url": "https://github.com/oxc-project/oxc/pull/29041",
+      "author": "camc314",
+      "mergedAt": "2026-11-19T03:14:34Z",
+      "labels": [
+        "A-isolated-declarations"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Preserve boolean initializers and unwrap parentheses around literal initializers in inferred `const` declarations, matching TypeScript. For example, `export const enabled = (true)` now emits `export declare const enabled = true` instead of widening to `boolean`.\n\nReuse the literal-initializer helper shared with readonly class fields. Cover nested parentheses, boolean/numeric/bigint/string/template literals, separate exports, mutable bindings, explicit annotations, and nonliteral controls.\n\nFixes #28984",
+      "files": [
+        "crates/oxc_isolated_declarations/src/class.rs (+0 -22)",
+        "crates/oxc_isolated_declarations/src/declaration.rs (+6 -10)",
+        "crates/oxc_isolated_declarations/src/inferrer.rs (+22 -6)",
+        "crates/oxc_isolated_declarations/tests/deno/mod.rs (+2 -2)",
+        "crates/oxc_isolated_declarations/tests/fixtures/const-literal-initializers.ts (+110 -0)",
+        "crates/oxc_isolated_declarations/tests/snapshots/const-literal-initializers.snap (+110 -0)",
+        "crates/oxc_isolated_declarations/tests/snapshots/infer-expression.snap (+4 -4)"
+      ],
+      "filesTotal": 7
+    },
+    {"number":29866,"title":"docs(skills): merge PR guidance into pr-guide skill","hint":"other","release":"⏳ 未リリース","brief":true},
+    {"number":29868,"title":"refactor(formatter): do not use parser derived comment position","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 29869,
+      "title": "fix(formatter): break an assigned class's heritage as a class anywhere else",
+      "url": "https://github.com/oxc-project/oxc/pull/29869",
+      "author": "leaysgur",
+      "mergedAt": "2026-11-19T05:41:35Z",
+      "labels": [
+        "A-cli",
+        "A-formatter",
+        "F-lang-js"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Fixes #29842, closes #29860.\n\n---\n\nThis was exposed by the parser fix in #29359. Before that, the parser split `class extends (B<T>) {}` into a superclass `B` and type arguments `<T>`, so an assignment's class happened to print a single pair of parentheses, not intended.\n\nNow that the AST keeps `TSInstantiationExpression` as the superclass (#29389), the superclass prints its own parentheses. When it breaks, the assignment's class wraps it in another pair, and the output gets two.\n\nThis matches Prettier 3.10.1, which prints the same doubled parentheses.\n\nHowever, Prettier is not consistent here: only a class on the right of an assignment (`x = class ...`) wraps a breaking superclass in parentheses, and only that class never moves `extends` to the next line. The same class anywhere else, such as `const x = class ...`, a declaration, or an argument, never doubles them.\n\nSo, this PR makes an assignment's class print as the same class anywhere else. It is recorded as `DIVERGENCES.md#assignment-class-heritage` (`uniform-rule (same construct, same output: a class anywhere else)`).\n\nInput (`printWidth: 100`):\n\n```ts\nexport function getDynamicErrorBoundary() {\n  DynamicErrorBoundary = class extends (\n    React.Component<DynamicErrorBoundaryProps, DynamicErrorBoundaryState>\n  ) {\n    state = { error: null };\n  };\n  return DynamicErrorBoundary;\n}\n```\n\nBefore output:\n\n```ts\nexport function getDynamicErrorBoundary() {\n  DynamicErrorBoundary = class extends (\n    (React.Component<DynamicEr\n…(truncated)",
+      "files": [
+        "crates/oxc_formatter/src/print/class.rs (+14 -38)",
+        "apps/oxfmt/conformance/snapshots/diffs/html-in-js/externals__webawesome__carousel__carousel.test.ts.md (+3135 -0)",
+        "apps/oxfmt/conformance/snapshots/live.snap.md (+6 -2)",
+        "apps/oxfmt/conformance/snapshots/prettier.snap.md (+3 -1)",
+        "crates/oxc_formatter/DIVERGENCES.md (+66 -0)",
+        "crates/oxc_formatter/tests/fixtures/ts/class/assignment-class-heritage.ts (+15 -0)",
+        "crates/oxc_formatter/tests/fixtures/ts/class/assignment-class-heritage.ts.snap (+68 -0)",
+        "crates/oxc_formatter/tests/fixtures/ts/class/issue-16259.ts.snap (+1 -3)"
+      ],
+      "filesTotal": 8
+    },
+    {"number":29870,"title":"docs(formatter): move open debts out of comments and add heritage items","hint":"other","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 29817,
+      "title": "feat(formatter/sort_imports): break ties for the same source by subgroup",
+      "url": "https://github.com/oxc-project/oxc/pull/29817",
+      "author": "leaysgur",
+      "mergedAt": "2026-11-19T05:48:34Z",
+      "labels": [
+        "A-cli",
+        "A-formatter",
+        "F-lang-js"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "Fixes #22856.\n\nWhen two imports have the same source, they had no tiebreaker, so their order was left as written in the input.\n\nThis PR uses the position of the matched entry within a group as the tiebreaker, like `fallbackSort: { type: \"subgroup-order\" }` in `eslint-plugin-perfectionist`, but enabled by default.\n\n---\n\nInput:\n\n```ts\nimport { styles } from \"@actual-app/components/styles\";\nimport type { CSSProperties } from \"@actual-app/components/styles\";\nimport type { CliConfig } from \"#config\";\nimport { resolveConfig } from \"#config\";\n```\n\nConfig:\n\n```json\n{\n  \"sortImports\": {\n    \"groups\": [\n      [\"type-external\", \"value-external\"],\n      [\"type-subpath\", \"value-subpath\"]\n    ]\n  }\n}\n```\n\nBefore output:\n\n```ts\nimport { styles } from \"@actual-app/components/styles\";\nimport type { CSSProperties } from \"@actual-app/components/styles\";\n\nimport type { CliConfig } from \"#config\";\nimport { resolveConfig } from \"#config\";\n```\n\nThe type/value order follows the input, so each pair can end up either way.\n\nAfter output:\n\n```ts\nimport type { CSSProperties } from \"@actual-app/components/styles\";\nimport { styles } from \"@actual-app/components/styles\";\n\nimport type { CliConfig } from \"#config\";\nimport { resolveConfig } from \"#config\";\n```\n\nBoth pairs follow `[\"type-*\", \"value-*\"]`, while staying adjacent to their same-module import.\n\nNOTES:\n\n- The tiebreak only applies when the sources are equal.\n  - Within a group, imports are still sorted by source first.\n- Imports matching the same ent\n…(truncated)",
+      "files": [
+        "apps/oxfmt/src-js/config.generated.ts (+7 -1)",
+        "apps/oxfmt/src/core/oxfmtrc.rs (+7 -1)",
+        "crates/oxc_formatter/src/ir_transform/sort_imports/compute_metadata.rs (+3 -3)",
+        "crates/oxc_formatter/src/ir_transform/sort_imports/group_matcher.rs (+17 -9)",
+        "crates/oxc_formatter/src/ir_transform/sort_imports/partitioned_chunk.rs (+2 -1)",
+        "crates/oxc_formatter/src/ir_transform/sort_imports/sortable_imports.rs (+10 -4)",
+        "npm/oxfmt/configuration_schema.json (+4 -4)",
+        "tasks/website_formatter/src/snapshots/schema_markdown.snap (+7 -1)",
+        "crates/oxc_formatter/tests/ir_transform/sort_imports/groups.rs (+78 -0)"
+      ],
+      "filesTotal": 9
+    },
+    {
+      "number": 29872,
+      "title": "fix(formatter_htmlish): keep blank lines before borrowed `}}` when preserved",
+      "url": "https://github.com/oxc-project/oxc/pull/29872",
+      "author": "leaysgur",
+      "mergedAt": "2026-11-19T06:49:34Z",
+      "labels": [
+        "A-formatter",
+        "F-lang-htmlish"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "e.g. `embeddedLanguageFormatting: off`, failed embedded formatting case.",
+      "files": [
+        "crates/oxc_formatter_htmlish/src/print/embed.rs (+2 -5)",
+        "crates/oxc_formatter_htmlish/tests/fixtures/vue/interpolation-as-written-before-borrowed-end.vue (+3 -0)",
+        "crates/oxc_formatter_htmlish/tests/fixtures/vue/interpolation-as-written-before-borrowed-end.vue.snap (+13 -0)"
+      ],
+      "filesTotal": 3
+    },
+    {
+      "number": 29873,
+      "title": "fix(formatter_htmlish/angular): break as-written block parameters",
+      "url": "https://github.com/oxc-project/oxc/pull/29873",
+      "author": "leaysgur",
+      "mergedAt": "2026-11-19T06:49:53Z",
+      "labels": [
+        "A-formatter",
+        "F-lang-htmlish"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Like `@defer`, `@placehodler` and `@loading`.\n\nThese are not parsed nor formatted, just trimmed and joined with `;`.",
+      "files": [
+        "crates/oxc_formatter_htmlish/src/print/angular.rs (+1 -1)",
+        "crates/oxc_formatter_htmlish/src/print/block.rs (+15 -10)",
+        "crates/oxc_formatter_htmlish/tests/fixtures/angular/blocks.component.html (+1 -0)",
+        "crates/oxc_formatter_htmlish/tests/fixtures/angular/blocks.component.html.snap (+12 -0)"
+      ],
+      "filesTotal": 4
+    },
+    {
+      "number": 29874,
+      "title": "fix(formatter_htmlish/angular): do not break a parent for ICU",
+      "url": "https://github.com/oxc-project/oxc/pull/29874",
+      "author": "leaysgur",
+      "mergedAt": "2026-11-19T06:54:50Z",
+      "labels": [
+        "A-formatter",
+        "F-lang-htmlish"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Similar to `{{}}` as text rule, but for ICU.\n\n`<div><span>{}</span></div>` still breaks, aligned with Prettier.",
+      "files": [
+        "crates/oxc_formatter_htmlish/src/print/element.rs (+3 -1)",
+        "crates/oxc_formatter_htmlish/tests/fixtures/angular/angular-i18n-content-as-written.component.html (+1 -0)",
+        "crates/oxc_formatter_htmlish/tests/fixtures/angular/angular-i18n-content-as-written.component.html.snap (+3 -0)"
+      ],
+      "filesTotal": 3
+    },
+    {
+      "number": 29881,
+      "title": "fix(formatter_htmlish): count a blank line after unclosed element",
+      "url": "https://github.com/oxc-project/oxc/pull/29881",
+      "author": "leaysgur",
+      "mergedAt": "2026-11-19T07:50:35Z",
+      "labels": [
+        "A-cli",
+        "A-formatter",
+        "F-lang-htmlish"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Fix idempotency issue for cases like:\n\n```html\n<p>\n  ...\n<div>block</div>\n```\n\nWe allow `omitted-end-tag`, so need to count differently than Prettier.",
+      "files": [
+        "crates/oxc_formatter_htmlish/src/print/children.rs (+4 -1)",
+        "crates/oxc_formatter_htmlish/src/print/mod.rs (+4 -4)",
+        "apps/oxfmt/conformance/snapshots/prettier.snap.md (+2 -1)",
+        "crates/oxc_formatter_htmlish/DIVERGENCES.md (+6 -0)",
+        "crates/oxc_formatter_htmlish/tests/fixtures/html/omitted-end-tag.html (+3 -0)",
+        "crates/oxc_formatter_htmlish/tests/fixtures/html/omitted-end-tag.html.snap (+7 -0)"
+      ],
+      "filesTotal": 6
+    },
+    {
+      "number": 29847,
+      "title": "fix(parser): discard comments from rewound speculative parses",
+      "url": "https://github.com/oxc-project/oxc/pull/29847",
+      "author": "camc314",
+      "mergedAt": "2026-11-19T11:21:36Z",
+      "labels": [
+        "A-parser"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "In TSX, a speculative parse can lex JSX text as code. Here it lexes `(// c)` as a parenthesis followed by a line comment:\n\n```tsx\nx = y ? (z) : <div>(// c)</div>;\n```\n\nThe parser rewinds and parses JSX text instead, but the comment stays in `Program::comments`. Its span is inside JSX text, so oxfmt panics with `slice index starts at … but ends at …`.\n\n- Lexer checkpoints now save the number of comments and irregular whitespace spans. Rewinding truncates both, so trivia after the checkpoint is lexed again in the right mode.\n- Rewinding also restores the previous token, so a comment lexed again attaches to the same token as before. Without this, the comment in `async // c\\nfunction f() {}` would attach to `function` instead of `async`.\n- After truncating below 16 comments, `Comments::push` keeps using arena storage, so inline and arena storage stay consistent.\n\nThe top-level `await` reparse is the exception. It rewinds to old statement checkpoints after the whole file is parsed and reparses only those statements, so the source after them is not lexed again. It uses `rewind_keeping_trivia` to keep that trivia, as before.\n\nFixes #29836",
+      "files": [
+        "crates/oxc_parser/src/cursor.rs (+7 -0)",
+        "crates/oxc_parser/src/lexer/mod.rs (+9 -4)",
+        "crates/oxc_parser/src/lexer/trivia_builder.rs (+48 -5)",
+        "crates/oxc_parser/src/lib.rs (+2 -1)",
+        "tasks/coverage/misc/pass/oxc-29836.tsx (+14 -0)",
+        "tasks/coverage/snapshots/codegen_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/formatter_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/parser_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/semantic_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/transformer_misc.snap (+2 -2)"
+      ],
+      "filesTotal": 11
+    },
+    {"number":29895,"title":"test(parser): cover comment attachment after a right shift","hint":"other","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 29415,
+      "title": "fix(minifier): drop redeclarations of removed declarations",
+      "url": "https://github.com/oxc-project/oxc/pull/29415",
+      "author": "Dunqing",
+      "mergedAt": "2026-11-19T15:14:34Z",
+      "labels": [
+        "A-minifier"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "When the minifier removed a declaration of a redeclared symbol, its entry in `Scoping::symbol_redeclarations` stayed. In `catch (a) { var a }` the stale entry kept the catch parameter looking redeclared (and, with #28739, linked to the enclosing var binding), so the catch binding was only removed when the output was minified a second time.\n\nCloses #27548\n\n### Example\n\nInput ([playground for this example](`` https://playground.oxc.rs/?t=codegen&options=%7B%22run%22%3A%7B%22compress%22%3Atrue%2C%22whitespace%22%3Atrue%7D%7D&code=export+function+f%28%29%7Btry%7Bx%28%29%3B%7Dcatch%28a%29%7Bvar+a%3B%7D%7D); `` playground.oxc.rs runs the released Oxc version, so it shows the behavior before this PR):\n\n```js\nexport function f(){try{x();}catch(a){var a;}}\n```\n\n`cargo run -p oxc_minifier --example minifier -- input.js --nospace --twice` prints the first run, then a second run on that output.\n\nBefore output (parent commit d4c3cbe):\n\n```text\nexport function f(){try{x()}catch(a){}}\nexport function f(){try{x()}catch{}}\nsame = false\n```\n\nAfter output:\n\n```text\nexport function f(){try{x()}catch{}}\nexport function f(){try{x()}catch{}}\nsame = true\n```\n\nBefore, the first run keeps the unused catch binding `a` and only a second run removes it. After, it is removed on the first run and the output is stable.\n\n### Fix\n\n`symbol_redeclarations` is kept in sync by the existing drop bookkeeping:\n\n- `DroppedSubtreeCollector` (used by every `drop_*` / `replace_*` helper) records `(symbol, binding span)`\n…(truncated)",
+      "files": [
+        "crates/oxc_minifier/src/compression_pass.rs (+106 -11)",
+        "crates/oxc_minifier/src/keep_var.rs (+16 -1)",
+        "crates/oxc_minifier/src/peephole/remove_unused_declaration.rs (+20 -5)",
+        "crates/oxc_minifier/src/state.rs (+15 -2)",
+        "crates/oxc_minifier/src/traverse_context/dropped_subtree_collector.rs (+90 -6)",
+        "crates/oxc_minifier/src/traverse_context/ecma_context.rs (+1 -1)",
+        "crates/oxc_minifier/src/traverse_context/mod.rs (+1 -1)",
+        "tasks/track_memory_allocations/allocs_minifier.yaml (+2 -2)",
+        "crates/oxc_minifier/tests/mod.rs (+31 -1)",
+        "crates/oxc_minifier/tests/peephole/compression_pass.rs (+62 -1)"
+      ],
+      "filesTotal": 11
+    },
+    {
+      "number": 29898,
+      "title": "fix(parser): report misplaced import/export before checking parse goal",
+      "url": "https://github.com/oxc-project/oxc/pull/29898",
+      "author": "camc314",
+      "mergedAt": "2026-11-19T16:08:34Z",
+      "labels": [
+        "A-parser"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "In a script, every `import` or `export` was reported as \"Cannot use export statement outside a module\", including ones nested in a function or block. Module and unambiguous parses report nested declarations as \"'export statement' declaration can only be used at the top level of a module\".\n\nAs a result, an unambiguous file that resolves to a script reports a different error than parsing the same file as a script.\n\nThis PR checks placement first. A nested `import` or `export` is invalid in both modes, so it now gets the top-level error in every mode. A top-level `import` or `export` in a script still gets \"Cannot use ... outside a module\".\n\n### Example\n\nInput (`input.cjs`, [playground for this example](https://playground.oxc.rs/?options=%7B%22parser%22%3A%7B%22extension%22%3A%22cjs%22%7D%7D&code=function+f%28%29+%7B%0A++export+default+null%3B%0A%7D%0A)):\n\n```js\nfunction f() {\n  export default null;\n}\n```\n\nBefore output:\n\n```text\n  x Cannot use export statement outside a module\n   ,-[2:3]\n 1 | function f() {\n 2 |   export default null;\n   :   ^^^^^^\n 3 | }\n   `----\n```\n\nAfter output:\n\n```text\n  x 'export statement' declaration can only be used at the top level of\n  | a module\n   ,-[2:3]\n 1 | function f() {\n 2 |   export default null;\n   :   ^^^^^^\n 3 | }\n   `----\n```\n\nParsed as `input.js` (unambiguous, which resolves to a script), the same input already reports the top-level error, both before and after. The playground runs the released Oxc version, so it shows the before output\n…(truncated)",
+      "files": [
+        "crates/oxc_parser/src/js/module.rs (+3 -3)",
+        "tasks/coverage/snapshots/parser_babel.snap (+1 -1)"
+      ],
+      "filesTotal": 2
+    },
+    {"number":29897,"title":"test(lexer): include mismatching fixture in conformance","hint":"other","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 29901,
+      "title": "fix(parser): don't treat `await` in function parameters and class fields as top-level await",
+      "url": "https://github.com/oxc-project/oxc/pull/29901",
+      "author": "camc314",
+      "mergedAt": "2026-11-19T16:30:36Z",
+      "labels": [
+        "A-parser"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "In unambiguous mode, the parser treated `await` in non-async function parameters and in class field or accessor initializers as top-level `await`. It upgraded the file to a module and discarded the error, and `has_module_syntax` was true even when parsing as CommonJS.\n\n```js\nfunction fn(x = await 1) {}\nclass C { x = await 1 }\n```\n\nBefore, an unambiguous file containing either line parsed as a module with no errors. Now it parses as a script, reports the `await` error, and `has_module_syntax` is false in every source mode.\n\n`parse_function` now clears `Context::TopLevel` for parameters as well as the body, and class field and accessor initializers clear it along with `Yield` and `Await`.\n\nFixes #29896",
+      "files": [
+        "crates/oxc_parser/src/context.rs (+5 -0)",
+        "crates/oxc_parser/src/js/class.rs (+4 -3)",
+        "crates/oxc_parser/src/js/function.rs (+6 -3)",
+        "tasks/coverage/misc/fail/oxc-29896.js (+8 -0)",
+        "tasks/coverage/snapshots/lexer_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/parser_misc.snap (+115 -1)"
+      ],
+      "filesTotal": 6
+    },
+    {"number":29905,"title":"docs(ast): clarify which keys `PropertyKey::static_name` supports","hint":"other","release":"⏳ 未リリース","brief":true},
+    {"number":27784,"title":"test(transformer): add standard decorators conformance and exec tests","hint":"other","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 29447,
+      "title": "feat(runtime): add standard decorator helpers",
+      "url": "https://github.com/oxc-project/oxc/pull/29447",
+      "author": "Dunqing",
+      "mergedAt": "2026-11-19T18:02:36Z",
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "Standard decorator lowering needs helpers to apply decorators, share metadata, preserve class names, and run initializers. These helpers are not yet available in `@oxc-project/runtime` or the Test262 runtime harness.\n\nAdd `decorateElement`, `decoratorStart`, `decoratorKey`, `runInitializers`, `decoratorMetadata`, and `setClassName` as Oxc-owned helpers. Shared source generates their CommonJS, ESM, and coverage runtime copies. Babel runtime sync preserves these helpers and rejects upstream name collisions before writing.\n\n`decoratorStart` can capture per-element public descriptors stored under temporary symbol keys on the original class. `decorateElement` accepts these explicit descriptors and can replay undecorated overrides without consuming initializer slots. This preserves each original method value, getter/setter pairing, method names, and home objects when public names collide. Existing callers keep the original protocol.\n\nMetadata is installed as an own data property with Object.defineProperty, including when a class decorator returns a Proxy. This invokes the Proxy defineProperty trap and cannot be swallowed by an unrelated set trap.\n\n### Example\n\nInput:\n\n```ts\nconst key = Symbol.metadata || Symbol.for(\"Symbol.metadata\");\nconst events = [];\nconst replacement = new Proxy(class {}, {\n set() { events.push(\"set\"); return true; },\n defineProperty(target, key, descriptor) { events.push(\"defineProperty\"); return Reflect.defineProperty(target, key, descriptor); }\n});\n@(() => r\n…(truncated)",
+      "files": [
+        "npm/runtime/LICENSE-esbuild (+26 -0)",
+        "npm/runtime/package.json (+38 -0)",
+        "npm/runtime/scripts/generate-decorator-helpers.mjs (+68 -0)",
+        "npm/runtime/scripts/helpers/decorateElement.js (+156 -0)",
+        "npm/runtime/scripts/helpers/decoratorKey.js (+4 -0)",
+        "npm/runtime/scripts/helpers/decoratorMetadata.js (+13 -0)",
+        "npm/runtime/scripts/helpers/decoratorStart.js (+51 -0)",
+        "npm/runtime/scripts/helpers/runInitializers.js (+13 -0)",
+        "npm/runtime/scripts/helpers/setClassName.js (+14 -0)",
+        "npm/runtime/scripts/sync.mjs (+8 -4)"
+      ],
+      "filesTotal": 28
+    },
+    {
+      "number": 29902,
+      "title": "fix(parser): report import/export in unambiguous code resolved to script",
+      "url": "https://github.com/oxc-project/oxc/pull/29902",
+      "author": "camc314",
+      "mergedAt": "2026-11-19T18:35:36Z",
+      "labels": [
+        "A-parser"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "In an unambiguous file, a top-level `import` or `export` statement that isn't recorded as module syntax never got \"Cannot use import statement outside a module\". Two examples are `import a = b` in JavaScript, and an `export import` that stops at a fatal error. Without module syntax the file resolves to a script, so parsing it as a script reports the error but unambiguous mode didn't.\n\nThis PR defers the error with `error_on_script`, as is already done for `await` errors that only apply to scripts. It's emitted if the file resolves to a script, and dropped if it resolves to a module. After the first module syntax is seen, later `import` and `export` statements skip the deferral.\n\n### Example\n\nInput (`input.js`, [playground for this example](https://playground.oxc.rs/?options=%7B%22parser%22%3A%7B%22extension%22%3A%22js%22%7D%7D&code=import+a+%3D+b%3B%0A)):\n\n```js\nimport a = b;\n```\n\nBefore output:\n\n```text\n  x TS(8002): 'import ... =' can only be used in TypeScript files.\n   ,----\n 1 | import a = b;\n   : ^^^^^^^^^^^^^\n   `----\n  help: TypeScript transforms 'import ... =' to 'const ... ='\n```\n\nAfter output:\n\n```text\n  x TS(8002): 'import ... =' can only be used in TypeScript files.\n   ,----\n 1 | import a = b;\n   : ^^^^^^^^^^^^^\n   `----\n  help: TypeScript transforms 'import ... =' to 'const ... ='\n\n  x Cannot use import statement outside a module\n   ,----\n 1 | import a = b;\n   : ^^^^^^\n   `----\n```\n\nThe file resolves to a script, and the output now has the same errors as parsing\n…(truncated)",
+      "files": [
+        "crates/oxc_parser/src/js/module.rs (+5 -0)",
+        "tasks/coverage/snapshots/parser_misc.snap (+6 -0)",
+        "tasks/coverage/snapshots/parser_typescript.snap (+6 -0)",
+        "tasks/track_memory_allocations/allocs_parser.yaml (+2 -2)"
+      ],
+      "filesTotal": 4
+    },
+    {
+      "number": 29889,
+      "title": "fix(lexer): keep async and generator scope across class members and generic async arrows",
+      "url": "https://github.com/oxc-project/oxc/pull/29889",
+      "author": "ShanonJackson",
+      "mergedAt": "2026-11-19T20:50:56Z",
+      "labels": [
+        "A-lexer"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "- A class member did not end after a bodiless signature (m(): void;) or at a line break after a field (x, x? or x = () => {}), so a following async or generator method lost its scope and a regex after await or yield in it lexed as division\n- A decorator's name was taken as the member key, with the same effect, and a member's decorator leaked into later function expressions\n- In TypeScript, async before type parameters, as in async <T>(x) =>, was read as a name, so the arrow body was not async\n\n### Example\n\nInput, lexed as a script:\n\n```js\nclass A {\n  x = () => {}\n  async m() {\n    await /re/;\n  }\n}\n```\n\nBefore output:\n\n```text\n     0      5 class            \"class\"\n     6      7 IDENT            \"A\"\n     8      9 {                \"{\"\n    12     13 IDENT            \"x\"\n    14     15 =                \"=\"\n    16     17 (                \"(\"\n    17     18 )                \")\"\n    19     21 =>               \"=>\"\n    22     23 {                \"{\"\n    23     24 }                \"}\"\n    27     32 async            \"async\"\n    33     34 IDENT            \"m\"\n    34     35 (                \"(\"\n    35     36 )                \")\"\n    37     38 {                \"{\"\n    43     48 await            \"await\"\n    49     50 /                \"/\"\n    50     52 IDENT            \"re\"\n    52     53 /                \"/\"\n    53     54 ;                \";\"\n    57     58 }                \"}\"\n    59     60 }                \"}\"\n```\n\nAfter output:\n\n```text\n     0      5 class            \"class\"\n     6      7 \n…(truncated)",
+      "files": [
+        "crates/oxc_lexer/src/pipeline/disambiguate/context/frame.rs (+1 -1)",
+        "crates/oxc_lexer/src/pipeline/disambiguate/context/punct.rs (+10 -9)",
+        "crates/oxc_lexer/src/pipeline/disambiguate/context/step.rs (+17 -23)",
+        "crates/oxc_lexer/src/pipeline/disambiguate/context/tests.rs (+31 -0)",
+        "crates/oxc_lexer/src/pipeline/disambiguate/context/types.rs (+7 -1)",
+        "crates/oxc_lexer/src/pipeline/disambiguate/context/walker.rs (+7 -0)",
+        "crates/oxc_lexer/src/pipeline/disambiguate/context/words.rs (+14 -2)",
+        "crates/oxc_lexer/src/pipeline/disambiguate/type_context/bytes.rs (+13 -1)",
+        "crates/oxc_lexer/src/pipeline/disambiguate/type_context/mod.rs (+1 -0)"
+      ],
+      "filesTotal": 9
+    },
+    {
+      "number": 29890,
+      "title": "fix(lexer): read yield and await by enclosing function in modules",
+      "url": "https://github.com/oxc-project/oxc/pull/29890",
+      "author": "ShanonJackson",
+      "mergedAt": "2026-11-19T20:56:09Z",
+      "labels": [
+        "A-lexer"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "- In a module, a slash or JSX less-than after yield or await was always read as starting an operand, even outside a generator or async function, where the word is a name and the slash divides\n- Modules now ask the context walker as scripts already do; the walker treats a module's top level as async, so top-level await is unchanged\n- A TypeScript namespace body is a scope of its own, so await in it is a name, as tsc reads it\n\nCloses #29859\n\n### Example\n\nInput, lexed as a module:\n\n```js\nfunction f() {\n  return await /2/g;\n}\n```\n\nBefore output:\n\n```text\n     0      8 function         \"function\"\n     9     10 IDENT            \"f\"\n    10     11 (                \"(\"\n    11     12 )                \")\"\n    13     14 {                \"{\"\n    17     23 return           \"return\"\n    24     29 await            \"await\"\n    30     34 REGEXP           \"/2/g\"\n    34     35 ;                \";\"\n    36     37 }                \"}\"\n```\n\nAfter output:\n\n```text\n     0      8 function         \"function\"\n     9     10 IDENT            \"f\"\n    10     11 (                \"(\"\n    11     12 )                \")\"\n    13     14 {                \"{\"\n    17     23 return           \"return\"\n    24     29 await            \"await\"\n    30     31 /                \"/\"\n    31     32 NUMBER           \"2\"\n    32     33 /                \"/\"\n    33     34 IDENT            \"g\"\n    34     35 ;                \";\"\n    36     37 }                \"}\"\n```\n\nf is not async, so await is a name there and the slash divides, which \n…(truncated)",
+      "files": [
+        "crates/oxc_lexer/src/pipeline/disambiguate/context/tests.rs (+6 -5)",
+        "crates/oxc_lexer/src/pipeline/disambiguate/context/words.rs (+5 -0)",
+        "crates/oxc_lexer/src/pipeline/disambiguate/operator/mod.rs (+4 -4)",
+        "crates/oxc_lexer/src/pipeline/disambiguate/tests.rs (+3 -2)"
+      ],
+      "filesTotal": 4
+    },
+    {
+      "number": 29909,
+      "title": "fix(parser): never parse `<` as start of generic arrow function in JSX files",
+      "url": "https://github.com/oxc-project/oxc/pull/29909",
+      "author": "overlookmotel",
+      "mergedAt": "2026-11-19T22:06:35Z",
+      "labels": [
+        "A-parser"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "JS/JSX files have no type parameters, but the parser still checked whether `<` started the type parameters of an arrow function. So it rejected some valid JSX, e.g. `<div extends {...p} />`, and `f(async < b, c)` in a JSX file.\n\nAfter this PR:\n\n- in JS/JSX, `async <` is always a comparison\n- in a JSX file `<` at the start of an expression always starts JSX.\n\nThis also has a positive perf effect - avoids creating a checkpoint for every JSX element in JSX files.",
+      "files": [
+        "crates/oxc_parser/src/js/arrow.rs (+18 -4)",
+        "crates/oxc_parser/src/js/expression.rs (+10 -3)",
+        "crates/oxc_parser/src/jsx/mod.rs (+5 -3)",
+        "tasks/coverage/misc/pass/jsx-extends-attribute.jsx (+12 -0)",
+        "tasks/coverage/snapshots/codegen_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/formatter_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/lexer_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/parser_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/semantic_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/transformer_misc.snap (+2 -2)"
+      ],
+      "filesTotal": 10
+    },
+    {
+      "number": 29910,
+      "title": "fix(parser): parse TSX `<T extends U` as start of generic arrow function",
+      "url": "https://github.com/oxc-project/oxc/pull/29910",
+      "author": "overlookmotel",
+      "mergedAt": "2026-11-19T22:07:10Z",
+      "labels": [
+        "A-parser"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Fixes #29899.\n\nPreviously, in a `.tsx` file, `oxc_parser` differed from TypeScript on `<T extends U>`:\n\n- TypeScript reads `<T extends U` as the start of the type parameters of a generic arrow function whenever the token after `extends` is anything other than `=`, `>` or `/`. If it can't parse as that, parsing fails.\n- `oxc_parser` tried to parse a generic arrow function, and fell back to parsing as JSX element `T` with attributes `extends` and `U` (more liberal).\n\nThis PR aligns the behavior with TypeScript. This code is now treated as a syntax error because it tries to parse as a generic arrow function, and fails:\n\n```typescript\n// .tsx\nx = <T extends U>(x)</T>;\n```",
+      "files": [
+        "crates/oxc_parser/src/js/arrow.rs (+3 -3)",
+        "tasks/coverage/misc/fail/oxc-29899-1.tsx (+4 -0)",
+        "tasks/coverage/misc/fail/oxc-29899-2.tsx (+4 -0)",
+        "tasks/coverage/misc/pass/jsx-extends-attribute.tsx (+7 -3)",
+        "tasks/coverage/misc/pass/oxc-29836.tsx (+0 -1)",
+        "tasks/coverage/snapshots/lexer_misc.snap (+2 -4)",
+        "tasks/coverage/snapshots/parser_misc.snap (+18 -1)"
+      ],
+      "filesTotal": 7
+    },
+    {
+      "number": 29448,
+      "title": "feat(compat): add standard decorators compatibility data",
+      "url": "https://github.com/oxc-project/oxc/pull/29448",
+      "author": "Dunqing",
+      "mergedAt": "2026-11-20T00:13:37Z",
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "Compatibility data requires an ES edition for every feature, so it cannot represent standard decorators while they remain a proposal. Allow proposal entries with no ES edition and add `ESFeature::StandardDecorators` with no recorded engine support.\n\nFor proposals, `has_feature` requests lowering for concrete targets, including explicit ES editions and mixed engine/ES targets. An unspecified target or `esnext` preserves the proposal. `supports_es_feature` remains a strict capability query and reports no known standard-decorator support. Existing standardized-feature decisions are unchanged.\n\nThe generator accepts `es: null` and adds `--generate-only` to regenerate the Rust table from checked-in data without refreshing upstream compatibility data. This prepares target selection for standard decorators; transformer options and lowering are unchanged.\n\nThe feature table changes do not select standard lowering until the final target-default layer.\n\n## Review follow-up\n\nOne commit added:\n\n- `fix(compat): respect an explicit ES edition when checking proposal support`. `supports_es_feature` skipped the `Es` entry whenever more than one target was configured and the feature had no ES edition. `from_target_list` always inserts `Engine::Es`, so once an engine records decorator support, `es2015,chrome<N>` would have reported support and stopped lowering even though es2015 was requested. The `Es` entry is now skipped only when it is the implicit `esnext`. `test_proposal_support_respects_e\n…(truncated)",
+      "files": [
+        "crates/oxc_compat/src/engine_targets.rs (+104 -1)",
+        "crates/oxc_compat/src/es_features.rs (+2 -0)",
+        "tasks/compat_data/custom-compat-data.js (+4 -1)",
+        "tasks/compat_data/data.json (+5 -0)",
+        "tasks/compat_data/src/lib.rs (+5 -4)",
+        "tasks/compat_data/src/main.rs (+4 -0)",
+        "tasks/compat_data/README.md (+9 -0)"
+      ],
+      "filesTotal": 7
+    }
+  ],
+  "errors": [],
+  "excluded": {
+    "bots": {
+      "oxc-captain[bot]": 2
+    }
+  }
+}

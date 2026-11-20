@@ -1,0 +1,102 @@
+{
+  "kind": "repo",
+  "repo": "vuejs/core",
+  "branch": "main",
+  "collectedAt": "2026-11-20T02:23:31Z",
+  "range": {
+    "from": "2026-11-18T02:32:15Z",
+    "to": "2026-11-20T02:23:31Z"
+  },
+  "maxPrs": 60,
+  "latest": {
+    "stable": {
+      "tag": "v3.5.45",
+      "publishedAt": "2026-11-05T09:15:06Z",
+      "url": "https://github.com/vuejs/core/releases/tag/v3.5.45"
+    },
+    "prerelease": {
+      "tag": "v3.6.0-rc.15",
+      "publishedAt": "2026-11-12T08:50:28Z",
+      "url": "https://github.com/vuejs/core/releases/tag/v3.6.0-rc.15"
+    }
+  },
+  "releasesInRange": [],
+  "prs": [
+    {
+      "number": 16333,
+      "title": "fix(hydration): claim disabled teleport target anchors before nested teleports (fix #16332)",
+      "url": "https://github.com/vuejs/core/pull/16333",
+      "author": "ShenQingchuan",
+      "mergedAt": "2026-11-18T06:18:47Z",
+      "labels": [
+        "ready to merge",
+        "scope:hydration"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "close #16332\n\nWhen a disabled `<Teleport>` contains a nested `<Teleport>` to the same target, SSR writes the outer's empty anchor pair into the target **before** the nested teleport's block (`ssrRenderTeleport` splices it in at `bufferIndex` after rendering the inline content). During hydration, however, the disabled branch of `hydrateTeleport` hydrated its children first and only then called `hydrateAnchor()`. So the nested teleport claimed the outer's anchors, and the outer then rewound `target._lpa` to the nested block. Every later teleport to the same target was hydrated against the previous one's server HTML. When the nested content is a comment (e.g. a false `v-if`), this is silent misbinding in production.\n\nThis PR calls `hydrateAnchor()` before `hydrateDisabledTeleport()` in the disabled branch, matching the non-disabled branch and the order in which SSR writes target blocks.\n\nTests: two new cases in `hydration.spec.ts` (nested content is a `v-if` comment / an element). They assert no hydration warning, that later teleports bind to their own server nodes, and that updates reach the right nodes. Both fail without the change; the full unit suite passes with it.\n\n## Summary by CodeRabbit\n\n* **Bug Fixes**\n  * Fixed hydration of multiple Teleports sharing a target when a disabled Teleport contains a nested Teleport. Later Teleports now retain their own server-rendered content, and reactive updates preserve both rendered blocks.",
+      "files": [
+        "packages/runtime-core/src/components/Teleport.ts (+3 -1)",
+        "packages/runtime-core/__tests__/hydration.spec.ts (+60 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 16345,
+      "title": "fix(suspense): run mounted hooks once when an out-in boundary resolves inside a pending ancestor",
+      "url": "https://github.com/vuejs/core/pull/16345",
+      "author": "edison1105",
+      "mergedAt": "2026-11-19T02:00:09Z",
+      "labels": [
+        "ready to merge",
+        "scope: suspense"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "close #16344\n\n## Summary by CodeRabbit\n\n* **Bug Fixes**\n  * Fixed cases where mounted hooks could run before a page was visible when nested suspense boundaries resolve during out-in transitions.\n  * Improved mounted-hook timing when fallback content is removed or its transition is still in progress.",
+      "files": [
+        "packages/runtime-core/src/components/Suspense.ts (+25 -17)",
+        "packages/runtime-core/__tests__/components/Suspense.spec.ts (+212 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 16350,
+      "title": "fix(suspense): drop async setup errors from unmounted components",
+      "url": "https://github.com/vuejs/core/pull/16350",
+      "author": "edison1105",
+      "mergedAt": "2026-11-19T09:37:43Z",
+      "labels": [
+        "scope: suspense"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "close #16349\n\n## Summary by CodeRabbit\n\n* **Bug Fixes**\n  * Prevented rejected async setup operations from triggering error handlers after their component has been removed.\n  * Updated error reporting so late setup rejections are not forwarded to outer or app-level handlers. Rejections from loaders, watchers, and teardown continue to be reported.",
+      "files": [
+        "packages/runtime-core/src/components/Suspense.ts (+6 -2)",
+        "packages/runtime-core/__tests__/components/Suspense.spec.ts (+22 -45)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 16357,
+      "title": "fix(transition): ignore stale enter callbacks on a reused element",
+      "url": "https://github.com/vuejs/core/pull/16357",
+      "author": "edison1105",
+      "mergedAt": "2026-11-20T01:13:36Z",
+      "labels": [
+        "scope: transition",
+        ":hammer: p3-minor-bug"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "close #16355\n\n## Summary by CodeRabbit\n\n* **Bug Fixes**\n  * Fixed transition handling when an element is hidden, cancelled, or re-entered before an enter transition completes. Stale callbacks no longer apply outdated transition classes, and display state and transition callbacks remain consistent.",
+      "files": [
+        "packages/runtime-dom/src/components/Transition.ts (+15 -3)",
+        "packages/runtime-dom/__tests__/directives/vShow.spec.ts (+135 -0)"
+      ],
+      "filesTotal": 2
+    }
+  ],
+  "errors": []
+}

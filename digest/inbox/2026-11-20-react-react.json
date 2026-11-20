@@ -1,0 +1,68 @@
+{
+  "kind": "repo",
+  "repo": "react/react",
+  "branch": "main",
+  "collectedAt": "2026-11-20T02:23:31Z",
+  "range": {
+    "from": "2026-11-17T17:25:23Z",
+    "to": "2026-11-20T02:23:31Z"
+  },
+  "maxPrs": 60,
+  "latest": {
+    "stable": {
+      "tag": "v19.3.1",
+      "publishedAt": "2026-10-14T17:06:15Z",
+      "url": "https://github.com/react/react/releases/tag/v19.3.1"
+    },
+    "prerelease": null
+  },
+  "releasesInRange": [],
+  "prs": [
+    {
+      "number": 37588,
+      "title": "[Ledgers] Scaffold Flight Ledgers behind a flag",
+      "url": "https://github.com/react/react/pull/37588",
+      "author": "acdlite",
+      "mergedAt": "2026-11-18T19:00:39Z",
+      "labels": [
+        "CLA Signed",
+        "React Core Team"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Sets up a feature flag for an upcoming experiment in Flight (RSC) called Ledgers. A Ledger is an accumulated value determined as an effect of rendering, representing some fact about the components that were rendered. For example, a practical use case is tracking which route parameters were accessed by the components in a response; every time a component accesses a param, a ledger is updated. The result of a ledger can only be read by the Flight client, and only once the stream has closed.\n\nAdditional details will be shared in subsequent PRs.",
+      "files": [
+        "packages/react-server/src/ReactFlightLedgers.js (+20 -0)",
+        "packages/react/src/ReactLedgers.js (+31 -0)",
+        "packages/react/src/ReactServer.experimental.development.js (+3 -0)",
+        "packages/react/src/ReactServer.experimental.js (+3 -0)",
+        "packages/shared/ReactFeatureFlags.js (+3 -0)",
+        "packages/shared/forks/ReactFeatureFlags.native-fb.js (+1 -0)",
+        "packages/shared/forks/ReactFeatureFlags.native-oss.js (+1 -0)",
+        "packages/shared/forks/ReactFeatureFlags.test-renderer.js (+1 -0)",
+        "packages/shared/forks/ReactFeatureFlags.test-renderer.native-fb.js (+1 -0)",
+        "packages/shared/forks/ReactFeatureFlags.test-renderer.www.js (+1 -0)"
+      ],
+      "filesTotal": 11
+    },
+    {
+      "number": 38319,
+      "title": "[Flight] Fix missing key warning for an outlined static child that holds a lazy node",
+      "url": "https://github.com/react/react/pull/38319",
+      "author": "trevorlasn",
+      "mergedAt": "2026-11-19T11:07:23Z",
+      "labels": [
+        "CLA Signed"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Claude Code wrote this for trevorlasn.\n\n## Summary\n\nFixes #38318.\n\nWhen Flight outlines an element that is blocked, e.g. on a client module that hasn't loaded, the outlined row holds a lazy node. The client component then gets a lazy node whose value is another lazy node. If that row is initialized before the component renders, `validateChildKeys` sees a fulfilled lazy node whose value isn't an element, and marks nothing. #37258 transfers the mark through each lazy node it unwraps, but here there is no mark, so a static child warns about a missing key.\n\nThis marks the lazy node itself whenever its value isn't an element, the same as for a lazy node that isn't fulfilled yet. `transferValidation` already forwards that mark to the element.\n\n## How did you test this change?\n\nI added two tests to `ReactFlightDOMBrowser-test.js`, next to the ones from #37258: a static child must not warn, and the same element in an array must still warn.\n\n- `yarn test ReactFlightDOMBrowser -t 'lazy node holding a lazy node'`: on `main` 1 failed, 1 passed, because the static child warns. With the fix, 2 passed.\n- Controls in development, 5 interleaved rounds each: the static child warned once per run on `main` for two ways of initializing the row first (a Promise that resolves to an object in the row, and the same element passed twice), and 0 times with the fix. A lazy node that isn't fulfilled at render, an outlined element that isn't blocked, and a blocked element that isn't outlined warned 0 time\n…(truncated)",
+      "files": [
+        "packages/react/src/jsx/ReactJSXElement.js (+8 -2)",
+        "packages/react-server-dom-webpack/src/__tests__/ReactFlightDOMBrowser-test.js (+114 -0)"
+      ],
+      "filesTotal": 2
+    }
+  ],
+  "errors": []
+}

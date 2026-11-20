@@ -1,0 +1,857 @@
+{
+  "kind": "repo",
+  "repo": "vercel/next.js",
+  "branch": "canary",
+  "collectedAt": "2026-11-20T02:23:31Z",
+  "range": {
+    "from": "2026-11-18T00:57:16Z",
+    "to": "2026-11-20T02:23:31Z"
+  },
+  "maxPrs": 60,
+  "latest": {
+    "stable": {
+      "tag": "v16.4.6",
+      "publishedAt": "2026-11-09T20:27:17Z",
+      "url": "https://github.com/vercel/next.js/releases/tag/v16.4.6"
+    },
+    "prerelease": {
+      "tag": "v16.5.0-canary.57",
+      "publishedAt": "2026-11-19T23:46:02Z",
+      "url": "https://github.com/vercel/next.js/releases/tag/v16.5.0-canary.57"
+    }
+  },
+  "releasesInRange": [
+    {
+      "tag": "v16.5.0-canary.55",
+      "name": "v16.5.0-canary.55",
+      "publishedAt": "2026-11-18T23:45:54Z",
+      "url": "https://github.com/vercel/next.js/releases/tag/v16.5.0-canary.55",
+      "prerelease": true
+    },
+    {
+      "tag": "v16.5.0-canary.56",
+      "name": "v16.5.0-canary.56",
+      "publishedAt": "2026-11-19T16:14:24Z",
+      "url": "https://github.com/vercel/next.js/releases/tag/v16.5.0-canary.56",
+      "prerelease": true
+    },
+    {
+      "tag": "v16.5.0-canary.57",
+      "name": "v16.5.0-canary.57",
+      "publishedAt": "2026-11-19T23:46:02Z",
+      "url": "https://github.com/vercel/next.js/releases/tag/v16.5.0-canary.57",
+      "prerelease": true
+    }
+  ],
+  "prs": [
+    {
+      "number": 101710,
+      "title": "Add e2e coverage for next start's HTTP and process behavior",
+      "url": "https://github.com/vercel/next.js/pull/101710",
+      "author": "jamiboym",
+      "mergedAt": "2026-11-18T03:37:20Z",
+      "labels": [
+        "tests"
+      ],
+      "hint": "other",
+      "release": "📦 v16.5.0-canary.57",
+      "filesTotal": 14
+    },
+    {
+      "number": 101714,
+      "title": "pr-status: flag finished runs that didn't pass but have no failed jobs",
+      "url": "https://github.com/vercel/next.js/pull/101714",
+      "author": "jamiboym",
+      "mergedAt": "2026-11-18T03:53:01Z",
+      "labels": [
+        "tests"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.5.0-canary.57",
+      "body": "## Summary\n\n`node scripts/pr-status.js` decided a run was clean by counting failed jobs and never looked at the run's conclusion. A finished run can have no failed jobs without passing: it can be waiting for a maintainer to approve a fork PR's workflows (`action_required`), cancelled before any job failed, unable to start because of a broken workflow file (`startup_failure`), skipped, or stale. Each of those printed \"No failed jobs found\" and produced the same `index.md` as a passing run, apart from the `Status:` line.\n\nOnly `success` now reads as clean. For any other conclusion with no failed jobs, `index.md` opens with a \"CI did not pass\" note that names the reason, the title becomes \"CI Status Report\", and the console says the run did not pass. Conclusions without a specific note, including any GitHub adds later, get a generic one. Runs that list failed jobs are unchanged.\n\nEvery status other than `completed` now counts as unfinished. Before, only `queued` and `in_progress` did, so `waiting`, `pending` and `requested` runs fell into the \"No failed jobs found\" path and `--wait` didn't wait for them.\n\nThe script now runs `main()` only when invoked directly and exports `describeUnpassedRun`, `generateIndexMd` and `isRunUnfinished`, so `test/unit/pr-status-run-status.test.ts` can check how each status and conclusion is reported.\n\nThis is independent of [vercel/next.js#101707](https://github.com/vercel/next.js/pull/101707), which makes the script pick the PR's own run and load \n…(truncated)",
+      "files": [
+        "scripts/pr-status.js (+65 -14)",
+        "test/unit/pr-status-run-status.test.ts (+97 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 101582,
+      "title": "Clarify images.path docs and ungate two routing gate tests",
+      "url": "https://github.com/vercel/next.js/pull/101582",
+      "author": "jamiboym",
+      "mergedAt": "2026-11-18T04:06:22Z",
+      "labels": [
+        "Documentation",
+        "tests"
+      ],
+      "hint": "other",
+      "release": "📦 v16.5.0-canary.57",
+      "filesTotal": 4
+    },
+    {
+      "number": 101707,
+      "title": "pr-status: look up PR runs by head SHA and load job logs on gh 2.97+",
+      "url": "https://github.com/vercel/next.js/pull/101707",
+      "author": "jamiboym",
+      "mergedAt": "2026-11-18T04:30:46Z",
+      "labels": [
+        "tests"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.5.0-canary.57",
+      "body": "## Summary\n\n`node scripts/pr-status.js <pr>` could report a clean result for a PR whose CI had failed. Both bugs below came up while triaging [vercel/next.js#101628](https://github.com/vercel/next.js/pull/101628).\n\n### Wrong run for fork PRs that share a branch name\n\nThe script listed runs with `actions/runs?branch=<name>` and took the newest `build-and-test` run. Fork PRs [vercel/next.js#101628](https://github.com/vercel/next.js/pull/101628) and [vercel/next.js#101643](https://github.com/vercel/next.js/pull/101643) both come from a branch named `fix/proxy-rewrite-status-cache-components`, and runs for fork PRs have an empty `pull_requests` list. So `node scripts/pr-status.js 101628` reported the other PR's unapproved run (`action_required`, \"No failed jobs found\") rather than its own failed run.\n\nWhen the PR is known (passed as an argument or found for the current branch), the script now lists runs by the PR's head commit (`headRefOid`, `actions/runs?head_sha=`). Without a PR it still queries by branch.\n\n### No job logs with gh 2.97 or later\n\nSince gh 2.97 ([GHSA-3m3g-3wcr-px46](https://github.com/cli/cli/security/advisories/GHSA-3m3g-3wcr-px46)), `gh api` refuses to print a raw response that contains an ESC byte unless `--allow-escape-sequences` is passed, and every Actions job log contains them. The script caught the error, so every job file said \"Logs not available\" and the flaky-test check found 0 flaky tests without saying why.\n\n- One `getJobLogs` now serves both the PR\n…(truncated)",
+      "files": [
+        "scripts/pr-status.js (+202 -58)",
+        "test/unit/pr-status-ci-logs.test.ts (+175 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 101001,
+      "title": "feat(turbopack): Add EmitOption trait for extensible chunking context configuration",
+      "url": "https://github.com/vercel/next.js/pull/101001",
+      "author": "sokra",
+      "mergedAt": "2026-11-18T08:52:27Z",
+      "labels": [
+        "Turbopack",
+        "created-by: Turbopack team"
+      ],
+      "hint": "feature",
+      "release": "📦 v16.5.0-canary.57",
+      "body": "Recreates #92807 (by @sokra) on top of current `canary`, which it no longer merges into cleanly. Supersedes #92807.\n\n### What?\n\nReplaces the `MinifyType` / `MangleType` enums and `ChunkingContext::minify_type()` with an extensible `EmitOption` marker-trait system. Each crate now defines its own emit options: `EcmascriptEmitOptions` (full SWC `MinifyOptions`, `indent`, `merged_module_comments`) and `CssEmitOptions` (`minify`, `chunk_item_comments`). Chunking contexts store a heterogeneous `Vec<ResolvedVc<Box<dyn EmitOption>>>`. Consumers look up their option type and fall back to defaults when it's missing.\n\n### Why?\n\n`MinifyType` ties `turbopack-core` to specific minification strategies. Passing full SWC minify options through it would mean adding `swc_core` as a dependency of `turbopack-core`. With `EmitOption`, each crate owns its own options without that coupling.\n\n### How?\n\nThis is the design from #92807. The changes below adapt it to current canary and address the outstanding review comments.\n\n**Review comments from #92807 addressed**\n- `ChunkingContext::emit_options()` no longer has a default impl. All implementors (`BrowserChunkingContext`, `NodeJsChunkingContext`, `UseCacheContentHashChunkingContext`) implement it explicitly.\n- `process_parse_result` takes `&EcmascriptEmitOptions` instead of the `indent` / `merged_module_comments` booleans.\n\n**Adapted to canary**\n- The chunk version is now the shared `turbopack-ecmascript/src/hmr/version.rs` (browser + node). It store\n…(truncated)",
+      "files": [
+        "Cargo.lock (+2 -0)",
+        "crates/next-api/src/server_actions.rs (+21 -6)",
+        "crates/next-core/src/next_client/context.rs (+4 -17)",
+        "crates/next-core/src/next_edge/context.rs (+9 -20)",
+        "crates/next-core/src/next_server/context.rs (+9 -21)",
+        "crates/next-core/src/util.rs (+42 -1)",
+        "turbopack/crates/turbopack-browser/src/chunking_context.rs (+18 -17)",
+        "turbopack/crates/turbopack-browser/src/ecmascript/content.rs (+5 -2)",
+        "turbopack/crates/turbopack-browser/src/ecmascript/evaluate/chunk.rs (+6 -4)",
+        "turbopack/crates/turbopack-browser/src/ecmascript/evaluate/runtime.rs (+6 -4)"
+      ],
+      "filesTotal": 41
+    },
+    {
+      "number": 101727,
+      "title": "Turbopack: detect top-level `this` as CommonJS exports",
+      "url": "https://github.com/vercel/next.js/pull/101727",
+      "author": "sokra",
+      "mergedAt": "2026-11-18T09:37:39Z",
+      "labels": [
+        "Turbopack",
+        "created-by: Turbopack team"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.5.0-canary.57",
+      "body": "### What?\n\nIn CommonJS modules, a top-level `this` is `module.exports`. A module that exports only through `this` (e.g. `this.used = …`) now gets the right exports in Turbopack. Before this change, importing a name from it reported a false `Export used doesn't exist in target module` error.\n\nFollow-up to a review comment on #101228.\n\n### Why?\n\nThe CJS export analysis already treats a top-level `this.NAME = …` as a named export write, and free `this` is already rewritten to the exports object. The gap was one step earlier, in module classification: `detect_dynamic_export` only looked for `module` / `exports` identifiers. A module using only `this` was classified as \"CommonJS with no exports\", so its statically known export list was empty. Tree shaking still behaved correctly, but every named import from such a module produced the wrong issue.\n\n### How?\n\n- `detect_dynamic_export` now treats a `this` bound to the module scope as a CommonJS signal.\n  - It tracks `this` rebinding scopes: non-arrow functions (which also covers object methods, getters and setters) and classes. Arrow functions keep the outer `this`, so `this` inside a top-level arrow still counts.\n  - Nested scopes are still traversed, so `module` / `exports` references inside them are detected as before.\n- The new signal is only enabled for non-ESM modules. In modules specified as ESM, top-level `this` is `undefined`, so it must not trigger CJS detection or the \"specified module format\" issue.\n- Once a module is cla\n…(truncated)",
+      "files": [
+        "turbopack/crates/turbopack-ecmascript/src/references/exports.rs (+101 -4)",
+        "turbopack/crates/turbopack-tests/tests/execution/turbopack/cjs-remove-unused-exports/this-esm/input/index.js (+5 -0)",
+        "turbopack/crates/turbopack-tests/tests/execution/turbopack/cjs-remove-unused-exports/this-esm/input/lib.mjs (+3 -0)",
+        "turbopack/crates/turbopack-tests/tests/execution/turbopack/cjs-remove-unused-exports/this-esm/options.json (+3 -0)",
+        "turbopack/crates/turbopack-tests/tests/execution/turbopack/cjs-remove-unused-exports/this-export-arrow/input/index.js (+5 -0)",
+        "turbopack/crates/turbopack-tests/tests/execution/turbopack/cjs-remove-unused-exports/this-export-arrow/input/lib.js (+6 -0)",
+        "turbopack/crates/turbopack-tests/tests/execution/turbopack/cjs-remove-unused-exports/this-export-arrow/options.json (+3 -0)",
+        "turbopack/crates/turbopack-tests/tests/execution/turbopack/cjs-remove-unused-exports/this-export-read/input/index.js (+10 -0)",
+        "turbopack/crates/turbopack-tests/tests/execution/turbopack/cjs-remove-unused-exports/this-export-read/input/lib.js (+4 -0)",
+        "turbopack/crates/turbopack-tests/tests/execution/turbopack/cjs-remove-unused-exports/this-export-read/options.json (+3 -0)"
+      ],
+      "filesTotal": 12
+    },
+    {
+      "number": 101990,
+      "title": "docs: clarify Route Handler caching config with Cache Components",
+      "url": "https://github.com/vercel/next.js/pull/101990",
+      "author": "aurorascharff",
+      "mergedAt": "2026-11-18T09:59:44Z",
+      "labels": [
+        "Documentation"
+      ],
+      "hint": "other",
+      "release": "📦 v16.5.0-canary.57",
+      "filesTotal": 3
+    },
+    {
+      "number": 101116,
+      "title": "Widen Turbopack maxDuration to u64",
+      "url": "https://github.com/vercel/next.js/pull/101116",
+      "author": "mischnic",
+      "mergedAt": "2026-11-18T10:34:48Z",
+      "labels": [
+        "type: next",
+        "Turbopack",
+        "created-by: Turbopack team",
+        "tests"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.5.0-canary.57",
+      "body": "## Summary\n\nWiden Turbopack's `maxDuration` storage and parser from `u32` to `u64`, allowing values above `4294967295` without tightening Webpack's existing validation. Both the main segment config and legacy fallback use the wider type.\n\nKeep validation for finite, non-negative, static integers. Reject values at or above `2^64` before the float-to-integer cast: `u64::MAX` rounds up to `2^64` as an `f64`, so the upper bound must be exclusive.\n\nEnable the existing `4294967296` regression under both bundlers, checking rendering and the exact functions-config manifest value. JavaScript's number precision is unchanged. Split from #101086.\n\n## Verification\n\n- Confirmed the acceptance regression fails with the original `u32` bindings.\n- Full production segment-config precedence suite passed under Webpack and Turbopack with bindings built from this change, including the above-u32 value, existing valid boundaries, invalid values, and Pages Router precedence cases.\n- Rust formatting and `cargo check -p next-core -p next-api`, changed-test formatting/lint, test TypeScript checks, and framework TypeScript checks passed.",
+      "files": [
+        "crates/next-core/src/segment_config.rs (+7 -6)",
+        "test/production/segment-config-precedence/segment-config-precedence.test.ts (+0 -3)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 101996,
+      "title": "chore: switch to ident_string() where possible",
+      "url": "https://github.com/vercel/next.js/pull/101996",
+      "author": "mischnic",
+      "mergedAt": "2026-11-18T12:39:47Z",
+      "labels": [
+        "Turbopack",
+        "created-by: Turbopack team"
+      ],
+      "hint": "other",
+      "release": "📦 v16.5.0-canary.57",
+      "filesTotal": 11
+    },
+    {
+      "number": 101999,
+      "title": "Remove unused `didStripLocale` request meta",
+      "url": "https://github.com/vercel/next.js/pull/101999",
+      "author": "lubieowoce",
+      "mergedAt": "2026-11-18T12:50:58Z",
+      "labels": [
+        "type: next",
+        "created-by: Next.js team"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.5.0-canary.57",
+      "body": "The `didStripLocale` requestMeta is not being read anywhere anymore.",
+      "files": [
+        "packages/next/src/server/base-server.ts (+0 -1)",
+        "packages/next/src/server/request-meta.ts (+0 -6)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 101930,
+      "title": "Refactor durableUseCacheEntries configuration",
+      "url": "https://github.com/vercel/next.js/pull/101930",
+      "author": "mischnic",
+      "mergedAt": "2026-11-18T13:01:08Z",
+      "labels": [
+        "type: next",
+        "created-by: Turbopack team"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.5.0-canary.57",
+      "body": "The core problem is that config.ts can only determine the bundler for next build/dev. For next start, we don't know the used bundler during config resolution.",
+      "files": [
+        "packages/next/src/server/app-render/manifests-singleton.ts (+14 -4)",
+        "packages/next/src/server/async-storage/work-store.ts (+7 -1)",
+        "packages/next/src/server/config-shared.ts (+2 -2)",
+        "packages/next/src/server/config.ts (+1 -7)",
+        "packages/next/src/server/config.test.ts (+0 -36)"
+      ],
+      "filesTotal": 5
+    },
+    {
+      "number": 101993,
+      "title": "Add INVALIDATION comments to untracked() calls",
+      "url": "https://github.com/vercel/next.js/pull/101993",
+      "author": "mischnic",
+      "mergedAt": "2026-11-18T13:25:36Z",
+      "labels": [
+        "Turbopack",
+        "created-by: Turbopack team"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.5.0-canary.57",
+      "body": "Similar to rust SAFETY comments\n\n---\n\n<sub>Stack created with <a href=\"https://github.com/github/gh-stack\">GitHub Stacks CLI</a> • <a href=\"https://gh.io/stacks-feedback\">Give Feedback 💬</a></sub>",
+      "files": [
+        "crates/next-api/src/project.rs (+4 -0)",
+        "turbopack/crates/turbo-tasks-fs/src/disk.rs (+3 -3)",
+        "turbopack/crates/turbopack-core/src/module_graph/mod.rs (+1 -0)",
+        "turbopack/crates/turbopack-node/src/evaluate.rs (+2 -0)",
+        "turbopack/crates/turbo-tasks-backend/tests/keyed_read_ref.rs (+7 -2)",
+        "turbopack/crates/turbo-tasks-backend/tests/lazy_read_ref.rs (+5 -2)"
+      ],
+      "filesTotal": 6
+    },
+    {
+      "number": 102001,
+      "title": "Change REVIEW.md instructions to never at-mention owners",
+      "url": "https://github.com/vercel/next.js/pull/102001",
+      "author": "mischnic",
+      "mergedAt": "2026-11-18T13:46:35Z",
+      "labels": [
+        "created-by: Turbopack team"
+      ],
+      "hint": "other",
+      "release": "📦 v16.5.0-canary.57",
+      "filesTotal": 1
+    },
+    {
+      "number": 101948,
+      "title": "[test] Stop using async Client Components",
+      "url": "https://github.com/vercel/next.js/pull/101948",
+      "author": "eps1lon",
+      "mergedAt": "2026-11-18T14:00:02Z",
+      "labels": [
+        "created-by: Next.js team",
+        "tests"
+      ],
+      "hint": "other",
+      "release": "📦 v16.5.0-canary.57",
+      "filesTotal": 2
+    },
+    {
+      "number": 102004,
+      "title": "refactor: Move minimalMode checks earlier in conditionals",
+      "url": "https://github.com/vercel/next.js/pull/102004",
+      "author": "lubieowoce",
+      "mergedAt": "2026-11-18T14:07:37Z",
+      "labels": [
+        "type: next",
+        "created-by: Next.js team"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.5.0-canary.57",
+      "body": "`app-page-runtime.ts` gates a bunch of behavior on `minimalMode`, or lack thereof (i.e. `next start`). This refactor moves those checks to happen earlier in the conditionals, so that it's easy to see if a codepath is skipped.",
+      "files": [
+        "packages/next/src/build/templates/app-page-runtime.ts (+8 -9)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 100478,
+      "title": "Turbopack: add max_chunk_size to production chunking",
+      "url": "https://github.com/vercel/next.js/pull/100478",
+      "author": "sokra",
+      "mergedAt": "2026-11-18T14:59:41Z",
+      "labels": [
+        "type: next",
+        "Documentation",
+        "Turbopack",
+        "created-by: Turbopack team",
+        "tests"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.5.0-canary.57",
+      "body": "### What?\n\nAdds `max_chunk_size` to Turbopack's production chunking config as a best-effort upper bound on JavaScript chunk size. Merging respects the limit; chunks already oversized on their own are split deterministically.\n\nNext.js enables separate defaults:\n\n- **Client:** 1,000,000 bytes, overridable with `experimental.turbopackChunking.maxChunkSize`.\n- **Server (Node.js and edge):** 10,000,000 bytes, overridable with `experimental.turbopackChunking.maxServerChunkSize`.\n\nWith minification and `turbopackMinifyBeforeChunking` enabled, the defaults scale to **400,000 / 4,000,000 bytes** to match upstream minified sizing. Explicit settings are not scaled. Each option affects only its own side; `0` disables it.\n\n### Why?\n\nProduction chunking can produce arbitrarily large chunks from shared dependencies or merging. These take longer to load and parse, and changing one module invalidates the whole chunk. A merge-aware limit and deterministic splits keep chunks manageable while reducing cache churn.\n\n### How?\n\n**Deterministic grouping**, based on webpack's `deterministicGrouping`, simplified to a scalar size:\n\n- When splitting is needed, extract items sized at least the maximum into standalone groups, then sort the rest by module identifier.\n- Recursively cut where adjacent identifiers share the shortest prefix. Break ties by balanced size, then the leftmost cut.\n- Keep both sides at least `min_chunk_size` where possible. If that conflicts with the maximum, prefer smaller chunks o\n…(truncated)",
+      "files": [
+        "crates/next-api/src/project.rs (+7 -0)",
+        "crates/next-core/src/chunk_size_defaults.rs (+78 -0)",
+        "crates/next-core/src/next_client/context.rs (+30 -18)",
+        "crates/next-core/src/next_config.rs (+160 -1)",
+        "crates/next-core/src/next_edge/context.rs (+42 -11)",
+        "crates/next-core/src/next_server/context.rs (+43 -18)",
+        "packages/next/src/server/config-schema.ts (+2 -0)",
+        "packages/next/src/server/config-shared.ts (+22 -2)",
+        "turbopack/crates/turbopack-core/src/chunk/chunking/deterministic_grouping.rs (+420 -0)",
+        "turbopack/crates/turbopack-core/src/chunk/chunking/mod.rs (+69 -2)"
+      ],
+      "filesTotal": 73
+    },
+    {
+      "number": 102008,
+      "title": "Fix Navigation Inspector dark mode contrast",
+      "url": "https://github.com/vercel/next.js/pull/102008",
+      "author": "samselikoff",
+      "mergedAt": "2026-11-18T16:21:48Z",
+      "labels": [
+        "type: next",
+        "created-by: Next.js team",
+        "tests"
+      ],
+      "hint": "fix",
+      "release": "📦 v16.5.0-canary.57",
+      "body": "### What?\n\nFix Navigation Inspector contrast when DevTools is set to Dark on a light system.\n\n| Before | After |\n| --- | --- |\n|  |  |\n\n### Why?\n\nRegressed in #94959 (June 23, 2026); #95126 fixed system dark mode but missed the explicit Dark preference.\n\n### How?\n\nApply the existing dark styles to `:host(.dark)`.\n\n### Verification\n\n- `pnpm test-dev-turbo test/development/app-dir/instant-navs-devtools/instant-navs-devtools.test.ts` (passed).",
+      "files": [
+        "packages/next/src/next-devtools/dev-overlay/components/instant-navs/instant-navs-panel.css (+29 -0)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 101895,
+      "title": "fix(ts-plugin): accept quoted prefetch segment config values",
+      "url": "https://github.com/vercel/next.js/pull/101895",
+      "author": "DominikKoniarz",
+      "mergedAt": "2026-11-18T17:18:23Z",
+      "labels": [
+        "type: next",
+        "tests"
+      ],
+      "hint": "fix",
+      "release": "📦 v16.5.0-canary.57",
+      "body": "### What?\nTypeScript plugin validates `prefetch` segment config values and reports valid ones as incorrect. It flags all three values -  `\"auto\"`, `\"partial\"`, and `\"force-disabled\"` - as invalid, so the IDE constantly shows errors.\nAdding `export const prefetch = \"partial\"` gives `\"\"partial\"\" is not a valid value for the \"prefetch\" option` on `16.4.6` and `16.5.0-canary.51`.\n\n### Why?\nThe options object keys defined in `API_DOCS` (`packages/next/src/server/typescript/rules/config.ts`) are incorrect, which causes the plugin to report `\"auto\"`, `\"partial\"`, and `\"force-disabled\"` as invalid.\n\n### How?\nCorrected `options` config object keys to `'\"auto\"'`, `'\"partial\"'` and `'\"force-disabled\"'`. Used `satisfies DocsOptionsObject<FullAppSegmentConfig['prefetch']>` to narrow the types.\n\n### Tests\nAdded regression tests to ensure that `\"auto\"`, `\"partial\"`, and `\"force-disabled\"` produce no diagnostics. Invalid value produces exactly one diagnostic. Hovering a prefetch value shows docs info.",
+      "files": [
+        "packages/next/src/server/typescript/rules/config.ts (+5 -4)",
+        "test/development/typescript-plugin/segment-config/app/prefetch/auto/page.tsx (+5 -0)",
+        "test/development/typescript-plugin/segment-config/app/prefetch/force-disabled/page.tsx (+5 -0)",
+        "test/development/typescript-plugin/segment-config/app/prefetch/invalid/page.tsx (+5 -0)",
+        "test/development/typescript-plugin/segment-config/app/prefetch/partial/page.tsx (+5 -0)",
+        "test/development/typescript-plugin/segment-config/prefetch.test.ts (+53 -0)",
+        "test/development/typescript-plugin/segment-config/tsconfig.json (+30 -0)"
+      ],
+      "filesTotal": 7
+    },
+    {
+      "number": 101724,
+      "title": "test: print running test output when CI cancels run-tests",
+      "url": "https://github.com/vercel/next.js/pull/101724",
+      "author": "sokra",
+      "mergedAt": "2026-11-19T07:20:02Z",
+      "labels": [
+        "created-by: Turbopack team"
+      ],
+      "hint": "other",
+      "release": "📦 v16.5.0-canary.57",
+      "filesTotal": 5
+    },
+    {
+      "number": 102048,
+      "title": "turbo-tasks-backend: deterministic re-execution oracle in recompute_dependency test",
+      "url": "https://github.com/vercel/next.js/pull/102048",
+      "author": "sokra",
+      "mergedAt": "2026-11-19T08:11:52Z",
+      "labels": [
+        "Turbopack",
+        "created-by: Turbopack team"
+      ],
+      "hint": "other",
+      "release": "📦 v16.5.0-canary.57",
+      "filesTotal": 1
+    },
+    {
+      "number": 102029,
+      "title": "turbo-tasks-malloc: bump mimalloc to v3.7.0",
+      "url": "https://github.com/vercel/next.js/pull/102029",
+      "author": "lukesandberg",
+      "mergedAt": "2026-11-19T08:36:57Z",
+      "labels": [
+        "Turbopack",
+        "created-by: Turbopack team"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.5.0-canary.57",
+      "body": "### What?\n\nBumps the official mimalloc Rust bindings used by `turbo-tasks-malloc` from `v3.6.1` to [`v3.7.0`](https://github.com/microsoft/mimalloc/releases/tag/v3.7.0). The change is the git tag pin plus the matching `Cargo.lock` update.\n\n### Why?\n\nv3.7.0 is the first release after v3.6.1. These changes matter for Turbopack:\n\n- **Less memory waste on realloc from Rust** (microsoft/mimalloc#1488). For example, shrinking a huge block now resets the tail in place instead of copying.\n- **A fix for lost arena purges**, plus fewer redundant writes to the purge bitmap.\n- **`mi_realloc_aligned` fixes:** it no longer keeps a misaligned pointer for small alignments, and aligned realloc across heaps works.\n\nThe bindings this crate uses are compatible with v3.7.0, so no source changes were needed. Those bindings are the `mi_u*` size-returning routines, `mi_process_info`, `mi_thread_init`, `option_get`/`option_set`, `collect`, `mi_option_purge_delay` and `mi_option_arena_purge_min_size`. Upstream turned some formerly `safe` extern functions back into `unsafe` ones. That doesn't affect us: all our calls already sit in `unsafe` blocks. The new upstream MTE/PAC features are opt-in and not enabled.\n\nv3.7.0 still defaults `allow_thp` to 2. With THP enabled, the minimum purge size therefore stays at 2 MiB. The shutdown-scoped purge handling already on canary still applies.\n\n### How?\n\n- `turbopack/crates/turbo-tasks-malloc/Cargo.toml`: `tag = \"v3.6.1\"` → `tag = \"v3.7.0\"` in both target sections\n…(truncated)",
+      "files": [
+        "Cargo.lock (+5 -4)",
+        "turbopack/crates/turbo-tasks-malloc/Cargo.toml (+2 -2)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 101956,
+      "title": "turbopack-trace-server: support xz compressed trace files",
+      "url": "https://github.com/vercel/next.js/pull/101956",
+      "author": "lukesandberg",
+      "mergedAt": "2026-11-19T08:38:26Z",
+      "labels": [
+        "Turbopack",
+        "created-by: Turbopack team"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.5.0-canary.57",
+      "body": "### What?\n\nThe turbopack trace server (`turbo-trace-server`) can now open `xz` compressed trace files directly, in addition to raw, zstd and gzip files. A file is treated as xz when its name ends in `.xz` or it starts with the xz magic bytes, so renamed files are detected too.\n\n### Why?\n\nTraces are often shared as `.xz` archives. Until now they had to be decompressed by hand before loading them into the trace server.\n\n### How?\n\n- xz is decoded with [`lzma-rust2`](https://crates.io/crates/lzma-rust2), a pure-Rust decoder, so no C toolchain or system liblzma is needed on any target that builds the trace server (including the napi bindings). Only the decoder features are enabled; the encoder is a dev-dependency for tests.\n- Decoding runs on the existing background decompression thread used for zstd and gzip, so progress reporting, live tailing and truncated-file handling behave the same way as for the other compressed formats.\n- Multi-stream xz files, such as those written by parallel compressors, are accepted.\n- `lzma-rust2` depends on `sha2` 0.11, which adds the 0.11 RustCrypto crates to `Cargo.lock` next to the existing `sha2` 0.10. Every `lzma-rust2` release that supports xz from 0.17 on requires `sha2` 0.11.\n\n### Verification\n\n- Extended the reader tests to load `.xz` files and an extension-less xz file (magic-byte detection), and to load the prefix of a truncated xz file.\n- `cargo clippy -p turbopack-trace-server --all-targets -- -D warnings` and `cargo fmt --check`.\n- `ca\n…(truncated)",
+      "files": [
+        "Cargo.lock (+75 -10)",
+        "turbopack/crates/turbopack-trace-server/Cargo.toml (+4 -0)",
+        "turbopack/crates/turbopack-trace-server/src/reader/mod.rs (+37 -6)"
+      ],
+      "filesTotal": 3
+    },
+    {
+      "number": 102010,
+      "title": "turbopack: replace EcmascriptInputTransforms::extend with new/concat turbo tasks",
+      "url": "https://github.com/vercel/next.js/pull/102010",
+      "author": "mischnic",
+      "mergedAt": "2026-11-19T09:19:51Z",
+      "labels": [
+        "Turbopack",
+        "created-by: Turbopack team"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.5.0-canary.57",
+      "body": "### What?\n\nReplaces `EcmascriptInputTransforms::extend` with two turbo task functions:\n\n- `EcmascriptInputTransforms::new(Vec<EcmascriptInputTransform>)`: creates the cell. Being a task function, equal lists share the same cell (interning).\n- `EcmascriptInputTransforms::concat(Vec<ResolvedVc<EcmascriptInputTransforms>>)`: concatenates lists in order and returns `new(...)`. Callers pass already-resolved cells via `ResolvedVc::deref_vec`, so no resolve call is scheduled.\n\n`turbopack/src/lib.rs` (`apply_module_type`, `apply_module_rule_transforms`) now composes the transform lists with a single `concat` call instead of chained `extend` calls.\n\n### Why?\n\nTraces showed many `EcmascriptInputTransforms::extend` resolve calls. Chaining `a.extend(b).extend(c)` passes unresolved `Vc`s as `self`, so each step schedules a local resolve task. Each step also produces an intermediate cell that is keyed by input cell identity, not content.\n\n### How?\n\n- `concat` reads the parts inside a cached task, so callers depend on one task output per composed list instead of on every input list.\n- `new` interns by content, so equal final transform lists share one cell, even when they were composed from different input cells. Transform order is preserved.\n- The value types inside `EcmascriptInputTransform` gain `task_input` so `Vec<EcmascriptInputTransform>` can be a task argument.\n\n### Benchmarks\n\nRelease bindings. Variants:\n\n- **A**: before (`extend` chains)\n- **B**: `extend` + `.to_resolved().await?` \n…(truncated)",
+      "files": [
+        "crates/next-core/src/next_shared/transforms/mod.rs (+3 -3)",
+        "crates/next-core/src/next_shared/transforms/next_disallow_re_export_all_in_page.rs (+3 -3)",
+        "crates/next-core/src/next_shared/transforms/next_strip_page_exports.rs (+3 -3)",
+        "turbopack/crates/turbopack-ecmascript/src/transform/mod.rs (+20 -12)",
+        "turbopack/crates/turbopack/src/lib.rs (+37 -31)",
+        "turbopack/crates/turbopack/src/module_options/mod.rs (+6 -6)",
+        "turbopack/crates/turbopack-tests/tests/snapshot.rs (+13 -8)"
+      ],
+      "filesTotal": 7
+    },
+    {
+      "number": 101695,
+      "title": "Add an experimental Go front server for next start",
+      "url": "https://github.com/vercel/next.js/pull/101695",
+      "author": "jamiboym",
+      "mergedAt": "2026-11-19T09:59:43Z",
+      "labels": [
+        "type: next",
+        "tests"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.5.0-canary.57",
+      "body": "### What?\n\nStacks on #101710, which adds the `next start` behavior suites on their own; this PR adds the front and runs those suites behind it.\n\nStage 1 of moving `next start` toward the Vercel proxy's shape: with `__NEXT_EXPERIMENTAL_FRONT_SERVER=1`, a small Go program (`next-front`) owns `next start`'s public port and forwards every request, unchanged, to the existing Node server on a private loopback port. It makes no routing decisions; later stages move jobs out of Node into it. Without the variable, nothing changes.\n\n```\nclient ──► next-front :3000 ──► Node 127.0.0.1:<OS-chosen>\n           (Go, child of Node)   router-server, unchanged\n```\n\n### Why?\n\nEstablish an HTTP front that can take over routing work incrementally while retaining the existing Node application server. The environment variable keeps the experiment opt-in.\n\n### How?\n\n- `packages/next/src/server/front/main.go`: Go's `httputil.ReverseProxy` with a `Rewrite` func. It keeps `Host` and the raw request target, puts back the forwarded headers `Rewrite` strips, and fills `X-Forwarded-For` (in Node's `::ffff:` form) and `X-Forwarded-Port` only when missing. It flushes every write and adds no compression. Its only timeouts are Node's: client keep-alive (`--keepAliveTimeout`, else Node's `keepAliveTimeout`; 0 counts as unset, as in Node), Node's `headersTimeout` for request headers, Node's `requestTimeout` for whole requests, and a pool idle time one second below Node's keep-alive, so it never sends a request on \n…(truncated)",
+      "files": [
+        "packages/next/src/cli/next-start.ts (+6 -1)",
+        "packages/next/src/server/front/go.mod (+3 -0)",
+        "packages/next/src/server/front/main.go (+435 -0)",
+        "packages/next/src/server/front/main_test.go (+1012 -0)",
+        "packages/next/src/server/front/targets.json (+11 -0)",
+        "packages/next/src/server/lib/front-binary.ts (+64 -0)",
+        "packages/next/src/server/lib/front-server-env.ts (+14 -0)",
+        "packages/next/src/server/lib/front-server.ts (+170 -0)",
+        "packages/next/src/server/lib/start-server.ts (+83 -8)",
+        "packages/next/taskfile.js (+76 -0)"
+      ],
+      "filesTotal": 20
+    },
+    {
+      "number": 101933,
+      "title": "turbo-tasks-backend benches: skip keyed_deps setup for benchmarks excluded by the filter",
+      "url": "https://github.com/vercel/next.js/pull/101933",
+      "author": "sokra",
+      "mergedAt": "2026-11-19T10:22:28Z",
+      "labels": [
+        "Turbopack",
+        "created-by: Turbopack team"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.5.0-canary.57",
+      "body": "### What?\n\nThe `keyed_deps` benchmark in `turbo-tasks-backend` now skips its untimed per-configuration work for benchmarks the Criterion name filter doesn't select. That work covers:\n\n- the tokio runtime,\n- the `KEYED_DEPS_MEM` memory measurement,\n- the optional `KEYED_DEPS_PERSIST` measurement,\n- building the graph for the `change_*` scenarios.\n\nSo `cargo bench -p turbo-tasks-backend --bench mod -- <other group>` no longer runs any `keyed_deps` work and no longer prints any `KEYED_DEPS_*` lines.\n\n### Why?\n\nBefore this change, that setup ran in the bench function body, outside the `bench_function` closures. Criterion's filter only skips the closures, so the full grid ran for every filter. The grid is up to 120 configurations, including n=1000/m=10000. Filtering for another group (e.g. `priority_contention`) made the run much slower: about 160 s in total versus about 37 s of measured work. It also inflated the process-level peak RSS, which other benches' fixed-work memory measurements rely on.\n\n### How?\n\n- The setup now runs lazily inside the `bench_function` closures, so Criterion's own filter decides whether it runs. This also covers regex and `--exact` filters, `--list`, and `--test`, without re-parsing the command line.\n- A small per-configuration state holds the runtime in a `OnceCell`. The first selected benchmark of a configuration creates it and runs the memory (and persistence) measurement, so that still happens once per configuration, outside the timed region.\n- The \n…(truncated)",
+      "files": [
+        "turbopack/crates/turbo-tasks-backend/benches/keyed_deps.rs (+70 -23)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 102056,
+      "title": "test: skip instant-testing-api-exposure build-rejection test in deploy mode",
+      "url": "https://github.com/vercel/next.js/pull/102056",
+      "author": "unstubbable",
+      "mergedAt": "2026-11-19T10:44:11Z",
+      "labels": [
+        "created-by: Next.js team",
+        "tests"
+      ],
+      "hint": "other",
+      "release": "📦 v16.5.0-canary.57",
+      "filesTotal": 1
+    },
+    {
+      "number": 101832,
+      "title": "Avoid full-segment writes without Cache Components",
+      "url": "https://github.com/vercel/next.js/pull/101832",
+      "author": "zhengdaodeguL",
+      "mergedAt": "2026-11-19T10:45:00Z",
+      "labels": [
+        "type: next",
+        "tests"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.5.0-canary.57",
+      "body": "Prerendered pages write a `<page>.segments/_full.segment.rsc` file at build time and on ISR regeneration. Fully static fallback hydration and the Instant Navigation Testing API consume this payload, and both require Cache Components.\n\nThe collector now omits the file when Cache Components is disabled. Cache Components apps retain it for every prerender because a fallback hydration request can be rewritten to another page. This keeps the write reduction separate from the hydration changes explored in #102020.\n\nFixes #101805",
+      "files": [
+        "packages/next/src/server/app-render/collect-segment-data.tsx (+6 -2)",
+        "test/e2e/app-dir-export/test/config.test.ts (+9 -3)",
+        "test/e2e/app-dir-export/test/utils.ts (+12 -3)",
+        "test/e2e/app-dir/app-static/app-static.test.ts (+7 -57)",
+        "test/e2e/app-dir/full-segment-emission/app/full-segment-emission/client.tsx (+15 -0)",
+        "test/e2e/app-dir/full-segment-emission/app/full-segment-emission/concrete/page.tsx (+1 -0)",
+        "test/e2e/app-dir/full-segment-emission/app/full-segment-emission/isr/page.tsx (+9 -0)",
+        "test/e2e/app-dir/full-segment-emission/app/full-segment-emission/partial/[slug]/page.tsx (+19 -0)",
+        "test/e2e/app-dir/full-segment-emission/app/full-segment-emission/revalidate/route.ts (+5 -0)",
+        "test/e2e/app-dir/full-segment-emission/app/full-segment-emission/static/[slug]/page.tsx (+17 -0)"
+      ],
+      "filesTotal": 16
+    },
+    {
+      "number": 102060,
+      "title": "Wait for hydration in external-browser-runtime hydration tests",
+      "url": "https://github.com/vercel/next.js/pull/102060",
+      "author": "sokra",
+      "mergedAt": "2026-11-19T13:21:30Z",
+      "labels": [
+        "created-by: Turbopack team",
+        "tests"
+      ],
+      "hint": "other",
+      "release": "📦 v16.5.0-canary.57",
+      "filesTotal": 1
+    },
+    {
+      "number": 101540,
+      "title": "Compute Turbopack route bundle stats in Rust",
+      "url": "https://github.com/vercel/next.js/pull/101540",
+      "author": "sokra",
+      "mergedAt": "2026-11-19T15:00:20Z",
+      "labels": [
+        "type: next",
+        "Turbopack",
+        "created-by: Turbopack team",
+        "tests"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.5.0-canary.57",
+      "body": "> [!NOTE]\n> Built on #101617 (merged). Alternative approach: #101506.\n\n## What?\n\nTurbopack now computes `.next/diagnostics/route-bundle-stats.json` itself and emits it as a normal production output asset. This removes the JS `writeRouteBundleStats` step.\n\n- **Endpoint data:** In production, page endpoints expose the inputs for their first-load chunks through `EndpointOutput::first_load_chunks` (`FirstLoadChunks`). These point to data the endpoint already computes:\n  - **App Router:** client references, client reference chunks and shared client chunks. Entry chunks use the same CSS and component-chunk filtering as `entryJSFiles`, followed by the shared root chunks.\n  - **Pages Router:** the page's client chunk group, plus the `/_app` chunks.\n- **Per-route stats:** `route_bundle_stat` is one turbo-tasks function per route. It reads the first-load chunks from all of the route's endpoints, then:\n  - dedupes chunks by path in endpoint order;\n  - sums their `Asset::size()` values.\n- **Endpoint lists:**\n  - Pages pages list their HTML endpoint followed by `/_app`.\n  - App routes list all of their HTML endpoints.\n- **Excluded routes:** Pages Router API routes and App Router route handlers ship no client JS, so they have no row.\n- **Chunk size:** the new default `Asset::size()` returns `Vc<Option<u64>>`, reusing `AssetContent::len()`. Missing files and redirects have no size, so they aren't counted.\n- **Emission:** the asset is included in `output_assets_operation` for the full build \n…(truncated)",
+      "files": [
+        "crates/next-api/src/app.rs (+62 -23)",
+        "crates/next-api/src/instrumentation.rs (+1 -0)",
+        "crates/next-api/src/lib.rs (+1 -0)",
+        "crates/next-api/src/middleware.rs (+1 -0)",
+        "crates/next-api/src/pages.rs (+18 -1)",
+        "crates/next-api/src/route.rs (+22 -1)",
+        "crates/next-api/src/route_bundle_stats.rs (+252 -0)",
+        "crates/next-core/src/next_manifests/mod.rs (+1 -0)",
+        "crates/next-core/src/next_manifests/route_bundle_stats.rs (+79 -0)",
+        "crates/next-napi-bindings/src/next_api/project.rs (+3 -0)"
+      ],
+      "filesTotal": 21
+    },
+    {
+      "number": 101911,
+      "title": "Support bot and method-based prerender bypass capabilities",
+      "url": "https://github.com/vercel/next.js/pull/101911",
+      "author": "unstubbable",
+      "mergedAt": "2026-11-19T15:11:05Z",
+      "labels": [
+        "type: next",
+        "created-by: Next.js team",
+        "tests"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.5.0-canary.57",
+      "body": "HTML-limited bots currently bypass Cache Components prerenders even when metadata is complete. Server Action header conditions can also bypass the cache for read requests. This change adds independent adapter capabilities so Next.js can generate appropriate prerender conditions for both paths.\n\nThe optional, synchronous `getCapabilities({ config })` hook receives resolved app configuration after `modifyConfig`. `supportsHtmlLimitedBotPrerenders` declares that matching user agents receive complete metadata in the initial HTML head. `supportsPrerenderMethodBypass` declares support for HTTP method conditions. Next.js removes its generated bot condition and replaces its action-header/multipart pair with a POST condition after the corresponding opt-in. Other conditions and non-App-Page outputs retain their behavior.\n\nNext.js marks nonempty HTML prerenders whose metadata is omitted with `x-next-prelude-metadata: 0`, including recovery shells. Next.js excludes that marker from adapter RSC and segment outputs and from cached RSC delivery. The paired adapter change in https://github.com/nextjs/adapter-vercel/pull/168 emits the deployment-level policy and serializes the final per-route conditions unchanged.\n\nThe Vercel adapter declines the bot capability when a configured regex exceeds the deployment matcher's UTF-8 byte limit. Next.js then preserves the old per-route bot condition, independently of method support. Missing hooks and omitted or false flags also preserve existing conditi\n…(truncated)",
+      "files": [
+        "packages/next/src/build/adapter/build-complete.ts (+120 -11)",
+        "packages/next/src/build/templates/app-page-runtime.ts (+19 -0)",
+        "packages/next/src/client/components/app-router-headers.ts (+1 -0)",
+        "packages/next/src/server/app-render/app-render.tsx (+14 -1)",
+        "packages/next/src/types.ts (+6 -1)",
+        "test/e2e/app-dir/metadata-streaming-cache-components/app/dynamic-metadata/empty/page.tsx (+13 -0)",
+        "test/e2e/app-dir/metadata-streaming-cache-components/app/metadata-recovery/[slug]/not-found.tsx (+13 -0)",
+        "test/e2e/app-dir/metadata-streaming-cache-components/app/metadata-recovery/[slug]/page.tsx (+13 -0)",
+        "test/e2e/app-dir/metadata-streaming-cache-components/app/page.tsx (+10 -1)",
+        "test/e2e/app-dir/metadata-streaming-cache-components/components/link-accordion.tsx (+33 -0)"
+      ],
+      "filesTotal": 17
+    },
+    {
+      "number": 102064,
+      "title": "docs: explain errors thrown inside use cache",
+      "url": "https://github.com/vercel/next.js/pull/102064",
+      "author": "aurorascharff",
+      "mergedAt": "2026-11-19T15:57:25Z",
+      "labels": [
+        "Documentation"
+      ],
+      "hint": "other",
+      "release": "📦 v16.5.0-canary.57",
+      "filesTotal": 1
+    },
+    {
+      "number": 102035,
+      "title": "Rename the experimental next start front server to Switchyard",
+      "url": "https://github.com/vercel/next.js/pull/102035",
+      "author": "jamiboym",
+      "mergedAt": "2026-11-19T16:00:11Z",
+      "labels": [
+        "type: next",
+        "tests"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.5.0-canary.57",
+      "body": "### What?\n\nRenames the experimental Go server in front of `next start` from \"front server\" to **Switchyard**. Also preserves the original client socket identity and request-header budget when Switchyard is enabled.\n\n| Was | Now |\n| --- | --- |\n| `packages/next/src/server/front/` (and its Go module path) | `packages/next/src/server/switchyard/` |\n| binary `next-front-<os>-<arch>`, log prefix `next-front:` | `switchyard-<os>-<arch>`, `switchyard:` |\n| `front-server.ts`, `front-binary.ts`, `front-server-env.ts` | `switchyard.ts`, `switchyard-binary.ts`, `switchyard-env.ts` |\n| `__NEXT_EXPERIMENTAL_FRONT_SERVER`, `__NEXT_EXPERIMENTAL_FRONT_SERVER_BINARY`, `NEXT_BUILD_FRONT_SERVER` | `__NEXT_EXPERIMENTAL_SWITCHYARD`, `__NEXT_EXPERIMENTAL_SWITCHYARD_BINARY`, `NEXT_BUILD_SWITCHYARD` |\n| ready line `NEXT_FRONT_READY <port>` | `NEXT_SWITCHYARD_READY <port>` |\n| `test/production/app-dir/front-server/`, `test/unit/front-server-watch.test.ts` | `test/production/app-dir/switchyard/`, `test/unit/switchyard-watch.test.ts` |\n| taskfile `front_server`, CI job `test-front-server-prod`, change group `front-server`, gate `frontServerBinary` | `switchyard`, `test-switchyard-prod`, `switchyard`, `switchyardBinary` |\n\nFunction names follow the same pattern (`startSwitchyard`, `findSwitchyardBinary`, `isSwitchyardEnabled`), and comments say \"Switchyard\" instead of \"the front\".\n\n### Why?\n\n\"Front\" was easy to confuse with other projects when talking about it. The security review also identified that e\n…(truncated)",
+      "files": [
+        "packages/next/src/cli/next-start.ts (+2 -5)",
+        "packages/next/src/server/front/go.mod (+0 -3)",
+        "packages/next/src/server/lib/front-binary.ts (+0 -64)",
+        "packages/next/src/server/lib/front-server-env.ts (+0 -14)",
+        "packages/next/src/server/lib/server-ipc/utils.ts (+1 -0)",
+        "packages/next/src/server/lib/start-server.ts (+43 -10)",
+        "packages/next/src/server/lib/switchyard-binary.ts (+64 -0)",
+        "packages/next/src/server/lib/switchyard-connection.ts (+64 -0)",
+        "packages/next/src/server/lib/switchyard-env.ts (+17 -0)",
+        "packages/next/src/server/lib/switchyard.ts (+47 -34)"
+      ],
+      "filesTotal": 36
+    },
+    {
+      "number": 102069,
+      "title": "Document instant navigation inspection with browser cookies",
+      "url": "https://github.com/vercel/next.js/pull/102069",
+      "author": "kassens",
+      "mergedAt": "2026-11-19T17:31:31Z",
+      "labels": [
+        "Documentation"
+      ],
+      "hint": "other",
+      "release": "📦 v16.5.0-canary.57",
+      "filesTotal": 4
+    },
+    {
+      "number": 102023,
+      "title": "Add @samselikoff to team members in OWNERS file",
+      "url": "https://github.com/vercel/next.js/pull/102023",
+      "author": "samselikoff",
+      "mergedAt": "2026-11-19T18:03:20Z",
+      "labels": [
+        "created-by: Next.js team"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.5.0-canary.57",
+      "body": "",
+      "files": [
+        "review/OWNERS (+1 -1)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 102057,
+      "title": "test: skip service-worker-multiple in deploy mode",
+      "url": "https://github.com/vercel/next.js/pull/102057",
+      "author": "mischnic",
+      "mergedAt": "2026-11-19T18:26:10Z",
+      "labels": [
+        "created-by: Turbopack team",
+        "tests"
+      ],
+      "hint": "other",
+      "release": "📦 v16.5.0-canary.57",
+      "filesTotal": 1
+    },
+    {
+      "number": 102062,
+      "title": "Preserve agent feedback instructions during temporary telemetry opt-out",
+      "url": "https://github.com/vercel/next.js/pull/102062",
+      "author": "aurorascharff",
+      "mergedAt": "2026-11-19T20:23:27Z",
+      "labels": [
+        "type: next",
+        "Documentation",
+        "tests"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.5.0-canary.57",
+      "body": "### What?\n\nPreserve committed agent feedback instructions during temporary telemetry opt-outs while honoring explicit feedback disablement.\n\n### Why?\n\nRunning `next dev` with `NEXT_TELEMETRY_DISABLED` should keep the checkout clean when feedback remains configured. Disabling feedback must still remove its instructions outside CI.\n\n### How?\n\nSeparate configuration disablement from runtime eligibility. CI leaves the feedback block untouched; outside CI, explicit/default configuration disablement and saved telemetry opt-outs retain cleanup behavior.\n\nThe feedback CLI checks inherited telemetry preferences before parsing project development dotenv settings. It rejects links, special files, unreadable files, and files larger than 1 MiB before permitting a remote gate request. Parsing uses the existing Next.js dotenv parser and restores the native process environment before any request, retaining Windows environment semantics and isolating project settings from preference lookup and network behavior.\n\n### Verification\n\n- Managed-instruction development suite: 31 tests passed, including explicit disablement during an environment opt-out, CI preservation, and CLI link/size regressions with network interception.\n- Existing file-generation and feedback-gating unit tests: `pnpm exec jest packages/next/src/server/lib/generate-agent-files.test.ts packages/next/src/cli/internal/agent-feedback-instructions.test.ts --runInBand --no-cache` (23 passed).\n- Repository typecheck: `pnpm typescript\n…(truncated)",
+      "files": [
+        "packages/next/src/cli/internal/agent-feedback-instructions.ts (+111 -4)",
+        "packages/next/src/server/lib/start-server.ts (+7 -2)",
+        "docs/01-app/03-api-reference/05-config/01-next-config-js/agentFeedback.mdx (+3 -1)",
+        "test/development/app-dir/agent-rules-auto-generate/agent-rules-auto-generate.test.ts (+269 -26)",
+        "test/development/app-dir/agent-rules-auto-generate/block-feedback-network.js (+4 -0)",
+        "test/development/app-dir/agent-rules-auto-generate/feedback-telemetry-preferences.js (+37 -0)"
+      ],
+      "filesTotal": 6
+    },
+    {
+      "number": 93300,
+      "title": "examples: inclusion criteria",
+      "url": "https://github.com/vercel/next.js/pull/93300",
+      "author": "icyJoseph",
+      "mergedAt": "2026-11-19T21:05:06Z",
+      "labels": [
+        "examples",
+        "Documentation",
+        "created-by: Next.js DevEx team"
+      ],
+      "hint": "other",
+      "release": "📦 v16.5.0-canary.57",
+      "filesTotal": 1
+    },
+    {
+      "number": 102067,
+      "title": "fix pr-auto-label config members",
+      "url": "https://github.com/vercel/next.js/pull/102067",
+      "author": "mischnic",
+      "mergedAt": "2026-11-19T21:59:22Z",
+      "labels": [
+        "created-by: Turbopack team"
+      ],
+      "hint": "fix",
+      "release": "📦 v16.5.0-canary.57",
+      "body": "Update the lists",
+      "files": [
+        "review/OWNERS (+1 -1)",
+        ".github/actions/pr-auto-label/src/config.json (+5 -7)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 102090,
+      "title": "docs: clarify Turbopack task inputs and module identity",
+      "url": "https://github.com/vercel/next.js/pull/102090",
+      "author": "mischnic",
+      "mergedAt": "2026-11-19T22:03:14Z",
+      "labels": [
+        "Turbopack",
+        "created-by: Turbopack team"
+      ],
+      "hint": "other",
+      "release": "📦 v16.5.0-canary.57",
+      "filesTotal": 1
+    },
+    {
+      "number": 102018,
+      "title": "Share trace-style truncation and gzip the Request Insights journal",
+      "url": "https://github.com/vercel/next.js/pull/102018",
+      "author": "wbinnssmith",
+      "mergedAt": "2026-11-19T22:08:57Z",
+      "labels": [
+        "type: next",
+        "created-by: Turbopack team",
+        "tests"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.5.0-canary.57",
+      "body": "### What?\n\nShare trace-style file truncation with Request Insights and gzip its active journal. Keep one file, without backups or archives.\n\n### Why?\n\nRequest traces contain repeated metadata. Batch-compress completed requests to save disk space, applying the file limit to actual compressed bytes. Write late updates individually to avoid a second batching/replay state machine; they use more space than grouped deltas but preserve the same records.\n\nCompression alone does not bound in-memory summaries or lookup work. Cap the history index independently and reject unindexed HTTP detail lookups before replaying the journal.\n\n### How?\n\n- Share lazy opening, complete-buffer writes, byte accounting and truncation through a format-agnostic writer. Plain trace framing and production behavior stay unchanged.\n- Write `request-insights.ndjson.gz`: completed requests share approximately 64 KiB raw batches; each late delta is its own complete gzip member. Keep the **50 MiB compressed-byte limit** and full-snapshot fallback when a late update starts a truncated file.\n- After a potentially torn write, reset before processing subsequent work and invalidate old history cursors. Full requests/live snapshots resume; journal-only deltas without a retained base drop. A failed reset warns and remains retryable.\n- Retain at most **1,000 summaries**, including internal requests. Preserve retained cursor and eviction ordering. HTTP detail fallback checks the exact retained request ID/kind before openi\n…(truncated)",
+      "files": [
+        "packages/next/src/lib/rotating-file.ts (+70 -0)",
+        "packages/next/src/server/lib/router-server.ts (+1 -0)",
+        "packages/next/src/server/lib/trace/request-insights-journal.ts (+347 -210)",
+        "packages/next/src/server/lib/trace/request-insights.ts (+1 -0)",
+        "packages/next/src/trace/report/to-json.ts (+15 -67)",
+        "packages/next/src/server/lib/trace/request-insights.test.ts (+478 -83)",
+        "test/development/app-dir/request-insights/request-insights.test.ts (+9 -0)",
+        "test/development/lockfile/lockfile.test.ts (+10 -6)",
+        "test/production/next-server-nft/next-server-nft.test.ts (+1 -0)"
+      ],
+      "filesTotal": 9
+    },
+    {
+      "number": 102096,
+      "title": "review: treat long-standing React behavior as contract, not internals",
+      "url": "https://github.com/vercel/next.js/pull/102096",
+      "author": "acdlite",
+      "mergedAt": "2026-11-20T00:05:03Z",
+      "labels": [
+        "created-by: Next.js team"
+      ],
+      "hint": "other",
+      "release": "⏳ 未リリース",
+      "filesTotal": 2
+    },
+    {
+      "number": 102032,
+      "title": "Skip \"use cache\" timeout errors where they cannot be thrown, format owner stacks lazily",
+      "url": "https://github.com/vercel/next.js/pull/102032",
+      "author": "lukesandberg",
+      "mergedAt": "2026-11-20T00:57:39Z",
+      "labels": [
+        "type: next",
+        "created-by: Turbopack team"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "### What?\n\nCalling a `\"use cache\"` function does less error bookkeeping:\n\n- `cache()` creates the `UseCacheTimeoutError` only in contexts where a cache fill can actually time out: prerenders (`prerender`, `prerender-runtime`), nested caches inside a fallback root params prerender, dev request renders with a cache signal, and the dev hang-detection probe. Production request renders, where cache hits are most common, no longer create it.\n- In dev, `cache()` creates the `UseCacheDeadlockError` only for request renders with a cache signal, the only place the probe scheduler can throw it. It also gets the `Error.stackTraceLimit` toggle from #101408, so it captures one stack trace instead of two.\n- `applyOwnerStack` no longer formats the error's stack when it is called. It installs a `stack` getter that formats the stack and appends the owner stack the first time `stack` is read. This applies to every caller, for example the request API errors in `cookies()`, `headers()` and `connection()`.\n\nError output is unchanged.\n\n### Why?\n\nBoth errors have to be created synchronously in `cache()`, while the caller's frames are still on the stack. Whether a call is a cache hit is only known after an `await`, so they can't be skipped for hits specifically. They can be skipped where nothing can ever throw them.\n\nIn dev, `applyOwnerStack` read `error.stack` right away, which forced V8 to format the stack (up to 50 frames, through Next.js' patched `prepareStackTrace`), twice per `\"use cache\"` call\n…(truncated)",
+      "files": [
+        "packages/next/src/server/dynamic-rendering-utils.ts (+69 -12)",
+        "packages/next/src/server/use-cache/use-cache-wrapper.ts (+132 -21)"
+      ],
+      "filesTotal": 2
+    }
+  ],
+  "errors": []
+}

@@ -1,0 +1,580 @@
+{
+  "kind": "repo",
+  "repo": "microsoft/TypeScript",
+  "branch": "main",
+  "collectedAt": "2026-11-20T02:23:31Z",
+  "range": {
+    "from": "2026-11-18T00:54:25Z",
+    "to": "2026-11-20T02:23:31Z"
+  },
+  "maxPrs": 60,
+  "latest": {
+    "stable": {
+      "tag": "v7.0.2",
+      "publishedAt": "2026-08-20T18:09:49Z",
+      "url": "https://github.com/microsoft/TypeScript/releases/tag/v7.0.2"
+    },
+    "prerelease": {
+      "tag": "v7.1-beta",
+      "publishedAt": "2026-10-20T17:38:20Z",
+      "url": "https://github.com/microsoft/TypeScript/releases/tag/v7.1-beta"
+    }
+  },
+  "releasesInRange": [],
+  "prs": [
+    {
+      "number": 65041,
+      "title": "Avoid closure and slice allocations in core helpers and type filtering",
+      "url": "https://github.com/microsoft/TypeScript/pull/65041",
+      "author": "jakebailey",
+      "mergedAt": "2026-11-18T17:18:41Z",
+      "labels": [
+        "Domain: Performance",
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Thanks @teamchong for finding these!",
+      "files": [
+        "tsc/internal/checker/checker.go (+35 -12)",
+        "tsc/internal/checker/relater.go (+47 -44)",
+        "tsc/internal/core/core.go (+30 -11)"
+      ],
+      "filesTotal": 3
+    },
+    {
+      "number": 65496,
+      "title": "Return a missing identifier from parseDecoratedExpression when no class follows",
+      "url": "https://github.com/microsoft/TypeScript/pull/65496",
+      "author": "jakebailey",
+      "mergedAt": "2026-11-18T17:48:25Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Returning a missing declaration here was incorrect; a declaration is of course not an expression.",
+      "files": [
+        "packages/typescript/src/ast/ast.generated.ts (+1 -1)",
+        "packages/typescript/src/ast/is.ts (+0 -1)",
+        "tools/scripts/tsc/ast.json (+0 -1)",
+        "tsc/internal/ast/ast_generated.go (+1 -1)",
+        "tsc/internal/ast/precedence.go (+1 -2)",
+        "tsc/internal/ast/utilities.go (+1 -1)",
+        "tsc/internal/parser/parser.go (+1 -1)",
+        "tsc/internal/printer/printer.go (+0 -2)",
+        "tsc/testdata/baselines/reference/compiler/decoratorMissingClassExpression.errors.txt (+33 -0)",
+        "tsc/testdata/baselines/reference/compiler/decoratorMissingClassExpression.js (+63 -0)"
+      ],
+      "filesTotal": 19
+    },
+    {
+      "number": 65544,
+      "title": "Bound printing of deferred array and tuple references by their node",
+      "url": "https://github.com/microsoft/TypeScript/pull/65544",
+      "author": "jakebailey",
+      "mergedAt": "2026-11-18T18:35:06Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "This was effectively a regression in #64556. Type references needed to be checked first.\n\nFixes #64683",
+      "files": [
+        "tsc/internal/checker/nodebuilderimpl.go (+5 -3)",
+        "tsc/testdata/baselines/reference/compiler/recursiveContainerDeclarationSerialization.errors.txt (+13 -0)",
+        "tsc/testdata/baselines/reference/compiler/recursiveContainerDeclarationSerialization.js (+10 -0)",
+        "tsc/testdata/baselines/reference/compiler/recursiveContainerDeclarationSerialization.symbols (+22 -0)",
+        "tsc/testdata/baselines/reference/compiler/recursiveContainerDeclarationSerialization.types (+16 -0)",
+        "tsc/testdata/tests/cases/compiler/recursiveContainerDeclarationSerialization.ts (+8 -0)"
+      ],
+      "filesTotal": 6
+    },
+    {
+      "number": 65342,
+      "title": "Fix crash in path completions for URLs with a query or fragment",
+      "url": "https://github.com/microsoft/TypeScript/pull/65342",
+      "author": "RyanCavanaugh",
+      "mergedAt": "2026-11-18T18:47:43Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Part of #65068 (partially: the `textDocument/completion` panic \"path must not contain a URL query or fragment\" via `getCompletionEntriesForRelativeModules` -> `getCompletionEntriesForDirectoryFragment`, comment 1)\n\n## Analysis\n\nString-literal path completions in a module specifier treat the specifier as \"relative\" when it starts with `./`/`../`, or (with no `paths`) when it is a rooted disk path or a URL (`tspath.IsUrl`, i.e. anything containing `://`). `getCompletionEntriesForDirectoryFragment` then strips the basename and resolves the remaining directory portion against the script directory with `RootedDirectoryPath.ResolveDirectory`.\n\nIf that directory portion is URL-rooted and contains a `?` or `#`, `ResolveDirectory` -> `ToRootedPath` hits the (intentional) assertion that rooted paths never carry a URL query or fragment:\n\n```ts\ndeclare function require(id: string): any;\nrequire(\"https://example.com/a?b/c|\");            // directory \"https://example.com/a?b/\"\nrequire(\"http://localhost/#/routes/|\");            // directory \"http://localhost/#/routes/\"\nrequire(\"./foo https://example.com/?x/y|\");        // \"://\" anywhere makes the whole string URL-rooted\n```\n\n(`import`/`import()` with such specifiers hit a separate module-resolution panic first, which is handled elsewhere; `require` in a `.ts` file isn't resolved, so it isolates the completion crash.) The same assertion is reachable when the script directory itself is URL-rooted and a relative fragment contains `?`/`#`.\n\nBef\n…(truncated)",
+      "files": [
+        "tsc/internal/ls/string_completions.go (+5 -1)",
+        "tsc/internal/tspath/rooted_path.go (+9 -0)",
+        "tsc/internal/tspath/typed_paths_test.go (+27 -0)",
+        "tsc/internal/fourslash/tests/completionForStringLiteralUrlQueryOrFragmentNoCrash_test.go (+22 -0)"
+      ],
+      "filesTotal": 4
+    },
+    {
+      "number": 64239,
+      "title": "Fixed a crash related to variadic tuple elements with intersections containing `InstantiableNonPrimitive`",
+      "url": "https://github.com/microsoft/TypeScript/pull/64239",
+      "author": "Andarist",
+      "mergedAt": "2026-11-18T18:53:52Z",
+      "labels": [
+        "For Uncommitted Bug"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "fixes https://github.com/microsoft/TypeScript/issues/63040\nrecreates https://github.com/microsoft/TypeScript/pull/63128",
+      "files": [
+        "tsc/internal/checker/checker.go (+10 -1)",
+        "tsc/testdata/baselines/reference/compiler/recursiveConditionalCrash5.errors.txt (+10 -0)",
+        "tsc/testdata/baselines/reference/compiler/recursiveConditionalCrash5.symbols (+13 -0)",
+        "tsc/testdata/baselines/reference/compiler/recursiveConditionalCrash5.types (+8 -0)",
+        "tsc/testdata/baselines/reference/compiler/variadicTupleSpreadIntersection.symbols (+34 -0)",
+        "tsc/testdata/baselines/reference/compiler/variadicTupleSpreadIntersection.types (+30 -0)",
+        "tsc/testdata/tests/cases/compiler/recursiveConditionalCrash5.ts (+6 -0)",
+        "tsc/testdata/tests/cases/compiler/variadicTupleSpreadIntersection.ts (+11 -0)"
+      ],
+      "filesTotal": 8
+    },
+    {
+      "number": 65554,
+      "title": "Prevent LSP position-conversion panic after content mapper failure",
+      "url": "https://github.com/microsoft/TypeScript/pull/65554",
+      "author": "DanielRosenwasser",
+      "mergedAt": "2026-11-18T19:54:34Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "When a content mapper fails, its empty virtual file retains the original document’s line map. In a non-ASCII document, hover and inlay-hint requests can then scan beyond the virtual text and panic.\n\n- **Change:** Clamp line boundaries to the available virtual text before converting LSP positions.\n- **Regression coverage:** Exercise hover-position and inlay-hint range conversion against a failed-mapper placeholder.\n\n- Fixes #65547",
+      "files": [
+        "tsc/internal/ls/lsconv/converters.go (+2 -1)",
+        "tsc/internal/ls/lsconv/converters_test.go (+25 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 65567,
+      "title": "Revert \"Report cyclic structures and truncation during declaration emit\"",
+      "url": "https://github.com/microsoft/TypeScript/pull/65567",
+      "author": "jakebailey",
+      "mergedAt": "2026-11-18T21:19:47Z",
+      "labels": [
+        "Author: Team",
+        "For Milestone Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Fixes #64656\n\n#64461 made declaration emit report TS5088 (cyclic structure) and TS7056 (truncation) in cases where TypeScript 6.0 and 7.0 silently wrote `/*elided*/ any`.\n\nSadly, users hit these errors as a breaking change in 7.1, often on inferred types with no reasonable annotation to write:\n\n- #64656: ArkType recursive scopes and non-exported Effect yieldable error classes (worked around in Effect-TS/effect#10306)\n- #65331: self-referential objects via getters\n- #64708: recursive types rejected with TS7056 in 7.1 after emitting in 7.0.2\n- Downstream workarounds in kestra-io/kestra#22375, kestra-io/kestra#22389, and ddd-ts/monorepo#98\n\nWe are too close to 7.1 cut for me to feel like I can fix this via #64752 or something. So just revert it, but leave some tests behind.",
+      "files": [
+        "tsc/internal/checker/nodebuilderimpl.go (+10 -15)",
+        "tsc/testdata/baselines/reference/compiler/arrayFakeFlatNoCrashInferenceDeclarations.types (+1 -1)",
+        "tsc/testdata/baselines/reference/compiler/classExpressionInClassStaticDeclarations.errors.txt (+0 -9)",
+        "tsc/testdata/baselines/reference/compiler/classExpressionInClassStaticDeclarations.js (+9 -0)",
+        "tsc/testdata/baselines/reference/compiler/declFileTypeofFunction.errors.txt (+0 -41)",
+        "tsc/testdata/baselines/reference/compiler/declFileTypeofFunction.js (+15 -0)",
+        "tsc/testdata/baselines/reference/compiler/declarationEmitInferredTypeAlias4.errors.txt (+1 -4)",
+        "tsc/testdata/baselines/reference/compiler/declarationEmitInferredTypeAlias4.js (+6 -0)",
+        "tsc/testdata/baselines/reference/compiler/declarationEmitStaticMethodNonIdentifierNames.errors.txt (+0 -74)",
+        "tsc/testdata/baselines/reference/compiler/declarationEmitStaticMethodNonIdentifierNames.js (+36 -0)"
+      ],
+      "filesTotal": 36
+    },
+    {
+      "number": 65557,
+      "title": "Add missing content-mapper LSP fallbacks",
+      "url": "https://github.com/microsoft/TypeScript/pull/65557",
+      "author": "andrewbranch",
+      "mergedAt": "2026-11-18T21:44:01Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Fixes #65525",
+      "files": [
+        "tsc/internal/lsp/server.go (+21 -3)",
+        "tsc/internal/lsp/server_contentmapper_test.go (+56 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 65502,
+      "title": "Stop building invalid type syntax for hover and code fixes",
+      "url": "https://github.com/microsoft/TypeScript/pull/65502",
+      "author": "jakebailey",
+      "mergedAt": "2026-11-18T23:05:50Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "This gets rid of all the places in the LS that we break the AST rules and smuggle in data for nicer printing.\n\nNow, like in Strada, the extra type arguments that hover shows live on the emit context, outside the tree. They're printed after an identifier in an entity name or property access (`f<string>.C`, `D<out T extends string = \"a\">.prototype`), or in place of a signature's type parameters (`<string>(value: string)`).\n\nTo keep the checker's shared node builder from leaking memory, that data is cleared after each top-level call, and the serialized type cache is skipped for calls that can record it.\n\nOne hover changes: a reference after an instantiated container keeps its own type arguments, so `(Anonymous function)<Date>.Y` is now `(Anonymous function)<Date>.Y<string>`, matching Strada.\n\n`isTypeNode` (in Go and the public API) no longer accepts `ExpressionWithTypeArguments`, since nothing builds it as a type anymore. As a side effect, an assignment inside a `class extends` expression now ends narrowing for closures created earlier; that expression runs, so this is more sound, and there's a test for it.",
+      "files": [
+        "packages/typescript/src/ast/is.ts (+0 -1)",
+        "tsc/internal/ast/precedence.go (+1 -4)",
+        "tsc/internal/ast/utilities.go (+0 -1)",
+        "tsc/internal/checker/nodebuilder.go (+4 -0)",
+        "tsc/internal/checker/nodebuilderimpl.go (+51 -77)",
+        "tsc/internal/checker/printer.go (+6 -0)",
+        "tsc/internal/ls/codeactions_fixmissingtypeannotation.go (+1 -1)",
+        "tsc/internal/ls/inlay_hints.go (+1 -1)",
+        "tsc/internal/ls/utilities.go (+5 -2)",
+        "tsc/internal/printer/emitcontext.go (+26 -0)"
+      ],
+      "filesTotal": 21
+    },
+    {
+      "number": 65569,
+      "title": "Fix kqueue file watcher test failing on macOS",
+      "url": "https://github.com/microsoft/TypeScript/pull/65569",
+      "author": "jakebailey",
+      "mergedAt": "2026-11-19T00:11:01Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "One kqueue watcher test briefly pauses file change notifications so it can control the order in which they arrive. On macOS, pausing or resuming a watch also resets the list of changes it reports, so the test must pass the watcher's full list each time. Without it, macOS stops reporting changes to the directory and the test times out on every run, which breaks macOS CI.",
+      "files": [
+        "tsc/internal/fswatch/kqueue.go (+5 -2)",
+        "tsc/internal/fswatch/kqueue_test.go (+5 -2)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 65572,
+      "title": "Update types for SourceFile.jsDoc and JSDocTypeDefTag.typeExpression",
+      "url": "https://github.com/microsoft/TypeScript/pull/65572",
+      "author": "andrewbranch",
+      "mergedAt": "2026-11-19T00:54:31Z",
+      "labels": [
+        "Author: Team",
+        "For Milestone Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Fixes #63877\n\nI took a look at `.parent` types previously, doing some static analysis over `ast.json`, and found a lot of cases (particularly in parser recovery and grammar errors) where Strada's `.parent` type was a lie. We decided to keep it `Node` in the TS 7 API.",
+      "files": [
+        "packages/typescript/src/api/node/node.generated.ts (+5 -3)",
+        "packages/typescript/src/ast/ast.generated.ts (+1 -1)",
+        "packages/typescript/src/ast/ast.ts (+2 -1)",
+        "packages/typescript/src/ast/factory.generated.ts (+2 -2)",
+        "packages/typescript/src/ast/visitor.generated.ts (+2 -1)",
+        "tools/scripts/tsc/ast.json (+5 -1)",
+        "tools/scripts/tsc/generate-encoder.ts (+5 -3)",
+        "packages/typescript/test/sync/ast.test.ts (+35 -1)"
+      ],
+      "filesTotal": 8
+    },
+    {
+      "number": 65449,
+      "title": "Fix incorrect last bytes sent API timing data from nested requests",
+      "url": "https://github.com/microsoft/TypeScript/pull/65449",
+      "author": "andrewbranch",
+      "mergedAt": "2026-11-19T17:04:49Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Noticed while working on something totally unrelated",
+      "files": [
+        "packages/typescript/src/api/syncChannel.ts (+4 -0)",
+        "packages/typescript/test/sync/timing.test.ts (+40 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 65493,
+      "title": "Convert patterns in object rest bindings to assignment targets",
+      "url": "https://github.com/microsoft/TypeScript/pull/65493",
+      "author": "jakebailey",
+      "mergedAt": "2026-11-19T17:54:06Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "An object rest binding with a nested pattern, as in `export const { ...{ object } } = source`, is a syntax error, but emit runs anyway. CommonJS export emit turns the declaration into an assignment and left the nested binding pattern as a spread assignment's expression, so the printer panicked before emit could finish with the diagnostic.\n\nCaught in an audit.",
+      "files": [
+        "tsc/internal/transformers/utilities.go (+1 -1)",
+        "tsc/testdata/baselines/reference/compiler/commonjsExportNestedRestBinding(target=es2018).errors.txt (+9 -0)",
+        "tsc/testdata/baselines/reference/compiler/commonjsExportNestedRestBinding(target=es2018).js (+12 -0)",
+        "tsc/testdata/baselines/reference/compiler/commonjsExportNestedRestBinding(target=es2018).symbols (+10 -0)",
+        "tsc/testdata/baselines/reference/compiler/commonjsExportNestedRestBinding(target=es2018).types (+11 -0)",
+        "tsc/testdata/baselines/reference/compiler/commonjsExportNestedRestBinding(target=esnext).errors.txt (+9 -0)",
+        "tsc/testdata/baselines/reference/compiler/commonjsExportNestedRestBinding(target=esnext).js (+12 -0)",
+        "tsc/testdata/baselines/reference/compiler/commonjsExportNestedRestBinding(target=esnext).symbols (+10 -0)",
+        "tsc/testdata/baselines/reference/compiler/commonjsExportNestedRestBinding(target=esnext).types (+11 -0)",
+        "tsc/testdata/tests/cases/compiler/commonjsExportNestedRestBinding.ts (+5 -0)"
+      ],
+      "filesTotal": 10
+    },
+    {
+      "number": 65498,
+      "title": "Fix CommonJS declaration emit crashes",
+      "url": "https://github.com/microsoft/TypeScript/pull/65498",
+      "author": "jakebailey",
+      "mergedAt": "2026-11-19T17:54:06Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Declaration emit for CommonJS files could build import and export specifiers with invalid module export names, which crashes the printer: destructured `require` bindings with numeric or computed keys (`{ 0: x }`, `{ [k]: x }`), and exports named by template literals (``exports[`class`]``). Literal keys are normalized to identifiers or strings, dynamic keys become typed variables, and template names become string literals.",
+      "files": [
+        "tsc/internal/transformers/declarations/transform.go (+72 -4)",
+        "tsc/testdata/baselines/reference/compiler/declarationEmitCommonjsRequireComputedKey.js (+66 -0)",
+        "tsc/testdata/baselines/reference/compiler/declarationEmitCommonjsRequireComputedKey.symbols (+138 -0)",
+        "tsc/testdata/baselines/reference/compiler/declarationEmitCommonjsRequireComputedKey.types (+165 -0)",
+        "tsc/testdata/baselines/reference/compiler/declarationEmitCommonjsRequireNumericKey.js (+48 -0)",
+        "tsc/testdata/baselines/reference/compiler/declarationEmitCommonjsRequireNumericKey.symbols (+90 -0)",
+        "tsc/testdata/baselines/reference/compiler/declarationEmitCommonjsRequireNumericKey.types (+117 -0)",
+        "tsc/testdata/baselines/reference/compiler/declarationEmitCommonjsTemplateExportName.js (+23 -0)",
+        "tsc/testdata/baselines/reference/compiler/declarationEmitCommonjsTemplateExportName.symbols (+42 -0)",
+        "tsc/testdata/baselines/reference/compiler/declarationEmitCommonjsTemplateExportName.types (+55 -0)"
+      ],
+      "filesTotal": 13
+    },
+    {
+      "number": 65447,
+      "title": "Add support for setting emit flags and synthetic comments",
+      "url": "https://github.com/microsoft/TypeScript/pull/65447",
+      "author": "andrewbranch",
+      "mergedAt": "2026-11-19T20:12:34Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Continuation of #64500\nFixes https://github.com/microsoft/TypeScript/issues/64429\n\n- Addresses @weswigham's review comment\n- Extracts non-async-specific code out of async files for deduplication\n- Fixes merge conflicts\n- The Copilot review comments were pre-existing flaws in the emitter. I'll open a follow-up PR for them.",
+      "files": [
+        "packages/typescript/enums/emitFlags.d.ts (+33 -0)",
+        "packages/typescript/enums/emitFlags.js (+33 -0)",
+        "packages/typescript/src/api/async/api.ts (+15 -18)",
+        "packages/typescript/src/api/node/encoder.ts (+3 -2)",
+        "packages/typescript/src/api/printer.ts (+113 -0)",
+        "packages/typescript/src/api/proto.generated.ts (+19 -0)",
+        "packages/typescript/src/api/sync/api.ts (+17 -29)",
+        "tools/scripts/tsc/generate-enums.ts (+1 -0)",
+        "tsc/internal/api/encoder/decoder.go (+19 -10)",
+        "tsc/internal/api/enum_values_generated.go (+32 -0)"
+      ],
+      "filesTotal": 18
+    },
+    {
+      "number": 65565,
+      "title": "Generate content mapper types from json schema",
+      "url": "https://github.com/microsoft/TypeScript/pull/65565",
+      "author": "gabritto",
+      "mergedAt": "2026-11-19T20:17:39Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Similar to what we do for AST, this PR introduces a JSON schema for the content mapper protocol types, and a script for producing Go types from the schema.\n\nContent mapper implementers can then import the schema from our TypeScript package, and generate types/validation for whatever implementation language they're using.",
+      "files": [
+        "Herebyfile.mjs (+23 -7)",
+        "packages/typescript/enums/spanMapFeature.d.ts (+22 -22)",
+        "packages/typescript/enums/spanMapFeature.js (+1 -1)",
+        "packages/typescript/enums/spanMapFidelity.d.ts (+1 -1)",
+        "packages/typescript/enums/spanMapFidelity.js (+1 -1)",
+        "packages/typescript/enums/spanMapKind.d.ts (+1 -1)",
+        "packages/typescript/enums/spanMapKind.js (+1 -1)",
+        "packages/typescript/package.json (+1 -0)",
+        "packages/typescript/schemas/contentmapper.schema.json (+513 -0)",
+        "packages/typescript/src/ast/spanMap.ts (+6 -24)"
+      ],
+      "filesTotal": 28
+    },
+    {
+      "number": 65291,
+      "title": "Add order dependence tests",
+      "url": "https://github.com/microsoft/TypeScript/pull/65291",
+      "author": "jakebailey",
+      "mergedAt": "2026-11-19T21:16:54Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "For #29479\nFor #42175\nFor #43948\nFor #48135\nFor #49529\nFor #55069\nFor #55640\nFor #59401\nFor #62183\nFor #64384\nFor #64635\nFor #64710\nFor #64757\nFor #64849\nFor #65483\nFor #65508\nFor #65543\n\nThis is the first part of #65064 pulled out, adding new checker ordering tests and fuzzing\n\n---\n\nThere's a new `checkOrder` test option, which makes certain tests variant on interesting orderings, like \"what if we visit every single node before checking\" or \"what if we reverse the order of the files\" or even \"what if we use PRNG to randomly walk nodes and then check\". This up front found on the order of _500 failing tests_ we already had that were secretly order dependent. These were all fuzzed out and kept.\n\nThere are a significant number of new tests which all show various ordering bugs never before discovered.",
+      "files": [
+        "tsc/internal/compiler/checkerpool.go (+30 -11)",
+        "tsc/internal/compiler/program.go (+7 -4)",
+        "tsc/internal/testrunner/compiler_runner.go (+23 -1)",
+        "tsc/internal/testutil/baseline/baseline.go (+2 -0)",
+        "tsc/internal/testutil/harnessutil/checkorderfuzz.go (+515 -0)",
+        "tsc/internal/testutil/harnessutil/checkorderfuzz_ls.go (+259 -0)",
+        "tsc/internal/testutil/harnessutil/harnessutil.go (+187 -5)",
+        "tsc/testdata/baselines/reference/compiler/baseConstraintDepthCheckOrder(checkorder=default).errors.txt (+19 -0)",
+        "tsc/testdata/baselines/reference/compiler/baseConstraintDepthCheckOrder(checkorder=default).symbols (+141 -0)",
+        "tsc/testdata/baselines/reference/compiler/baseConstraintDepthCheckOrder(checkorder=default).types (+24 -0)"
+      ],
+      "filesTotal": 964
+    },
+    {
+      "number": 65043,
+      "title": "Speed up property and index signature lookups",
+      "url": "https://github.com/microsoft/TypeScript/pull/65043",
+      "author": "jakebailey",
+      "mergedAt": "2026-11-19T22:41:58Z",
+      "labels": [
+        "Domain: Performance",
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Thanks @teamchong for finding these!\n\nFWIW this looks way better if you view each commit without whitespace, or at least the whole thing https://github.com/microsoft/TypeScript/pull/65043/changes?w=1",
+      "files": [
+        "tsc/internal/checker/checker.go (+235 -154)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 65562,
+      "title": "Cache homomorphic mapped type constituent instantiations under their re-instantiation key",
+      "url": "https://github.com/microsoft/TypeScript/pull/65562",
+      "author": "RyanCavanaugh",
+      "mergedAt": "2026-11-19T23:06:50Z",
+      "labels": [
+        "Domain: Performance",
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "An aliased homomorphic mapped type such as `type Options = Partial<{ verbose: boolean }>` gets a structurally identical duplicate each time it is instantiated again. This shows up as repeated union members. It also makes inference quadratic (`inferFromMatchingTypes` falls back to `isTypeIdenticalTo`) and causes spurious TS2859 errors.\n\n```ts\ntype Options = Partial<{ verbose: boolean }>;\ndeclare const values: (Options | string)[];\nconst both = either(values[0], values.map(v => v)[0]);\n// before: string | Partial<{ verbose: boolean; }> | Partial<{ verbose: boolean; }>\n// after:  string | Partial<{ verbose: boolean; }>\n```\n\n### Root cause\n- `getObjectTypeInstantiation` caches under `(outer type args, alias)`. Here that key is `([{verbose}], Options)`.\n- The homomorphic path in `instantiateMappedType` builds each constituent with `instantiateAnonymousType` directly, so the constituent is never cached. It gets the alias `Partial<{verbose}>`.\n- Instantiating that result again looks up `([{verbose}], Partial<{verbose}>)`. Nothing is stored there, so a duplicate is created.\n- The same happens for union arguments (`Partial<A | B>`) and for separate aliases of one instantiation (`type A1 = Partial<N>; type A2 = Partial<N>`).\n\n### Change (`checker.go`)\n- New `getMappedTypeConstituentInstantiation` stores each constituent in the mapped type's `instantiations` map. The key is `(mapper applied to the outer type parameters, instantiateTypeAlias(t.alias, mapper))`, which is exactly the key r\n…(truncated)",
+      "files": [
+        "tsc/internal/checker/checker.go (+25 -3)",
+        "tsc/testdata/baselines/reference/compiler/declarationEmitUnserializableTypes.types (+1 -1)",
+        "tsc/testdata/baselines/reference/compiler/homomorphicMappedTypeReinstantiation.symbols (+156 -0)",
+        "tsc/testdata/baselines/reference/compiler/homomorphicMappedTypeReinstantiation.types (+165 -0)",
+        "tsc/testdata/baselines/reference/compiler/homomorphicMappedTypeReinstantiationOverlappingParameters.symbols (+122 -0)",
+        "tsc/testdata/baselines/reference/compiler/homomorphicMappedTypeReinstantiationOverlappingParameters.types (+92 -0)",
+        "tsc/testdata/tests/cases/compiler/homomorphicMappedTypeReinstantiation.ts (+35 -0)",
+        "tsc/testdata/tests/cases/compiler/homomorphicMappedTypeReinstantiationLargeUnion.ts (+16 -0)",
+        "tsc/testdata/tests/cases/compiler/homomorphicMappedTypeReinstantiationOverlappingParameters.ts (+27 -0)"
+      ],
+      "filesTotal": 9
+    },
+    {
+      "number": 65585,
+      "title": "[api] Checker node builder APIs",
+      "url": "https://github.com/microsoft/TypeScript/pull/65585",
+      "author": "andrewbranch",
+      "mergedAt": "2026-11-20T00:43:10Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "- `Checker.indexInfoToIndexSignatureDeclaration`\n- `Checker.signatureToString`\n- `Checker.symbolToEntityName`\n- `Checker.symbolToExpression`\n- `Checker.symbolToParameterDeclaration`\n- `Checker.symbolToString`\n- `Checker.symbolToTypeParameterDeclarations`\n- `Checker.typeParameterToDeclaration`\n- `Checker.typePredicateToString`",
+      "files": [
+        "packages/typescript/enums/symbolFormatFlags.d.ts (+11 -0)",
+        "packages/typescript/enums/symbolFormatFlags.js (+11 -0)",
+        "packages/typescript/src/api/async/api.ts (+117 -1)",
+        "packages/typescript/src/api/proto.generated.ts (+83 -0)",
+        "packages/typescript/src/api/sync/api.ts (+319 -1)",
+        "tools/scripts/tsc/generate-enums.ts (+1 -0)",
+        "tsc/internal/api/checker_serialization.go (+204 -0)",
+        "tsc/internal/api/enum_values_generated.go (+9 -0)",
+        "tsc/internal/api/proto.go (+74 -0)",
+        "tsc/internal/api/session.go (+71 -0)"
+      ],
+      "filesTotal": 15
+    },
+    {
+      "number": 65587,
+      "title": "[api] Diagnostic utility APIs",
+      "url": "https://github.com/microsoft/TypeScript/pull/65587",
+      "author": "andrewbranch",
+      "mergedAt": "2026-11-20T00:43:10Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "- `flattenDiagnosticMessage`\n- `sortAndDeduplicateDiagnostics`",
+      "files": [
+        "packages/typescript/src/api/async/api.ts (+2 -1)",
+        "packages/typescript/src/api/diagnosticFormatter.ts (+2 -1)",
+        "packages/typescript/src/api/diagnosticUtils.ts (+50 -0)",
+        "packages/typescript/src/api/sync/api.ts (+2 -1)",
+        "packages/typescript/test/diagnosticFormatter.test.ts (+89 -0)"
+      ],
+      "filesTotal": 5
+    },
+    {
+      "number": 65588,
+      "title": "[api] export existing JSDoc helpers",
+      "url": "https://github.com/microsoft/TypeScript/pull/65588",
+      "author": "andrewbranch",
+      "mergedAt": "2026-11-20T00:43:10Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Found by #64749\n\n- `getJSDocParameterTags`\n- `getJSDocTypeParameterTags`\n- `isJSDocLinkLike`",
+      "files": [
+        "packages/typescript/src/ast/is.ts (+4 -1)",
+        "packages/typescript/src/ast/jsdoc.ts (+4 -2)",
+        "packages/typescript/test/sync/ast.test.ts (+82 -0)"
+      ],
+      "filesTotal": 3
+    },
+    {
+      "number": 65589,
+      "title": "[api] Checker query APIs",
+      "url": "https://github.com/microsoft/TypeScript/pull/65589",
+      "author": "andrewbranch",
+      "mergedAt": "2026-11-20T01:18:06Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "- `Checker.getRootSymbols`\n- `Checker.getSymbolsOfParameterPropertyDeclaration`\n- `Checker.getTypeArgumentsForResolvedSignature`\n- `Checker.getTypeOfAssignmentPattern`\n- `Checker.isOptionalParameter`\n- `Checker.isValidPropertyAccess`\n- `Signature.getTypeArguments`",
+      "files": [
+        "packages/typescript/src/api/async/api.ts (+71 -0)",
+        "packages/typescript/src/api/proto.generated.ts (+37 -7)",
+        "packages/typescript/src/api/sync/api.ts (+191 -0)",
+        "tsc/internal/api/proto.go (+32 -8)",
+        "tsc/internal/api/session.go (+148 -0)",
+        "tsc/internal/checker/services.go (+16 -0)",
+        "packages/typescript/test/async/api.test.ts (+219 -0)",
+        "packages/typescript/test/sync/api-generators.test.ts (+20 -0)",
+        "packages/typescript/test/sync/api.test.ts (+219 -0)"
+      ],
+      "filesTotal": 9
+    }
+  ],
+  "errors": [],
+  "excluded": {
+    "bots": {
+      "Copilot": 5,
+      "typescript-automation[bot]": 1
+    }
+  }
+}
