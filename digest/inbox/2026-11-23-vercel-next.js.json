@@ -1,0 +1,496 @@
+{
+  "kind": "repo",
+  "repo": "vercel/next.js",
+  "branch": "canary",
+  "collectedAt": "2026-11-23T01:49:00Z",
+  "range": {
+    "from": "2026-11-20T00:57:39Z",
+    "to": "2026-11-23T01:49:00Z"
+  },
+  "maxPrs": 60,
+  "latest": {
+    "stable": {
+      "tag": "v16.4.6",
+      "publishedAt": "2026-11-09T20:27:17Z",
+      "url": "https://github.com/vercel/next.js/releases/tag/v16.4.6"
+    },
+    "prerelease": {
+      "tag": "v16.5.0-canary.61",
+      "publishedAt": "2026-11-22T23:42:54Z",
+      "url": "https://github.com/vercel/next.js/releases/tag/v16.5.0-canary.61"
+    }
+  },
+  "releasesInRange": [
+    {
+      "tag": "v16.5.0-canary.58",
+      "name": "v16.5.0-canary.58",
+      "publishedAt": "2026-11-20T08:35:54Z",
+      "url": "https://github.com/vercel/next.js/releases/tag/v16.5.0-canary.58",
+      "prerelease": true
+    },
+    {
+      "tag": "v16.5.0-canary.59",
+      "name": "v16.5.0-canary.59",
+      "publishedAt": "2026-11-20T23:42:12Z",
+      "url": "https://github.com/vercel/next.js/releases/tag/v16.5.0-canary.59",
+      "prerelease": true
+    },
+    {
+      "tag": "v16.5.0-canary.60",
+      "name": "v16.5.0-canary.60",
+      "publishedAt": "2026-11-21T23:43:40Z",
+      "url": "https://github.com/vercel/next.js/releases/tag/v16.5.0-canary.60",
+      "prerelease": true
+    },
+    {
+      "tag": "v16.5.0-canary.61",
+      "name": "v16.5.0-canary.61",
+      "publishedAt": "2026-11-22T23:42:54Z",
+      "url": "https://github.com/vercel/next.js/releases/tag/v16.5.0-canary.61",
+      "prerelease": true
+    }
+  ],
+  "prs": [
+    {
+      "number": 100297,
+      "title": "Replace jest-worker with custom worker pool",
+      "url": "https://github.com/vercel/next.js/pull/100297",
+      "author": "sokra",
+      "mergedAt": "2026-11-20T08:02:58Z",
+      "labels": [
+        "type: next",
+        "Turbopack",
+        "created-by: Turbopack team",
+        "tests"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.5.0-canary.61",
+      "body": "### What?\n\nReplaces the vendored `jest-worker` (and the `lib/worker.ts` wrapper around it) with a purpose-built worker pool in `packages/next/src/lib/worker/`. Every Next.js worker uses it: static generation/export, build traces, type checking, the webpack build worker, the minifier, and the dev server's static-paths, dev-validation and `'use cache'` probe workers. The compiled `jest-worker` bundle, its types, its taskfile entry and the devDependency are removed.\n\n### Why?\n\n- `jest-worker` is built for Jest's needs. It spawns every worker up front, has no per-worker concurrency or boot throttling, restarts the whole pool when one worker hangs, and hides worker failures behind generic messages (`Call retries were exceeded`, `Jest worker encountered … child process exceptions`).\n- The `lib/worker.ts` wrapper had to reach into jest-worker's private fields to detect crashes, which only worked for child processes.\n- A pool we own lets builds spawn only the workers they need, and makes crash handling, flag forwarding and shutdown behave the same for child processes and worker threads.\n\n### How?\n\n| File | Purpose |\n|------|---------|\n| `worker-pool.ts` | Low-level pool: lazy spawning, per-worker concurrency, boot throttling, task queue, crash recovery, graceful shutdown |\n| `index.ts` | High-level `Worker`: exposed methods, retries/timeouts, Node.js flag forwarding, debugger re-attachment, color, output forwarding |\n| `worker-child-common.ts`, `worker-process-child.ts`, `worker-thre\n…(truncated)",
+      "files": [
+        "crates/next-api/src/next_server_nft.rs (+3 -1)",
+        "packages/next/next-runtime.webpack-config.js (+1 -1)",
+        "packages/next/package.json (+0 -1)",
+        "packages/next/src/build/collect-build-traces.ts (+3 -3)",
+        "packages/next/src/build/index.ts (+42 -14)",
+        "packages/next/src/build/type-check.ts (+52 -65)",
+        "packages/next/src/build/webpack-build/index.ts (+4 -5)",
+        "packages/next/src/build/webpack/plugins/minify-webpack-plugin/src/index.ts (+1 -1)",
+        "packages/next/src/cli/next-build.ts (+18 -0)",
+        "packages/next/src/cli/next-dev.ts (+36 -10)"
+      ],
+      "filesTotal": 50
+    },
+    {
+      "number": 100454,
+      "title": "examples: Update storage integrations and remove Grafbase and Xata examples",
+      "url": "https://github.com/vercel/next.js/pull/100454",
+      "author": "icyJoseph",
+      "mergedAt": "2026-11-20T09:38:14Z",
+      "labels": [
+        "examples"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.5.0-canary.61",
+      "body": "## Summary\n\n- `with-redis`: switch from `@vercel/kv` to `@upstash/redis` (`Redis.fromEnv()`), and point the deploy buttons at the Upstash Marketplace integration instead of the retired Vercel KV store.\n- `next-forms`: point the deploy button at the Neon Marketplace integration instead of the retired Vercel Postgres store, and read only `DATABASE_URL`.\n- Remove `with-grafbase` (Grafbase platform sunset) and `with-xata` (Xata Lite retired Feb 2026, `@xata.io/client` deprecated).\n\n### Commits\n\n- Switch with-redis example from @vercel/kv to @upstash/redis\n- Point next-forms deploy button at Neon\n- Remove with-grafbase and with-xata examples",
+      "files": [
+        "examples/next-forms/.env.example (+1 -1)",
+        "examples/next-forms/app/actions.ts (+1 -1)",
+        "examples/next-forms/app/page.tsx (+1 -1)",
+        "examples/with-grafbase/.env.local.example (+0 -2)",
+        "examples/with-grafbase/.gitignore (+0 -42)",
+        "examples/with-grafbase/.vscode/settings.json (+0 -4)",
+        "examples/with-grafbase/app/globals.css (+0 -3)",
+        "examples/with-grafbase/app/layout.tsx (+0 -85)",
+        "examples/with-grafbase/app/page.tsx (+0 -11)",
+        "examples/with-grafbase/app/posts/[slug]/page.tsx (+0 -30)"
+      ],
+      "filesTotal": 44
+    },
+    {
+      "number": 101638,
+      "title": "Write Turbopack dist dir metadata from Rust",
+      "url": "https://github.com/vercel/next.js/pull/101638",
+      "author": "sokra",
+      "mergedAt": "2026-11-20T09:46:34Z",
+      "labels": [
+        "type: next",
+        "Turbopack",
+        "created-by: Turbopack team",
+        "tests"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.5.0-canary.61",
+      "body": "### What?\n\nTurbopack now writes the two dist dir files that do not belong to any entrypoint itself, when the project is created:\n\n- `turbopack`: an empty marker file that says the output was produced by Turbopack.\n- `package.json`: `{\"type\": \"commonjs\"}`, so files in the dist dir use CommonJS handling even when the app's own `package.json` has `\"type\": \"module\"`.\n\nThis applies to both `next build` and `next dev` with Turbopack. Webpack keeps its existing JavaScript write of `package.json`.\n\n### Why?\n\nIt is the base for https://github.com/vercel/next.js/pull/101521, which removes stale build output with Turbopack's write tracking instead of cleaning the dist dir upfront. When these files are written by Turbopack's output filesystem, they count as Turbopack writes, so the JavaScript build no longer has to tell the sweep to keep them.\n\n### How?\n\n- `Project::write_dist_dir_files` emits two normal output-filesystem write effects under `node_root`.\n- `projectNew` applies these effects before it resolves, so they exist before any dist dir code runs and before compilation starts.\n- The Turbopack-only JavaScript writes are removed from the production build and the Turbopack dev server. In dev the marker is now also written, under `.next/dev`.\n- A new e2e fixture uses `\"type\": \"module\"` and checks that the app runs, that `<distDir>/package.json` is CommonJS, and that the marker exists only for Turbopack.\n\n### Verification\n\n- `pnpm test-dev-turbo test/e2e/app-dir/dist-dir-files/dist-dir\n…(truncated)",
+      "files": [
+        "crates/next-api/src/project.rs (+20 -0)",
+        "crates/next-napi-bindings/src/next_api/project.rs (+24 -0)",
+        "packages/next/src/build/index.ts (+7 -4)",
+        "packages/next/src/build/turbopack-build/impl.ts (+2 -6)",
+        "packages/next/src/server/dev/hot-reloader-turbopack.ts (+3 -11)",
+        "test/e2e/app-dir/dist-dir-files/app/layout.tsx (+9 -0)",
+        "test/e2e/app-dir/dist-dir-files/app/page.tsx (+3 -0)",
+        "test/e2e/app-dir/dist-dir-files/dist-dir-files.test.ts (+30 -0)",
+        "test/e2e/app-dir/dist-dir-files/next.config.ts (+5 -0)",
+        "test/e2e/app-dir/turbopack-portable-build-cache/turbopack-portable-build-cache.test.ts (+4 -0)"
+      ],
+      "filesTotal": 10
+    },
+    {
+      "number": 102130,
+      "title": "Fix NODE_ENV evaluation through default process imports",
+      "url": "https://github.com/vercel/next.js/pull/102130",
+      "author": "mischnic",
+      "mergedAt": "2026-11-20T11:01:01Z",
+      "labels": [
+        "Turbopack",
+        "created-by: Turbopack team"
+      ],
+      "hint": "fix",
+      "release": "📦 v16.5.0-canary.61",
+      "body": "## What?\n\n  Fix Turbopack’s compile-time evaluation of process.env.NODE_ENV when process is default-imported from process or node:process.\n\n## Why?\n\n  Default imports should behave like global process and namespace imports.\n\n## How?\n\n  Handle the default export as a known process object, following the existing builtin-module pattern.",
+      "files": [
+        "turbopack/crates/turbopack-ecmascript/src/analyzer/mod.rs (+3 -1)",
+        "turbopack/crates/turbopack-ecmascript/src/analyzer/well_known/kinds.rs (+3 -2)",
+        "turbopack/crates/turbopack-ecmascript/src/analyzer/well_known/mod.rs (+13 -13)",
+        "turbopack/crates/turbopack-ecmascript/src/references/mod.rs (+1 -1)",
+        "turbopack/crates/turbopack-tests/tests/execution/turbopack/basic/comptime/input/index.js (+51 -0)"
+      ],
+      "filesTotal": 5
+    },
+    {
+      "number": 102135,
+      "title": "Turbopack: shrink slow tests under Miri",
+      "url": "https://github.com/vercel/next.js/pull/102135",
+      "author": "mischnic",
+      "mergedAt": "2026-11-20T12:52:41Z",
+      "labels": [
+        "Turbopack",
+        "created-by: Turbopack team"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.5.0-canary.61",
+      "body": "### What?\n\nShrinks the inputs of the slowest Turbopack unit tests when they run under Miri. Native test inputs are unchanged.\n\n### Why?\n\nThe `test cargo unit (miri)` job runs the explicit package list in `packages/next-swc/package.json` (`turbo-persistence`, `turbo-rcstr`, `turbo-tasks-malloc`). In a recent run it took 1292s. The individual test times added up to about 5387s, and a few tests had inputs sized for native runs but executed in the Miri interpreter, which made the job wait on a long tail:\n\n| Test | Miri time on CI |\n| --- | --- |\n| `batch_get_misses_outside_last_sst_range` (2 cases) | ~1240s |\n| `merge_iter::tests::test_matches_sorting` | ~690s |\n| the two compaction tombstone tests | ~270–300s each |\n| `batch_get_callback_*` (4 cases) | ~115s each |\n| `memory_usage_is_reported_and_tracks_a_large_allocation` | ~86s |\n\n### How?\n\nThe Miri-only reductions follow the existing `cfg(miri)` patterns in these crates:\n\n- `batch_get_misses_outside_last_sst_range` runs only its small key count under Miri, which stays below the parallel threshold. `callback_test_batch_sizes()` already does the same.\n- The two compaction tombstone tests share a key count: 200 under Miri, 2000 natively. With temporary instrumentation I checked natively that 200 keys select the same compactions as 2000, so the tests still compact.\n- The `batch_get` callback tests build their database with fewer keys under Miri.\n- `test_matches_sorting` runs one random round per input count under Miri, still for \n…(truncated)",
+      "files": [
+        "turbopack/crates/turbo-persistence/src/merge_iter.rs (+3 -1)",
+        "turbopack/crates/turbo-persistence/src/tests.rs (+18 -13)",
+        "turbopack/crates/turbo-tasks-malloc/src/lib.rs (+7 -2)"
+      ],
+      "filesTotal": 3
+    },
+    {
+      "number": 102092,
+      "title": "examples: remove examples built on abandoned libraries",
+      "url": "https://github.com/vercel/next.js/pull/102092",
+      "author": "icyJoseph",
+      "mergedAt": "2026-11-20T14:03:28Z",
+      "labels": [
+        "examples",
+        "Documentation"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.5.0-canary.61",
+      "body": "First cleanup pass under the [inclusion criteria](https://github.com/vercel/next.js/tree/canary/examples#inclusion-criteria) (#93300), section 4: *\"It depends on a library or vendor that has been archived, sunset, or officially deprecated.\"*\n\nThis pass covers only examples whose main library is archived on GitHub, has had no release since 2021 or earlier, or whose vendor discontinued the product. Examples whose library was renamed or moved to a successor package (Mux, NextUI/HeroUI, Temporal, Axiom, …) and CMS examples are left for later passes.\n\n| Example | Reason | Where to look instead |\n|---|---|---|\n| `with-realm-web` | `realm-web` is deprecated by MongoDB ([DEPRECATION.md](https://github.com/realm/realm-js/blob/main/DEPRECATION.md)) | MongoDB Atlas docs |\n| `with-stitches` | `@stitches/react` repo archived, last release 2022 | — |\n| `with-rematch` | `@rematch/core` repo archived, last release 2021 | — |\n| `with-next-page-transitions` | `next-page-transitions` repo archived, last release 2019 | [View Transitions](https://nextjs.org/docs/app/guides/view-transitions) |\n| `with-joi` | `next-joi` repo archived, last release 2021 | — |\n| `with-nhost-auth-realtime-graphql` | Every Nhost package it uses is deprecated (`nhost-js-sdk` repo archived) | Nhost docs |\n| `with-particles` | `react-tsparticles` deprecated and archived | `@tsparticles/react` docs |\n| `with-reflux` | `reflux`, last release 2017 | — |\n| `with-react-toolbox` | `react-toolbox`, last release 2018 | — |\n| `wit\n…(truncated)",
+      "files": [
+        "examples/with-cxs/.gitignore (+0 -40)",
+        "examples/with-cxs/package.json (+0 -21)",
+        "examples/with-cxs/pages/_document.tsx (+0 -35)",
+        "examples/with-cxs/pages/index.tsx (+0 -29)",
+        "examples/with-cxs/tsconfig.json (+0 -20)",
+        "examples/with-electron-typescript/.gitignore (+0 -40)",
+        "examples/with-electron-typescript/electron-src/electron-next.d.ts (+0 -11)",
+        "examples/with-electron-typescript/electron-src/index.ts (+0 -42)",
+        "examples/with-electron-typescript/electron-src/preload.ts (+0 -16)",
+        "examples/with-electron-typescript/electron-src/tsconfig.json (+0 -24)"
+      ],
+      "filesTotal": 163
+    },
+    {
+      "number": 102142,
+      "title": "turbo-tasks: re-check job counters while stopping",
+      "url": "https://github.com/vercel/next.js/pull/102142",
+      "author": "sokra",
+      "mergedAt": "2026-11-20T14:44:29Z",
+      "labels": [
+        "Turbopack",
+        "created-by: Turbopack team"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.5.0-canary.61",
+      "body": "### What?\n\n`TurboTasks::stop_and_wait` (and `wait_background_done`) now wait until the foreground/background job counters actually read 0. Before, a single wake-up was enough to proceed. This fixes a rare abort when turbo-tasks shuts down:\n\n```\ntask TaskId 1073741954 (task, MustExist): task is missing in memory or persistent storage — a stale reference to an already-collected or never-created task\n```\n\nThis was seen in `turbo-tasks-backend/tests/collectibles_take_batch.rs` on CI.\n\n### Why?\n\n`stop_and_wait` registered a listener on `event_foreground_done`, saw a non-zero counter, awaited **one** notification, and then called `backend.stop()`. `finish_foreground_job` sends that notification only *after* it decremented the counter (and ran `idle_start` and the stats code). So the notification for an **earlier** drop to 0 can arrive after new jobs began.\n\nIn the test harness, the sequence is:\n1. Run N's `run_once` Once task finishes, and the counter goes 1 → 0. Its thread is delayed before notifying.\n2. Run N+1 starts (0 → 1). Its Once task sends its result through `tx.send`, so the harness calls `stop_and_wait`, but the task is still finishing (`Completion::cell()`, `task_execution_completed`).\n3. The delayed notification from step 1 wakes `stop_and_wait` with the counter still at 1. `backend.stop()` drops storage under the running Once task, which then can't find its own transient task → abort.\n\nEvidence:\n- Counter-transition traces from natural failures show `fg check = 1` → `\n…(truncated)",
+      "files": [
+        "turbopack/crates/turbo-tasks/src/manager.rs (+63 -31)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 102145,
+      "title": "test: wait for destination render in dynamic-param casing navigation test",
+      "url": "https://github.com/vercel/next.js/pull/102145",
+      "author": "sokra",
+      "mergedAt": "2026-11-20T15:23:11Z",
+      "labels": [
+        "created-by: Turbopack team",
+        "tests"
+      ],
+      "hint": "other",
+      "release": "📦 v16.5.0-canary.61",
+      "filesTotal": 3
+    },
+    {
+      "number": 102071,
+      "title": "docs: remove generic agent workflow guidance",
+      "url": "https://github.com/vercel/next.js/pull/102071",
+      "author": "kassens",
+      "mergedAt": "2026-11-20T17:45:31Z",
+      "hint": "other",
+      "release": "📦 v16.5.0-canary.61",
+      "filesTotal": 1
+    },
+    {
+      "number": 101980,
+      "title": "Turbopack: report unreadable filesystem cache files clearly",
+      "url": "https://github.com/vercel/next.js/pull/101980",
+      "author": "lukesandberg",
+      "mergedAt": "2026-11-20T18:23:18Z",
+      "labels": [
+        "Turbopack",
+        "created-by: Turbopack team"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.5.0-canary.61",
+      "body": "### What?\n\nWhen Turbopack's filesystem cache becomes unreadable while it's in use (a cache file is deleted or modified after startup), Turbopack now reports a clear error instead of a generic internal-error panic. The error names the affected cache file and the cache directory and explains what to do. It no longer shows the \"An unexpected Turbopack error occurred … report this error\" banner or the bug-report link.\n\nThe failing operation still fails as before: there's no automatic restart, and a partially restored task graph is never reused. When invalidation on panic is enabled (the default), the cache is still poisoned so the next start rebuilds it. With `TURBO_ENGINE_SKIP_INVALIDATE_ON_PANIC` / `__NEXT_TEST_MODE` nothing is poisoned, and the message asks to delete the cache directory manually.\n\n### Why?\n\nSST and blob files are read lazily. If one disappears or is modified after startup (or fails its checksum), restoring a task panics with `Failed to restore … for task …`. The user then sees an opaque internal error that asks them to file a bug, even though the cause is usually damage from outside Turbopack.\n\nTreating such reads as cache misses isn't safe, because other restored tasks may already depend on the missing state. So this keeps the panic but makes it typed and actionable.\n\n### How?\n\n- **turbo-persistence**: lazy SST opens and reads, SST block checksum mismatches, and blob open/read/checksum failures are wrapped in a new `CacheFileUnreadable` marker naming the file\n…(truncated)",
+      "files": [
+        "crates/next-napi-bindings/src/lib.rs (+12 -1)",
+        "crates/next-napi-bindings/src/next_api/cache_unreadable_banner.rs (+62 -0)",
+        "crates/next-napi-bindings/src/next_api/mod.rs (+1 -0)",
+        "crates/next-napi-bindings/src/next_api/turbopack_ctx.rs (+126 -48)",
+        "turbopack/crates/turbo-persistence/src/db.rs (+43 -27)",
+        "turbopack/crates/turbo-persistence/src/lib.rs (+2 -0)",
+        "turbopack/crates/turbo-persistence/src/meta_file.rs (+2 -0)",
+        "turbopack/crates/turbo-persistence/src/static_sorted_file.rs (+11 -6)",
+        "turbopack/crates/turbo-persistence/src/tests.rs (+293 -0)",
+        "turbopack/crates/turbo-persistence/src/unreadable.rs (+129 -0)"
+      ],
+      "filesTotal": 19
+    },
+    {
+      "number": 102099,
+      "title": "Turbopack: keep ?server-data on Pages data endpoint _app/_document modules",
+      "url": "https://github.com/vercel/next.js/pull/102099",
+      "author": "lukesandberg",
+      "mergedAt": "2026-11-20T20:28:05Z",
+      "labels": [
+        "Turbopack",
+        "created-by: Turbopack team",
+        "tests"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.5.0-canary.61",
+      "body": "### What?\n\nFixes the dev-only Pages Router data endpoint so its `/_app` and `/_document` modules keep the `?server-data` query, as the code already intended.\n\n### Why?\n\n`create_page_ssr_entry_module` reads the page source's query and copies it onto the `/_app` / `/_document` modules it creates. The read happened after `source` had been shadowed by the generated template source, so the query was always empty. As a result, the data endpoint's `/_app` / `/_document` modules got the same idents as the HTML endpoint's, but with a different reference type.\n\nThis doesn't show up today because every dev endpoint has its own module graph. Once both endpoints share one graph (#102098), the debug-build `Duplicate module idents in graph` check fails.\n\n### How?\n\nRead the query from the page source before it is shadowed.\n\n### Verification\n\n- `cargo check -p next-core`.\n- On top of #102098, which puts both endpoints in one dev graph: a debug-build dev server for a fixture with both App and Pages routes. Before the fix, `/legacy` (a Pages route) failed with `Duplicate module idents in graph`. After the fix, `/legacy`, `/a` (an App route) and `/api/hello` all return 200.\n- No regression test in this PR: the bug can't be observed on its own. Today every dev endpoint has its own module graph, so the colliding modules never meet, and the duplicate-ident check only runs in debug builds. The `single-dev-module-graph` test in #102098 covers it: Pages HTML and data endpoints share the graph there, a\n…(truncated)",
+      "files": [
+        "crates/next-core/src/next_pages/page_entry.rs (+5 -5)",
+        "test/development/mcp-server/mcp-server-get-compilation-issues-pages.test.ts (+43 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 101172,
+      "title": "Turbopack: take next/dynamic loader availability from chunking for the loadable manifest",
+      "url": "https://github.com/vercel/next.js/pull/101172",
+      "author": "lukesandberg",
+      "mergedAt": "2026-11-20T21:49:32Z",
+      "labels": [
+        "Turbopack",
+        "created-by: Turbopack team",
+        "tests"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.5.0-canary.61",
+      "body": "## Summary\n\nFixes #100293. Fixes #99149.\n\nWith Turbopack, a route's `react-loadable-manifest.json` could name `next/dynamic` chunks that the client build never emits. The SSR HTML then preloads them (`<link rel=\"preload\" as=\"script\">`) and every SSR of that route requests a 404. The page still works, but the `next/dynamic` island loads later than it should.\n\n**Why:** the manifest didn't read the async loaders that chunking emitted. `collect_next_dynamic_chunks` rebuilt each loader for the manifest and re-derived the availability it should be created with, duplicating logic in `make_chunk_group`. Two known drifts:\n\n- **#100293 (production, App Router):** a client component with `next/dynamic` imports is rendered by a layout and by the page, and the page makes some of the target's modules available. The manifest used the page's chunk group availability, but the loader that is actually emitted is created by the layout's chunk group.\n- **#99149 (dev):** `make_chunk_group` creates loaders with `in_async_module()` availability when nested async availability is off, but the manifest didn't apply that flag. #99150 fixes this by applying the flag in the manifest too.\n\nBoth are the same class of bug. This PR removes the re-derivation instead of mirroring each rule.\n\n**How:**\n\n- `make_chunk_group` records, for every async loader it creates, the canonical availability it passes to `async_loader_chunk_item`. The record is a keyed cell (`AsyncLoaderAvailabilityMap`) read per module.\n- `Chu\n…(truncated)",
+      "files": [
+        "crates/next-api/src/app.rs (+2 -2)",
+        "crates/next-api/src/dynamic_imports.rs (+190 -31)",
+        "crates/next-api/src/module_graph.rs (+118 -48)",
+        "crates/next-api/src/pages.rs (+22 -21)",
+        "crates/next-core/src/next_app/app_client_references_chunks.rs (+1 -0)",
+        "turbopack/crates/turbopack-browser/src/chunking_context.rs (+5 -0)",
+        "turbopack/crates/turbopack-core/src/chunk/chunk_group.rs (+19 -4)",
+        "turbopack/crates/turbopack-core/src/chunk/chunking_context.rs (+50 -0)",
+        "turbopack/crates/turbopack-core/src/chunk/mod.rs (+4 -4)",
+        "turbopack/crates/turbopack-ecmascript/src/async_chunk/module.rs (+30 -11)"
+      ],
+      "filesTotal": 57
+    },
+    {
+      "number": 102082,
+      "title": "switchyard: restore 'in front of' in three test comments",
+      "url": "https://github.com/vercel/next.js/pull/102082",
+      "author": "jamiboym",
+      "mergedAt": "2026-11-20T22:27:44Z",
+      "labels": [
+        "type: next"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.5.0-canary.61",
+      "body": "### What?\n\nRestores \"in front of\" in three comments in `packages/next/src/server/switchyard/main_test.go`.\n\n### Why?\n\nThe rename to Switchyard (#102035) replaced the word \"front\" inside \"in front of\", so the comments read \"runs the proxy in switchyard of an upstream\".\n\n### Verification\n\n- `go vet ./...` in `packages/next/src/server/switchyard`.\n- Searched the repository for other \"in switchyard of\" text: none left.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)",
+      "files": [
+        "packages/next/src/server/switchyard/main_test.go (+3 -3)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 102101,
+      "title": "switchyard: tell Switchyard the app's route.go paths and workers",
+      "url": "https://github.com/vercel/next.js/pull/102101",
+      "author": "jamiboym",
+      "mergedAt": "2026-11-21T00:00:13Z",
+      "labels": [
+        "type: next",
+        "tests"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.5.0-canary.61",
+      "body": "### About this stack\n\nThese PRs let Switchyard, the experimental Go server in front of self-hosted `next start` (`__NEXT_EXPERIMENTAL_SWITCHYARD=1`, #101695 and #102035), send `route.go` requests straight to their Go worker instead of through Node. Switchyard goes direct only when Node would have passed the request to the worker unchanged, so clients get the same response either way; everything else keeps going to Node. Each PR adds one kind of request that can go direct. The stack splits #101981 for review.\n\n1. **→ This PR:** **Skeleton** (#102101): Node tells Switchyard which exact paths are route.go handlers, and which route.go workers are running. Every request still goes to Node.\n2. **Happy path** (#102102): requests to exact route.go paths go straight to the worker, with any headers, built exactly as Node would build them.\n3. **Query strings** (#102103): requests with a query that Node would pass on unchanged.\n4. **Dynamic segments and catch-alls** (#102113): `/go/users/[id]`, `[...path]` and `[[...path]]`, matched in the router's order.\n5. **basePath** (#102114): apps that set a `basePath`.\n6. **Request bodies** (#102115): POST and PUT with a body, including answers sent before the upload ends.\n7. **Early Hints** (#102116): 103 responses are dropped, as Node drops them.\n8. **Compression** (#102117): apps with `compress` on (the default), compressed the way Node does, so browser requests can go direct.\n9. **Worker threads** (#102118): each route.go worker runs Go code o\n…(truncated)",
+      "files": [
+        "packages/next/src/server/lib/native-route.external.ts (+46 -0)",
+        "packages/next/src/server/lib/render-server.ts (+3 -0)",
+        "packages/next/src/server/lib/router-server.ts (+9 -0)",
+        "packages/next/src/server/lib/router-utils/filesystem.ts (+1 -0)",
+        "packages/next/src/server/lib/start-server.ts (+10 -0)",
+        "packages/next/src/server/lib/switchyard-route-table.ts (+148 -0)",
+        "packages/next/src/server/lib/switchyard.ts (+30 -1)",
+        "packages/next/src/server/switchyard/control.go (+50 -0)",
+        "packages/next/src/server/switchyard/direct.go (+88 -0)",
+        "packages/next/src/server/switchyard/direct_test.go (+49 -0)"
+      ],
+      "filesTotal": 16
+    },
+    {
+      "number": 102192,
+      "title": "docs: update Route Handler AI SDK streaming examples",
+      "url": "https://github.com/vercel/next.js/pull/102192",
+      "author": "aurorascharff",
+      "mergedAt": "2026-11-21T19:49:30Z",
+      "labels": [
+        "Documentation"
+      ],
+      "hint": "other",
+      "release": "📦 v16.5.0-canary.61",
+      "filesTotal": 1
+    },
+    {
+      "number": 102186,
+      "title": "Turbopack: resolve app directory entries in a filesystem-independent order",
+      "url": "https://github.com/vercel/next.js/pull/102186",
+      "author": "sokra",
+      "mergedAt": "2026-11-21T21:19:06Z",
+      "labels": [
+        "Turbopack",
+        "created-by: Turbopack team",
+        "tests"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.5.0-canary.61",
+      "body": "### What?\n\nTurbopack now resolves the files in an App Router directory in sorted order, so it no longer depends on the order the filesystem returns them in.\n\nThe visible effect: when both `route.go` and `route.ts` exist in the same directory, the same handler wins on every machine. The `Conflicting App Router handlers` error is now always printed in the terminal.\n\n### Why?\n\nThis fixes the broken `canary` CI. In `test turbopack dev` and `test cache components dev`, every attempt of this test fails:\n\n- `test/e2e/app-dir/native-route-go/native-route-go.test.ts` › *reports conflicting Go and TS handlers from Rust and recovers*\n\n`get_directory_tree_internal` iterates `read_dir()` entries, which are kept in the order the OS returned them. When both route files exist, it emits the conflict issue, and then whichever file comes last becomes the route. That order depends on the filesystem: creation order on some, hash order on ext4. It changed when the CI runner image was updated.\n\n- **When `route.ts` won**, which happens locally, the request path logs the conflict.\n- **When `route.go` won**, which happens on the new CI image, the 500 is rendered via `findPageComponents` → `getCompilationErrors` → `WrappedBuildError`. That path deliberately doesn't log. The conflict only appeared in the HTML error page, so the test saw silent 500s.\n\n### How?\n\n- Sort directory entries by name before resolving them. `route.go` sorts before every JS route extension, so the JS handler consistently wins and\n…(truncated)",
+      "files": [
+        "crates/next-core/src/app_structure.rs (+6 -0)",
+        "test/e2e/app-dir/native-route-go/native-route-go.test.ts (+6 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 101254,
+      "title": "[image-optimizer] Add experimental support for @next/safe-image-optimization",
+      "url": "https://github.com/vercel/next.js/pull/101254",
+      "author": "bgw",
+      "mergedAt": "2026-11-21T23:44:14Z",
+      "labels": [
+        "type: next",
+        "Documentation",
+        "Turbopack",
+        "created-by: Turbopack team",
+        "tests"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.5.0-canary.61",
+      "body": "Setting the experimental flag uses https://github.com/vercel-labs/next-safe-image-optimization instead of sharp.",
+      "files": [
+        "crates/next-api/src/next_server_nft.rs (+22 -0)",
+        "crates/next-core/src/next_config.rs (+38 -0)",
+        "packages/next/package.json (+1 -0)",
+        "packages/next/src/build/collect-build-traces.ts (+13 -0)",
+        "packages/next/src/build/webpack/loaders/next-image-loader/blur.ts (+2 -0)",
+        "packages/next/src/lib/server-external-packages.jsonc (+2 -0)",
+        "packages/next/src/server/config-schema.ts (+9 -0)",
+        "packages/next/src/server/config-shared.ts (+66 -1)",
+        "packages/next/src/server/config.ts (+46 -0)",
+        "packages/next/src/server/image-optimizer.ts (+20 -2)"
+      ],
+      "filesTotal": 20
+    },
+    {
+      "number": 102166,
+      "title": "Stop publishing Go endpoint output after its handler is removed",
+      "url": "https://github.com/vercel/next.js/pull/102166",
+      "author": "lukesandberg",
+      "mergedAt": "2026-11-22T03:41:49Z",
+      "labels": [
+        "Turbopack",
+        "created-by: Turbopack team",
+        "tests"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.5.0-canary.61",
+      "body": "### What?\n\nIn `next dev`, a Go route or proxy whose handler file (`route.go` / `proxy.go`) has been deleted or replaced, e.g. by `route.ts`, no longer publishes any output.\n\n### Why?\n\nA Go endpoint compiles its handler's directory together with generated `main`, dispatch and handler files. These still form a valid program once the user's handler file is gone. The departed endpoint therefore kept publishing a native descriptor, an executable and its own `app-paths-manifest.json`.\n\nWhen a TypeScript route replaced the Go one, both endpoints wrote the same manifest path with different content. Server HMR then failed with:\n\n```\n[Server HMR] Update failed, re-evaluating modules: [Error: conflicting effects for the same key …]\n```\n\n### How?\n\n- `GoEndpoint::output` checks the handler's entry type before resolving the Go session or sources. The read is tracked, so recreating the file rebuilds the endpoint.\n- A missing handler, a directory or another non-file entry produces empty output. It uses the `NativeFailed { build: None }` shape that the endpoint already returns when Go routes are disabled, so no new output variant is needed. No issue is reported, because deleting a handler isn't a user error.\n- A filesystem error for the handler is reported as an error instead of being treated as a deletion.\n- Regular files and symlinks build as before, and real Go compile errors keep their existing issue reporting.\n- The `native-route-go` route-replace and active-request-drain dev tests now a\n…(truncated)",
+      "files": [
+        "crates/next-api/src/app.rs (+23 -2)",
+        "test/e2e/app-dir/native-route-go/native-route-go.test.ts (+61 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 101954,
+      "title": "Turbopack: recover from an unreadable persistent cache at startup",
+      "url": "https://github.com/vercel/next.js/pull/101954",
+      "author": "lukesandberg",
+      "mergedAt": "2026-11-22T18:09:02Z",
+      "labels": [
+        "Turbopack",
+        "created-by: Turbopack team"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.5.0-canary.61",
+      "body": "### What?\n\nTurbopack's persistent cache now recovers from two kinds of external damage at startup:\n\n- **A referenced `.sst` file is missing** (deleted or lost outside Turbopack). Before, `next dev` printed `Ready` and then the first route that needed the file panicked (`Failed to restore … Unable to open static sorted file referenced from 000000NN.meta … No such file or directory`), and the server exited. Now the database fails to open, that version's cache directory is deleted, and Turbopack starts with an empty cache. It warns: *\"Turbopack's filesystem cache has been deleted because it could not be read…\"*.\n- **Dot-prefixed files in the cache directory**, such as the `._<name>` AppleDouble sidecars macOS writes on exFAT/FAT32/network volumes. Before, every start failed with `Failed to open database: invalid digit found in string`, and the error didn't name the file. Now these files are ignored and the cache is kept.\n\n### Why?\n\nThe persistent cache is only an optimization, so damage that happened outside Turbopack should cost a cold start, not a crash. The missing-SST case reproduces on 16.3.0, 16.4.1, 16.4.2 and `16.5.0-canary.53`. It is longstanding, not a recent regression.\n\n- The existing invalidate-on-panic hook did clean up after the crash, but only for the *next* start.\n- The AppleDouble case never recovered on its own.\n\n### How?\n\n- **`turbo-persistence` `load_directory`**:\n  - skips dot-prefixed entries before parsing the sequence number;\n  - names the file when a na\n…(truncated)",
+      "files": [
+        "crates/next-napi-bindings/src/next_api/turbopack_ctx.rs (+4 -0)",
+        "turbopack/crates/turbo-persistence/src/db.rs (+48 -17)",
+        "turbopack/crates/turbo-persistence/src/tests.rs (+159 -0)",
+        "turbopack/crates/turbo-tasks-backend/src/database/db_invalidation.rs (+4 -0)",
+        "turbopack/crates/turbo-tasks-backend/src/database/db_versioning.rs (+103 -2)",
+        "turbopack/crates/turbo-tasks-backend/src/kv_backing_storage.rs (+238 -6)",
+        "turbopack/crates/turbo-tasks-backend/src/lib.rs (+3 -0)",
+        "turbopack/crates/turbo-persistence/README.md (+5 -0)"
+      ],
+      "filesTotal": 8
+    },
+    {
+      "number": 102169,
+      "title": "turbo-tasks-backend: report the caller location for missing-task panics",
+      "url": "https://github.com/vercel/next.js/pull/102169",
+      "author": "lukesandberg",
+      "mergedAt": "2026-11-22T18:30:18Z",
+      "labels": [
+        "Turbopack",
+        "created-by: Turbopack team"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.5.0-canary.61",
+      "body": "### What?\n\nWhen a turbo-tasks backend operation opens a task that must exist but is gone from both memory and persistent storage, the panic now reports the source location of the code that made the call. Previously it reported the location of the shared panic helper.\n\nThis isn't a bugfix just a diagnostics improvement for a future issue report.\n\n### Why?\n\nA long-running `next dev` session with GC enabled hit this panic:\n\n```\npanicked at turbopack/crates/turbo-tasks-backend/src/backend/operation/mod.rs:944:5:\ntask TaskId 15432986 (task, MustExist): task is missing in memory or persistent storage — a stale reference to an already-collected or never-created task\n```\n\n`mod.rs:944` is the `panic!` inside `panic_missing_task`, so the message doesn't say which code held the stale task id. Release binaries rarely produce usable backtraces, so the panic location is the main clue we get from these reports.\n\nThere is no test added for this because a regression test would be brittle and require us to introduce hooks to enforce what _should_ be an impossible panic case.",
+      "files": [
+        "turbopack/crates/turbo-tasks-backend/src/backend/operation/mod.rs (+6 -0)"
+      ],
+      "filesTotal": 1
+    }
+  ],
+  "errors": []
+}

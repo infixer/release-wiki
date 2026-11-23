@@ -1,0 +1,702 @@
+{
+  "kind": "repo",
+  "repo": "oxc-project/oxc",
+  "branch": "main",
+  "collectedAt": "2026-11-23T01:49:00Z",
+  "range": {
+    "from": "2026-11-20T00:13:37Z",
+    "to": "2026-11-23T01:49:00Z"
+  },
+  "maxPrs": 30,
+  "latest": {
+    "stable": {
+      "tag": "oxlint_v1.94.0",
+      "publishedAt": "2026-11-16T12:26:24Z",
+      "url": "https://github.com/oxc-project/oxc/releases/tag/oxlint_v1.94.0"
+    },
+    "prerelease": null
+  },
+  "releasesInRange": [],
+  "prs": [
+    {
+      "number": 29865,
+      "title": "feat(minifier,ecmascript): fold additive zero and safe offsets on int32/uint32 expressions",
+      "url": "https://github.com/oxc-project/oxc/pull/29865",
+      "author": "AndreRaz",
+      "mergedAt": "2026-11-20T04:11:56Z",
+      "labels": [
+        "A-minifier",
+        "A-ecmascript"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "Closes #20431\n\nThe minifier did not eliminate additive `+ 0` / `- 0` or combine consecutive constant additive offsets on expressions already guaranteed by `IsInt32OrUint32` to evaluate to an `i32` or `u32` (such as bitwise shift results).\n\n### Example\n\nInput ([playground for this example](https://playground.oxc.rs/?t=codegen&options=%7B%22run%22%3A%7B%22compress%22%3Atrue%2C%22mangle%22%3Afalse%2C%22whitespace%22%3Afalse%7D%2C%22parser%22%3A%7B%22extension%22%3A%22mjs%22%7D%7D&code=const+SIZE+%3D+4%3B%0Aconst+SIZE_SHIFT+%3D+2%3B%0Aconst+START_OFFSET+%3D+0%3B%0Aconst+TYPE_OFFSET+%3D+1%3B%0A%0Aexport+let+start+%3D+buffer%5B%28index+%3C%3C+SIZE_SHIFT%29+%2B+START_OFFSET%5D%3B%0Aexport+let+previousType+%3D+buffer%5B%28index+%3C%3C+SIZE_SHIFT%29+-+SIZE+%2B+TYPE_OFFSET%5D%3B%0A), runs the released version):\n\n```js\nconst SIZE = 4;\nconst SIZE_SHIFT = 2;\nconst START_OFFSET = 0;\nconst TYPE_OFFSET = 1;\n\nexport let start = buffer[(index << SIZE_SHIFT) + START_OFFSET];\nexport let previousType = buffer[(index << SIZE_SHIFT) - SIZE + TYPE_OFFSET];\n```\n\nBefore output (`cargo run -p oxc_minifier --example minifier`, 101 bytes):\n\n```js\nexport let start = buffer[(index << 2) + 0];\nexport let previousType = buffer[(index << 2) - 4 + 1];\n```\n\nAfter output (`cargo run -p oxc_minifier --example minifier`, 91 bytes):\n\n```js\nexport let start = buffer[index << 2];\nexport let previousType = buffer[(index << 2) - 3];\n```\n\nWith matching compress-only options (`compress: true`, `mangle: false`, `whitespac\n…(truncated)",
+      "files": [
+        "crates/oxc_ecmascript/src/constant_evaluation/is_int32_or_uint32.rs (+3 -2)",
+        "crates/oxc_minifier/src/peephole/fold_constants.rs (+71 -3)",
+        "crates/oxc_minifier/tests/ecmascript/is_int32_or_uint32.rs (+15 -2)",
+        "crates/oxc_minifier/tests/peephole/fold_constants.rs (+44 -0)"
+      ],
+      "filesTotal": 4
+    },
+    {
+      "number": 29815,
+      "title": "fix(transformer/async-to-generator): avoid invalid and shadowing inferred function names",
+      "url": "https://github.com/oxc-project/oxc/pull/29815",
+      "author": "magurotuna",
+      "mergedAt": "2026-11-20T08:29:21Z",
+      "labels": [
+        "A-transformer"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "An async function in an object property gets a wrapper function named after the key. If the key is `_ref`, the wrapper is also named `_ref`, so it calls itself instead of the generated `_ref` helper. The UID generator does not see property keys ([code](crates/oxc_transformer/src/es2017/async_to_generator.rs#L547-L563)). If the key is `eval` or `arguments`, the wrapper name is a syntax error in strict mode.\n\n### Example\n\nInput ([playground](https://playground.oxc.rs/?t=codegen&options=%7B%22run%22%3A%7B%22transform%22%3Atrue%7D%2C%22transformer%22%3A%7B%22target%22%3A%22es2016%22%7D%7D&code=const+o+%3D+%7B+_ref%3A+async+%28x%29+%3D%3E+x+%7D%3B%0Ao._ref%281%29.then%28console.log%29%3B%0A), target `es2016`; the playground runs the released version):\n\n```js\nconst o = { _ref: async (x) => x };\no._ref(1).then(console.log);\n```\n\nBefore output:\n\n```js\nconst o = { _ref: function() {\n  var _ref = babelHelpers.asyncToGenerator(function* (x) {\n    return x;\n  });\n  return function _ref(_x) {\n    return _ref.apply(this, arguments);\n  };\n}() };\no._ref(1).then(console.log);\n```\n\nAfter output:\n\n```js\nconst o = { _ref: function() {\n  var _ref2 = babelHelpers.asyncToGenerator(function* (x) {\n    return x;\n  });\n  return function _ref(_x) {\n    return _ref2.apply(this, arguments);\n  };\n}() };\no._ref(1).then(console.log);\n```\n\nTo run an output, I added `import asyncToGenerator from \"./npm/runtime/src/helpers/esm/asyncToGenerator.js\"; const babelHelpers = { asyncToGenerator };` at the top and ran\n…(truncated)",
+      "files": [
+        "crates/oxc_transformer/src/es2017/async_to_generator.rs (+60 -24)",
+        "tasks/transform_conformance/snapshots/oxc.snap.md (+1 -1)",
+        "tasks/transform_conformance/snapshots/oxc_exec.snap.md (+1 -1)",
+        "tasks/transform_conformance/tests/babel-plugin-transform-async-to-generator/test/fixtures/object/property-name-eval-arguments/exec.js (+20 -0)",
+        "tasks/transform_conformance/tests/babel-plugin-transform-async-to-generator/test/fixtures/object/property-name-eval-arguments/input.js (+13 -0)",
+        "tasks/transform_conformance/tests/babel-plugin-transform-async-to-generator/test/fixtures/object/property-name-eval-arguments/output.js (+36 -0)",
+        "tasks/transform_conformance/tests/babel-plugin-transform-async-to-generator/test/fixtures/object/property-name-shadows-uid/arrow-ref/exec.js (+7 -0)",
+        "tasks/transform_conformance/tests/babel-plugin-transform-async-to-generator/test/fixtures/object/property-name-shadows-uid/arrow-ref/input.js (+3 -0)",
+        "tasks/transform_conformance/tests/babel-plugin-transform-async-to-generator/test/fixtures/object/property-name-shadows-uid/arrow-ref/output.js (+8 -0)",
+        "tasks/transform_conformance/tests/babel-plugin-transform-async-to-generator/test/fixtures/object/property-name-shadows-uid/arrow-x/input.js (+3 -0)"
+      ],
+      "filesTotal": 17
+    },
+    {"number":29913,"title":"perf(parser): remove unnecessary conversion when parsing BigInts","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 29941,
+      "title": "fix(formatter_css): preserve glued numbers",
+      "url": "https://github.com/oxc-project/oxc/pull/29941",
+      "author": "leaysgur",
+      "mergedAt": "2026-11-20T10:09:35Z",
+      "labels": [
+        "A-formatter",
+        "F-lang-css"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Fixes #29932, closes #29938.",
+      "files": [
+        "crates/oxc_formatter_css/src/print/less.rs (+1 -0)",
+        "crates/oxc_formatter_css/src/print/value.rs (+71 -29)",
+        "crates/oxc_formatter_css/AGENTS.md (+6 -1)",
+        "crates/oxc_formatter_css/DIVERGENCES.md (+69 -0)",
+        "crates/oxc_formatter_css/tests/fixtures/format/css/glued-number-head.css (+7 -0)",
+        "crates/oxc_formatter_css/tests/fixtures/format/css/glued-number-head.css.snap (+36 -0)",
+        "crates/oxc_formatter_css/tests/fixtures/format/less/mixin-verbatim-numbers.less (+25 -0)",
+        "crates/oxc_formatter_css/tests/fixtures/format/less/mixin-verbatim-numbers.less.snap (+90 -0)"
+      ],
+      "filesTotal": 8
+    },
+    {"number":29914,"title":"refactor(linter/unicorn/prefer-bigint-literals): unwrap `raw` field of `NumericLiteral`","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 29915,
+      "title": "fix(linter/unicorn/prefer-bigint-literals): provide fix for hex literals containing `e` or `E`",
+      "url": "https://github.com/oxc-project/oxc/pull/29915",
+      "author": "overlookmotel",
+      "mergedAt": "2026-11-20T10:14:18Z",
+      "labels": [
+        "A-linter"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "`prefer-bigint-literals` reported `BigInt(0xFE)`, but offered no fix for it. It skipped every numeric literal whose raw text contains `e` or `E`, intending to skip exponent forms like `1e3` (`1e3n` is not valid syntax). But hex digits include `e` and `E`, so hex literals containing them were skipped too.\n\nOnly apply that check to decimal literals. Hex literals now get the same fix as other hex literals - append `n`. The rule already offered this fix for the string form, `BigInt(\"0xFE\")`.\n\n### Example\n\nInput:\n\n```js\nBigInt(0xFE);\nBigInt(0xe);\nBigInt(1e2);\n```\n\nBefore output (file after `oxlint -A all -D unicorn/prefer-bigint-literals --fix input.js`):\n\n```js\nBigInt(0xFE);\nBigInt(0xe);\nBigInt(1e2);\n```\n\nAfter output:\n\n```js\n0xFEn;\n0xen;\nBigInt(1e2);\n```\n\nAll 3 calls are reported, before and after. Before, none of them got a fix. Now the 2 hex literals are fixed. `BigInt(1e2)` still gets no fix, as `1e2n` is not valid.",
+      "files": [
+        "crates/oxc_linter/src/rules/unicorn/prefer_bigint_literals.rs (+9 -5)"
+      ],
+      "filesTotal": 1
+    },
+    {"number":29916,"title":"refactor(linter): get base of numeric literals from `raw`, not `base` field","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":29917,"title":"refactor(semantic): get base of numeric literals from `raw`, not `base` field","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":29918,"title":"refactor(react-compiler): do not store base of BigInt literals in HIR","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":29942,"title":"refactor(formatter_css): share block comment helper","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 29919,
+      "title": "feat(ast)!: remove `base` field from `NumericLiteral` and `BigIntLiteral`",
+      "url": "https://github.com/oxc-project/oxc/pull/29919",
+      "author": "overlookmotel",
+      "mergedAt": "2026-11-20T10:56:19Z",
+      "labels": [
+        "A-parser",
+        "A-minifier",
+        "A-ast",
+        "A-transformer",
+        "A-codegen",
+        "A-isolated-declarations",
+        "A-formatter",
+        "F-lang-js",
+        "A-react-compiler",
+        "A-ecmascript"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "Closes #29944.\n\nThe `base` fields recorded how numeric and BigInt literals were written in source (decimal, hex etc). This is a concern of source representation, not of the AST, and it can be determined from the `raw` field when needed.\n\nPrevious PRs migrated the linter, semantic, and React Compiler away from reading these fields (#29916, #29917, #29918).\n\nNothing else remains that reads these fields now - `oxc_codegen` prints numbers in its own preferred form, regardless of `base`.\n\nRemove the fields. All changes in this PR are mechanical:\n\n- Remove the `base` fields, and regenerate generated code with `just ast`.\n- Parser no longer calculates `base`.\n- Remove the `base` argument from all AST builder calls, and calculation of it in the minifier and `oxc_ecmascript`.\n- Remove the minifier's `is_exact_int64` function, which is now unused.\n- `oxc_ast` no longer re-exports `NumberBase` and `BigintBase` from `oxc_syntax`, as they're no longer used in the AST.\n\nOn 64-bit platforms, the fields occupied what would otherwise be padding, so this does not change the size of these types. On 32-bit platforms (e.g. WASM), `BigIntLiteral` shrinks from 32 to 28 bytes.\n\n### Breaking changes\n\n- `NumericLiteral::base` and `BigIntLiteral::base` fields are removed.\n- AST builder methods for these types no longer take a `base` argument.\n- `oxc_ast::ast` no longer re-exports `NumberBase` and `BigintBase`.\n\nCode which needs to know the base of a literal as written in source can determine it from th\n…(truncated)",
+      "files": [
+        "crates/oxc_ast/src/ast/literal.rs (+1 -13)",
+        "crates/oxc_ast/src/ast/mod.rs (+2 -5)",
+        "crates/oxc_ast/src/ast_kind_impl.rs (+0 -2)",
+        "crates/oxc_ast/src/builder/custom.rs (+3 -3)",
+        "crates/oxc_ast/src/generated/assert_layouts.rs (+8 -12)",
+        "crates/oxc_ast/src/generated/ast_builder.rs (+22 -72)",
+        "crates/oxc_ast/src/generated/derive_clone_in.rs (+0 -2)",
+        "crates/oxc_ast/src/generated/derive_dummy.rs (+0 -2)",
+        "crates/oxc_ast_macros/src/generated/structs.rs (+2 -2)",
+        "crates/oxc_ecmascript/src/constant_evaluation/call_expr.rs (+1 -7)"
+      ],
+      "filesTotal": 31
+    },
+    {
+      "number": 29920,
+      "title": "feat(syntax)!: remove `NumberBase` and `BigintBase` types",
+      "url": "https://github.com/oxc-project/oxc/pull/29920",
+      "author": "overlookmotel",
+      "mergedAt": "2026-11-20T11:17:09Z",
+      "labels": [
+        "A-ast",
+        "A-ast-tools"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "`NumberBase` and `BigintBase` types were only used for the `base` fields of `NumericLiteral` and `BigIntLiteral`, which #29919 removed. Nothing uses them any more, so remove them.\n\n### Breaking change\n\n`NumberBase` and `BigintBase` are removed from `oxc_syntax::number`.",
+      "files": [
+        "crates/oxc_ast_macros/src/generated/enums.rs (+87 -90)",
+        "crates/oxc_syntax/src/generated/assert_layouts.rs (+1 -15)",
+        "crates/oxc_syntax/src/generated/derive_clone_in.rs (+0 -27)",
+        "crates/oxc_syntax/src/generated/derive_content_eq.rs (+0 -13)",
+        "crates/oxc_syntax/src/generated/derive_dummy.rs (+0 -21)",
+        "crates/oxc_syntax/src/number.rs (+0 -37)",
+        "tasks/ast_tools/src/generators/assert_layouts.rs (+1 -1)"
+      ],
+      "filesTotal": 7
+    },
+    {
+      "number": 29945,
+      "title": "fix(parser,semantic): reject invalid types in type arguments",
+      "url": "https://github.com/oxc-project/oxc/pull/29945",
+      "author": "camc314",
+      "mergedAt": "2026-11-20T11:49:34Z",
+      "labels": [
+        "A-parser",
+        "A-semantic"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "TypeScript parses an element of a type-argument list only from a token that can start a type. `null` is a literal type and cannot begin a qualified name, and JSDoc `?`/`!` types are grammar errors wherever they appear. Before this change, Oxc did three things differently:\n\n- It parsed reserved words such as `class` and `return` as type references inside type arguments.\n- It parsed `null.x` as a qualified name.\n- It reported JSDoc `?`/`!` only when the type was the top-level type of a type annotation.\n\nAs a result, every example in the issue was accepted silently.\n\n### Example\n\nInput from #29314, plus `type T = null.x;` ([playground for `type T = null.x`](https://playground.oxc.rs/?t=ast&options=%7B%22parser%22%3A%7B%22extension%22%3A%22ts%22%2C%22semanticErrors%22%3Atrue%7D%7D&code=type+T+%3D+null.x%3B); it runs the released Oxc, so it shows the before behavior). Each line was run as its own `.ts` file with `cargo run -p oxc_semantic --example semantic`:\n\n```ts\nf<class>(h);\nf<return>(h);\nf<A<class>>(h);\nf<A<return>>(h);\nf<A<null.x>>(h);\nf<A<B?>>(h);\nf<A<?>>(h);\nf<A<?B>>(h);\nf<A<B!>>(h);\nf<A<!B>>(h);\ntype T = null.x;\n```\n\nBefore output:\n\n```text\n(no diagnostics for any line)\n```\n\nAfter output (diagnostic message per line):\n\n```text\nf<class>(h);       Expected `{` but found `>`\nf<return>(h);      Unexpected token\nf<A<class>>(h);    Expected `{` but found `>`\nf<A<return>>(h);   Unexpected token\nf<A<null.x>>(h);   (no diagnostics)\nf<A<B?>>(h);       TS(17019): '?' at the end of a\n…(truncated)",
+      "files": [
+        "crates/oxc_parser/src/ts/types.rs (+59 -15)",
+        "crates/oxc_semantic/src/checker/mod.rs (+3 -1)",
+        "crates/oxc_semantic/src/checker/typescript.rs (+18 -9)",
+        "crates/oxc_semantic/src/diagnostics.rs (+7 -1)",
+        "tasks/coverage/misc/fail/oxc-29314-1.ts (+1 -0)",
+        "tasks/coverage/misc/fail/oxc-29314-2.ts (+1 -0)",
+        "tasks/coverage/misc/fail/oxc-29314-3.ts (+1 -0)",
+        "tasks/coverage/snapshots/lexer_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/parser_misc.snap (+21 -1)",
+        "tasks/coverage/snapshots/parser_typescript.snap (+220 -3)"
+      ],
+      "filesTotal": 10
+    },
+    {"number":29946,"title":"chore(submodules): update submodule SHAs to latest commits","hint":"other","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 29911,
+      "title": "fix(transformer): keep correct keys on leftover fields with setPublicClassFields",
+      "url": "https://github.com/oxc-project/oxc/pull/29911",
+      "author": "Dunqing",
+      "mergedAt": "2026-11-20T12:12:34Z",
+      "labels": [
+        "A-transformer"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "With `setPublicClassFields: true`, the TypeScript transform moves field initializers into the constructor, and with the default `allowDeclareFields` the field declaration stays in the class body. For string, numeric, BigInt and computed keys, the key was moved out of that declaration, leaving `null;` / `[null];` behind, so instances got a bogus `null` own property.\n\nCloses #29904\n\nSupersedes #29906. That PR kept literal keys, but left computed keys as `[_y]` while assigning `_y` in a `static {}` block. JavaScript evaluates every computed class key during class definition, before any static block runs, so `[_y]` read `undefined`. It also panicked with `allowDeclareFields: false`.\n\n### Example\n\nInput (options: `{ \"assumptions\": { \"setPublicClassFields\": true }, \"plugins\": [\"transform-typescript\"] }`):\n\n```ts\nconst getY = () => \"yKey\";\nclass C {\n  \"x\" = 1;\n  [getY()] = 2;\n}\nconsole.log(Object.keys(new C()));\n```\n\nNo playground link: the playground's `useDefineForClassFields: false` turns on both `setPublicClassFields` and `removeClassFieldsWithoutInitializer`, so it can't select the kept-declaration path.\n\nBefore output (`main`, `37ec2e29`, trimmed to the class):\n\n```js\nclass C {\n  constructor() {\n    this[\"x\"] = 1;\n    this[_getY] = 2;\n  }\n  static {\n    _getY = getY();\n  }\n  null;\n  [null];\n}\n// node: [ 'null', 'x', 'yKey' ]\n```\n\nAfter output (trimmed to the class):\n\n```js\nclass C {\n  constructor() {\n    this[\"x\"] = 1;\n    this[_getY] = 2;\n  }\n  \"x\";\n  [_getY = getY()];\n}\n// n\n…(truncated)",
+      "files": [
+        "crates/oxc_transformer/src/typescript/class.rs (+66 -15)",
+        "tasks/transform_conformance/snapshots/oxc.snap.md (+2 -2)",
+        "tasks/transform_conformance/snapshots/oxc_exec.snap.md (+1 -1)",
+        "tasks/transform_conformance/tests/babel-plugin-transform-typescript/test/fixtures/oxc/set-public-class-fields-computed-key-order-remove-uninitialized/exec.ts (+24 -0)",
+        "tasks/transform_conformance/tests/babel-plugin-transform-typescript/test/fixtures/oxc/set-public-class-fields-computed-key-order-remove-uninitialized/input.ts (+10 -0)",
+        "tasks/transform_conformance/tests/babel-plugin-transform-typescript/test/fixtures/oxc/set-public-class-fields-computed-key-order-remove-uninitialized/options.json (+6 -0)",
+        "tasks/transform_conformance/tests/babel-plugin-transform-typescript/test/fixtures/oxc/set-public-class-fields-computed-key-order-remove-uninitialized/output.js (+20 -0)",
+        "tasks/transform_conformance/tests/babel-plugin-transform-typescript/test/fixtures/oxc/set-public-class-fields-non-identifier-keys/exec.ts (+42 -0)",
+        "tasks/transform_conformance/tests/babel-plugin-transform-typescript/test/fixtures/oxc/set-public-class-fields-non-identifier-keys/input.ts (+20 -0)",
+        "tasks/transform_conformance/tests/babel-plugin-transform-typescript/test/fixtures/oxc/set-public-class-fields-non-identifier-keys/options.json (+6 -0)"
+      ],
+      "filesTotal": 11
+    },
+    {
+      "number": 29912,
+      "title": "fix(transformer): don't fold computed key assignments into non-computed method keys",
+      "url": "https://github.com/oxc-project/oxc/pull/29912",
+      "author": "Dunqing",
+      "mergedAt": "2026-11-20T12:25:36Z",
+      "labels": [
+        "A-transformer"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "With `setPublicClassFields: true`, pending key assignments (for example from a static field turned into a static block) were prepended to the next method or accessor key even when that key isn't computed. A non-computed key can't hold a sequence expression, so the output is invalid JavaScript. The bug was already on `main` before #29911.\n\nFollow-up to #29911.\n\n### Example\n\nInput, with target `esnext` and `useDefineForClassFields: false` ([playground for this example](https://playground.oxc.rs/?t=codegen&options=%7B%22run%22%3A%7B%22transform%22%3Atrue%7D%2C%22parser%22%3A%7B%22extension%22%3A%22ts%22%7D%2C%22transformer%22%3A%7B%22target%22%3A%22esnext%22%2C%22useDefineForClassFields%22%3Afalse%7D%7D&code=const+k+%3D+%28name%3A+string%29+%3D%3E+name%3B%0Aclass+C+%7B%0A++static+%5Bk%28%22a%22%29%5D+%3D+1%3B%0A++%22m%22%28%29+%7B%0A++++return+%22m%22%3B%0A++%7D%0A%7D%0Aconsole.log%28C.a%2C+new+C%28%29.m%28%29%29%3B%0A)):\n\n```ts\nconst k = (name: string) => name;\nclass C {\n  static [k(\"a\")] = 1;\n  \"m\"() {\n    return \"m\";\n  }\n}\nconsole.log(C.a, new C().m());\n```\n\nBefore output (`main` with #29911, `6db561f3`):\n\n```js\nlet _k;\nconst k = (name) => name;\nclass C {\n  static {\n    this[_k] = 1;\n  }\n  (_k = k(\"a\"), \"m\")() {\n    return \"m\";\n  }\n}\nconsole.log(C.a, new C().m());\n// node: SyntaxError: Unexpected token '('\n```\n\nAfter output:\n\n```js\nlet _k;\nconst k = (name) => name;\nclass C {\n  static {\n    _k = k(\"a\");\n  }\n  static {\n    this[_k] = 1;\n  }\n  \"m\"() {\n    return \"m\";\n  }\n}\nconso\n…(truncated)",
+      "files": [
+        "crates/oxc_transformer/src/typescript/class.rs (+5 -2)",
+        "tasks/transform_conformance/snapshots/oxc.snap.md (+2 -2)",
+        "tasks/transform_conformance/snapshots/oxc_exec.snap.md (+1 -1)",
+        "tasks/transform_conformance/tests/babel-plugin-transform-typescript/test/fixtures/oxc/set-public-class-fields-non-computed-method-key/exec.ts (+30 -0)",
+        "tasks/transform_conformance/tests/babel-plugin-transform-typescript/test/fixtures/oxc/set-public-class-fields-non-computed-method-key/input.ts (+10 -0)",
+        "tasks/transform_conformance/tests/babel-plugin-transform-typescript/test/fixtures/oxc/set-public-class-fields-non-computed-method-key/options.json (+6 -0)",
+        "tasks/transform_conformance/tests/babel-plugin-transform-typescript/test/fixtures/oxc/set-public-class-fields-non-computed-method-key/output.js (+16 -0)"
+      ],
+      "filesTotal": 7
+    },
+    {
+      "number": 29947,
+      "title": "fix(semantic): align JSDoc nullable type suggestions with TypeScript",
+      "url": "https://github.com/oxc-project/oxc/pull/29947",
+      "author": "camc314",
+      "mergedAt": "2026-11-20T13:12:34Z",
+      "labels": [
+        "A-semantic"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "When a JSDoc `?` modifier appears in a TypeScript type, Oxc's help text appended `| null | undefined` to the modifier's operand, whether the `?` was a prefix or a postfix. `tsc` builds the suggestion from the type: a trailing `?` adds only `undefined`, a leading `?` adds `null | undefined`, and `never` and `void` stay as they are. Oxc could also suggest types that are invalid themselves, such as `string? | null | undefined` for `?string?`.\n\n### Example\n\nInput ([playground for this example](https://playground.oxc.rs/?t=ast&options=%7B%22parser%22%3A%7B%22extension%22%3A%22ts%22%2C%22semanticErrors%22%3Atrue%7D%7D&code=type+A+%3D+string%3F%3B%0Atype+B+%3D+%28string+%7C+undefined%29%3F%3B%0Atype+C+%3D+void%3F%3B%0Atype+D+%3D+%3Fstring%3F%3B)):\n\n```ts\ntype A = string?;\ntype B = (string | undefined)?;\ntype C = void?;\ntype D = ?string?;\n```\n\nBefore output (error and help lines from `cargo run -p oxc_semantic --example semantic`):\n\n```text\nx TS(17019): '?' at the end of a type is not valid TypeScript syntax.\n  at 1:10\n  help: Did you mean to write 'string | null | undefined'?\nx TS(17019): '?' at the end of a type is not valid TypeScript syntax.\n  at 2:10\n  help: Did you mean to write '(string | undefined) | null | undefined'?\nx TS(17019): '?' at the end of a type is not valid TypeScript syntax.\n  at 3:10\n  help: Did you mean to write 'void | null | undefined'?\nx TS(17019): '?' at the end of a type is not valid TypeScript syntax.\n  at 4:11\n  help: Did you mean to write 'string | null\n…(truncated)",
+      "files": [
+        "crates/oxc_semantic/src/checker/typescript.rs (+72 -25)",
+        "crates/oxc_semantic/src/diagnostics.rs (+1 -1)",
+        "tasks/coverage/snapshots/parser_typescript.snap (+22 -22)"
+      ],
+      "filesTotal": 3
+    },
+    {
+      "number": 29908,
+      "title": "fix(parser): treat `import x = require()` as module syntax",
+      "url": "https://github.com/oxc-project/oxc/pull/29908",
+      "author": "camc314",
+      "mergedAt": "2026-11-20T13:17:34Z",
+      "labels": [
+        "A-parser",
+        "A-semantic"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "TypeScript treats `import x = require(\"x\")` as module syntax, like `export =`. Oxc didn't record it as module syntax, so in unambiguous mode (the default for `.ts`, `.tsx`, `.js` and `.jsx`) a file whose only module syntax is `import x = require()` resolved to a non-strict script. A namespace alias such as `import a = b.c` isn't module syntax in TypeScript, and that doesn't change.\n\nThis PR records module syntax when a top-level `import x = require()` is parsed. This matches TypeScript's `isAnExternalModuleIndicatorNode`, which counts an `ImportEqualsDeclaration` only when it has an external module reference.\n\n### Example\n\nInput (`await.ts`, [playground for this example](https://playground.oxc.rs/?options=%7B%22parser%22%3A%7B%22extension%22%3A%22ts%22%7D%7D&code=import+fs+%3D+require%28%22fs%22%29%3B%0Alet+await+%3D+fs%3B%0A)):\n\n```ts\nimport fs = require(\"fs\");\nlet await = fs;\n```\n\nBefore output:\n\n```text\nParsed Successfully.\n```\n\nAfter output:\n\n```text\n  x Cannot use `await` as an identifier in an async context\n   ,-[2:5]\n 1 | import fs = require(\"fs\");\n 2 | let await = fs;\n   :     ^^^^^\n   `----\n\nParsed with Errors.\n```\n\nThe file now resolves to a module, so `await` is reserved at the top level. `tsc` 5.9.3 (`--moduleDetection legacy`) also reports this file with TS1262: \"'await' is a reserved word at the top-level of a module\". With `import a = b.c;` in place of the first line, neither `tsc` nor Oxc reports `await`, before or after, because the file stays a script. The p\n…(truncated)",
+      "files": [
+        "crates/oxc_parser/src/ts/statement.rs (+4 -0)",
+        "tasks/coverage/snapshots/estree_typescript.snap (+1 -443)",
+        "tasks/coverage/snapshots/parser_typescript.snap (+10 -4)",
+        "tasks/coverage/snapshots/semantic_typescript.snap (+24 -24)",
+        "crates/oxc_semantic/tests/fixtures/typescript-eslint/import/equals1.snap (+1 -1)"
+      ],
+      "filesTotal": 5
+    },
+    {"number":29950,"title":"docs(formatter_css): record multi-line value comment expanding its group as a divergence","hint":"other","release":"⏳ 未リリース","brief":true},
+    {"number":29907,"title":"refactor(ast)!: make computed property keys explicit","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":29437,"title":"perf(mangler): include digits in trailing character frequency order","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 29930,
+      "title": "fix(transformer): keep TypeScript assign semantics for preserved classes",
+      "url": "https://github.com/oxc-project/oxc/pull/29930",
+      "author": "Dunqing",
+      "mergedAt": "2026-11-21T15:12:15Z",
+      "labels": [
+        "A-transformer"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Since #29748, classes that keep decorators or `accessor` for a downstream transform skip TypeScript's `useDefineForClassFields: false` conversion entirely, so their other fields stay define-semantics fields instead of becoming assignments. Found while testing rolldown.\n\nFixes a regression from #29748. Part of #9170.\n\n### Example\n\nInput ([playground for this example](https://playground.oxc.rs/?t=codegen&options=%7B%22run%22%3A%7B%22transform%22%3Atrue%7D%2C%22parser%22%3A%7B%22extension%22%3A%22ts%22%7D%2C%22transformer%22%3A%7B%22useDefineForClassFields%22%3Afalse%2C%22experimentalDecorators%22%3Afalse%7D%7D&code=class+X+%7B%0A++static+accessor+a+%3D+b%3B%0A++static+c+%3D+d%3B%0A%7D%0A)):\n\n```ts\nclass X {\n  static accessor a = b;\n  static c = d;\n}\n```\n\nBefore output:\n\n```js\nclass X {\n  static accessor a = b;\n  static c = d;\n}\n```\n\nAfter output:\n\n```js\nclass X {\n  static accessor a = b;\n  static {\n    this.c = d;\n  }\n}\n```\n\n`c` is assigned again, as before #29748 and as in `tsc` 5.9.3. Outputs come from `cargo run -p oxc_transformer --example transformer` with `setPublicClassFields: true` and `transform-typescript`, on parent `c265eda3` and on this branch. Node can't run `accessor` or decorators, so there is no runtime example or `exec.js`.\n\n### What stays a field\n\nPreserved classes now go through the same conversion as other classes, except for decorated fields, which the downstream decorator transform needs, and instance fields written before a decorated field or an initiali\n…(truncated)",
+      "files": [
+        "crates/oxc_transformer/src/common/class_lowering.rs (+47 -5)",
+        "crates/oxc_transformer/src/common/class_transform.rs (+2 -12)",
+        "crates/oxc_transformer/src/decorator/legacy/mod.rs (+36 -35)",
+        "crates/oxc_transformer/src/es2022/class_properties/class.rs (+2 -5)",
+        "crates/oxc_transformer/src/lib.rs (+2 -0)",
+        "crates/oxc_transformer/src/state.rs (+1 -1)",
+        "crates/oxc_transformer/src/typescript/class.rs (+72 -36)",
+        "crates/oxc_transformer/src/typescript/mod.rs (+40 -35)",
+        "crates/oxc_transformer/src/utils/decorated_class.rs (+6 -3)",
+        "tasks/track_memory_allocations/allocs_transformer.yaml (+3 -3)"
+      ],
+      "filesTotal": 22
+    },
+    {
+      "number": 28962,
+      "title": "fix(linter): escape file and rule names in checkstyle and junit reporters",
+      "url": "https://github.com/oxc-project/oxc/pull/28962",
+      "author": "ZainnQureshii",
+      "mergedAt": "2026-11-21T15:15:48Z",
+      "labels": [
+        "A-linter",
+        "A-cli"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "The checkstyle and junit reporters write the file path, and junit also the rule name, into XML attributes without escaping them:\n\n- `apps/oxlint/src/output_formatter/checkstyle.rs`: `<file name=\"{filename}\">` used `&infos[0].filename` as is.\n- `apps/oxlint/src/output_formatter/junit.rs`: `<testsuite name=\"{filename}\" ...>` used `filename` as is, and `<testcase name=\"{rule}\">` used the rule id as is. Checkstyle already escapes the same rule id in `source=\"...\"`.\n\nSo a linted file whose path contains `&`, `<` or `\"` (for example `R&D/index.ts`) makes `--format checkstyle` / `--format junit` print invalid XML, and so does a rule id with those characters in junit output. Both reporters already pass the diagnostic message through `xml_escape` (`xml_utils.rs`); this does the same for the file name and the junit rule name. Values with no special characters are unchanged (`xml_escape` returns the input as is).\n\nTests: `reporter_escapes_filename` (checkstyle) renders a diagnostic for a file named `a&b<\"c\".ts` and asserts the escaped attribute; `test_junit_reporter_escapes_filename_and_rule` does the same for `a&b<\"c\".js` with the rule `plugin(a&b\"c)`. Both fail without the fix (the output has the raw `name=\"a&b<\"c\".ts\"`, and `name=\"plugin(a&b\"c)\"` for the junit testcase) and pass with it.\n\nRan, on macOS with the pinned toolchain 1.99.1:\n- `cargo test --all-features -p oxlint -- --skip lint::suppression --skip tsgolint`: 320 passed, 2 failed with the change; 318 passed, the same 2 fail\n…(truncated)",
+      "files": [
+        "apps/oxlint/src/output_formatter/checkstyle.rs (+18 -1)",
+        "apps/oxlint/src/output_formatter/junit.rs (+27 -2)"
+      ],
+      "filesTotal": 2
+    },
+    {"number":29980,"title":"docs(skills): share PR title guidance with triagebot","hint":"other","release":"⏳ 未リリース","brief":true},
+    {"number":29981,"title":"chore(oxlint): require oxlint-tsgolint 7.0.2008","hint":"other","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 29982,
+      "title": "feat(linter/typescript/no-unsafe-class-instance-assignment): add rule",
+      "url": "https://github.com/oxc-project/oxc/pull/29982",
+      "author": "camc314",
+      "mergedAt": "2026-11-21T20:41:06Z",
+      "labels": [
+        "A-cli",
+        "0-merge"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "Expose `typescript/no-unsafe-class-instance-assignment` as an opt-in, type-aware rule in the `suspicious` category. The CLI fixture verifies that it reports a structurally compatible object literal and an unrelated class instance, while accepting instances of the expected class and its subclasses. [Upstream TSGolint rule](https://github.com/oxc-project/tsgolint/pull/1372)\n\nAI assistance: Codex (GPT-6). The exact model build and reasoning effort were unavailable.",
+      "files": [
+        "apps/oxlint/src-js/package/config.generated.ts (+1 -0)",
+        "apps/oxlint/src/snapshots/fixtures__cli__tsgolint_--type-aware --silent@oxlint.snap (+2 -2)",
+        "apps/oxlint/src/snapshots/fixtures__cli__tsgolint_--type-aware -c config-test.json@oxlint.snap (+1 -1)",
+        "apps/oxlint/src/snapshots/fixtures__cli__tsgolint_--type-aware test.svelte@oxlint.snap (+1 -1)",
+        "apps/oxlint/src/snapshots/fixtures__cli__tsgolint_--type-aware@oxlint.snap (+18 -2)",
+        "apps/oxlint/src/snapshots/fixtures__cli__tsgolint_-c config-type-aware.json@oxlint.snap (+1 -1)",
+        "crates/oxc_linter/src/generated/rule_runner_impls.rs (+5 -0)",
+        "crates/oxc_linter/src/generated/rules_enum.rs (+626 -588)",
+        "crates/oxc_linter/src/rules.rs (+1 -0)",
+        "crates/oxc_linter/src/rules/typescript/no_unsafe_class_instance_assignment.rs (+47 -0)"
+      ],
+      "filesTotal": 13
+    },
+    {"number":29987,"title":"perf(oxlint): convert diagnostic offsets to positions with a line index","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 29926,
+      "title": "feat(minifier): fold numeric identities like `x - 0` and `x * 1`",
+      "url": "https://github.com/oxc-project/oxc/pull/29926",
+      "author": "Dunqing",
+      "mergedAt": "2026-11-22T14:21:43Z",
+      "labels": [
+        "A-minifier"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "Follow-up to #29865. The minifier kept the no-op numeric operations `A - 0`, `A * 1`, `1 * A` and `A / 1`, even when `A` is already a number, and even though `+A` is shorter when it is not.\n\n### Example\n\nInput (`` [playground for this example](https://playground.oxc.rs/?t=codegen&options=%7B%22run%22%3A%7B%22compress%22%3Atrue%2C%22mangle%22%3Afalse%2C%22whitespace%22%3Afalse%7D%2C%22parser%22%3A%7B%22extension%22%3A%22mjs%22%7D%7D&code=export+let+a+%3D+%28index+%3C%3C+2%29+%2A+1%3B%0Aexport+let+b+%3D+%28value+%2A+2%29+-+0%3B%0Aexport+let+c+%3D+value+-+0%3B%0Aexport+let+d+%3D+count+%2A+1%3B%0Aexport+let+e+%3D+total+%2F+1%3B%0A): ``\n\n```js\nexport let a = (index << 2) * 1;\nexport let b = (value * 2) - 0;\nexport let c = value - 0;\nexport let d = count * 1;\nexport let e = total / 1;\n```\n\nBefore output (`cargo run -p oxc_minifier --example minifier`, 113 bytes with `--nospace`):\n\n```js\nexport let a = (index << 2) * 1;\nexport let b = value * 2 - 0;\nexport let c = value - 0;\nexport let d = count * 1;\nexport let e = total / 1;\n```\n\nAfter output (same command, 104 bytes with `--nospace`):\n\n```js\nexport let a = index << 2;\nexport let b = value * 2;\nexport let c = +value;\nexport let d = +count;\nexport let e = +total;\n```\n\n- For every number `n`, `n - 0`, `n * 1` and `n / 1` are `n`, including `-0`, `NaN` and the infinities, so the operation is dropped when the operand is a number.\n- Otherwise each is `ToNumber(A)` and throws a `TypeError` for a `BigInt`, exactly like `+A`, so it becomes\n…(truncated)",
+      "files": [
+        "crates/oxc_minifier/src/peephole/fold_constants.rs (+139 -15)",
+        "tasks/minsize/minsize.snap (+4 -4)",
+        "crates/oxc_minifier/tests/peephole/dead_code_elimination.rs (+6 -0)",
+        "crates/oxc_minifier/tests/peephole/fold_constants.rs (+68 -4)"
+      ],
+      "filesTotal": 4
+    },
+    {
+      "number": 29992,
+      "title": "fix(minifier): don't inline block-level vars visible to an outer direct eval",
+      "url": "https://github.com/oxc-project/oxc/pull/29992",
+      "author": "camc314",
+      "mergedAt": "2026-11-22T15:03:04Z",
+      "labels": [
+        "A-minifier"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Single-use variable inlining only checked the current scope for a direct `eval`. A `var` declared in a nested block, `if` body, or switch clause is bound in the enclosing function scope, so a direct `eval` elsewhere in the function can still read it. Inlining the declarator removed that binding.\n\nThe inliner now also keeps a declarator when its binding scope contains a direct `eval`, matching the existing check for inlining function declarations into assignments. `DirectEval` propagates upward, so the binding scope's flag covers every eval that can see the binding. Block-scoped `let` and `const` are unaffected and still inline when the only eval is outside the block.\n\n### Example\n\nInput ([playground for this example](https://playground.oxc.rs/?t=minifier&code=function+f%28a%29+%7B%0A++%7B%0A++++var+x+%3D+a%3B%0A++++console.log%28x%29%3B%0A++%7D%0A++return+eval%28%22x%22%29%3B%0A%7D%0Aconsole.log%28f%2842%29%29%3B%0A)):\n\n```js\nfunction f(a) {\n  {\n    var x = a;\n    console.log(x);\n  }\n  return eval(\"x\");\n}\nconsole.log(f(42));\n```\n\nBefore output:\n\n```js\nfunction f(a) {\n\treturn console.log(a), eval(\"x\");\n}\nconsole.log(f(42));\n```\n\nAfter output:\n\n```js\nfunction f(a) {\n\tvar x = a;\n\treturn console.log(x), eval(\"x\");\n}\nconsole.log(f(42));\n```\n\nThe input prints `42` twice under `node`. The before output prints `42` and then throws `ReferenceError: x is not defined`, because `eval(\"x\")` no longer finds a binding. The after output keeps `var x` and prints `42` twice. The outputs come f\n…(truncated)",
+      "files": [
+        "crates/oxc_minifier/src/peephole/minimize_statements.rs (+6 -0)",
+        "crates/oxc_minifier/tests/peephole/inline_single_use_variable.rs (+25 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 29990,
+      "title": "feat(minifier): fold switch with one case and default into if-else",
+      "url": "https://github.com/oxc-project/oxc/pull/29990",
+      "author": "camc314",
+      "mergedAt": "2026-11-22T15:27:00Z",
+      "labels": [
+        "A-minifier"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "A switch with one `case` and a `default` stayed a `switch` even when the first clause could not fall through. This shape commonly remains after existing pruning removes empty cases before `default`.\n\n## Example\n\nInput ([playground for this example](https://playground.oxc.rs/?t=minifier&options=%7B%22parser%22%3A%7B%22extension%22%3A%22js%22%7D%2C%22run%22%3A%7B%22compress%22%3Atrue%7D%7D&code=function+mix%28mode%2C+a%2C+b%29+%7B%0A++switch+%28mode%29+%7B%0A++++case+2501%3A+a%28%29%3B+break%3B%0A++++case+2500%3A%0A++++default%3A+b%28%29%3B%0A++%7D%0A%7D%0A); the playground runs the released Oxc version, not this branch):\n\n```js\nfunction mix(mode, a, b) {\n  switch (mode) {\n    case 2501: a(); break;\n    case 2500:\n    default: b();\n  }\n}\n```\n\nBefore output:\n\n```js\nfunction mix(mode, a, b) {\n\tswitch (mode) {\n\t\tcase 2501:\n\t\t\ta();\n\t\t\tbreak;\n\t\tdefault: b();\n\t}\n}\n```\n\nAfter output:\n\n```js\nfunction mix(mode, a, b) {\n\tmode === 2501 ? a() : b();\n}\n```",
+      "files": [
+        "crates/oxc_minifier/src/peephole/minimize_statements.rs (+6 -4)",
+        "crates/oxc_minifier/src/peephole/minimize_switch_statements.rs (+77 -2)",
+        "crates/oxc_minifier/src/peephole/mod.rs (+1 -0)",
+        "tasks/minsize/minsize.snap (+2 -2)",
+        "tasks/track_memory_allocations/allocs_minifier.yaml (+1 -1)",
+        "crates/oxc_minifier/tests/peephole/esbuild.rs (+2 -5)",
+        "crates/oxc_minifier/tests/peephole/inline_single_use_variable.rs (+2 -1)",
+        "crates/oxc_minifier/tests/peephole/minimize_exit_points.rs (+1 -1)",
+        "crates/oxc_minifier/tests/peephole/minimize_statements.rs (+2 -8)",
+        "crates/oxc_minifier/tests/peephole/minimize_switch_statements.rs (+56 -0)"
+      ],
+      "filesTotal": 10
+    },
+    {
+      "number": 29993,
+      "title": "feat(minifier): flatten nested untagged template literals",
+      "url": "https://github.com/oxc-project/oxc/pull/29993",
+      "author": "camc314",
+      "mergedAt": "2026-11-22T16:34:06Z",
+      "labels": [
+        "A-minifier"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "An untagged template used as a substitution spends five bytes on delimiters that the surrounding template can absorb. Full compression now splices the nested template into its parent, joins the adjacent template text, and keeps substitutions in evaluation order. Tagged templates are left unchanged.\n\n### Example\n\n**Input**\n\n```js\nexport function render(x, r) {\n  return `${x} ${`A ${r}`}`;\n}\n```\n\nThe playground runs the released version of Oxc. [Playground for this example](https://playground.oxc.rs/?t=codegen&options=%7B%22parser%22%3A%7B%22extension%22%3A%22mjs%22%2C%22sourceType%22%3A%22module%22%7D%2C%22run%22%3A%7B%22compress%22%3Atrue%2C%22whitespace%22%3Atrue%2C%22mangle%22%3Afalse%2C%22mangleProps%22%3Afalse%2C%22transform%22%3Afalse%2C%22isolatedDeclarations%22%3Afalse%7D%2C%22compress%22%3A%7B%7D%2C%22codegen%22%3A%7B%22normal%22%3Afalse%2C%22jsdoc%22%3Afalse%2C%22annotation%22%3Afalse%2C%22legal%22%3Afalse%7D%7D&code=export+function+render%28x%2C+r%29+%7B%0A++return+%60%24%7Bx%7D+%24%7B%60A+%24%7Br%7D%60%7D%60%3B%0A%7D%0A)\n\nBoth outputs were captured with `cargo run -p oxc_minifier --example minifier -- /tmp/repro.js --nospace`, which uses `CompressOptions::smallest()` and no mangling. The before output was captured at the branch base, `12897a0fef`.\n\n**Before output**\n\n```js\nexport function render(x,r){return`${x} ${`A ${r}`}`}\n```\n\n**After output**\n\n```js\nexport function render(x,r){return`${x} A ${r}`}\n```\n\nThe nested template's text and substitution are now part o\n…(truncated)",
+      "files": [
+        "crates/oxc_minifier/src/peephole/fold_constants.rs (+77 -0)",
+        "crates/oxc_minifier/src/peephole/mod.rs (+1 -0)",
+        "tasks/minsize/minsize.snap (+2 -2)",
+        "tasks/track_memory_allocations/allocs_minifier.yaml (+3 -3)",
+        "crates/oxc_minifier/tests/peephole/fold_constants.rs (+58 -1)"
+      ],
+      "filesTotal": 5
+    },
+    {
+      "number": 29994,
+      "title": "feat(minifier): fold division with short numeric results",
+      "url": "https://github.com/oxc-project/oxc/pull/29994",
+      "author": "camc314",
+      "mergedAt": "2026-11-22T17:09:16Z",
+      "labels": [
+        "A-minifier"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "Division only folded when the result was a safe integer, so `1 / 2` and `1 / 10` were kept even though `.5` and `.1` are shorter.\n\n### Example\n\nInput ([playground for this example](https://playground.oxc.rs/?t=codegen&options=%7B%22run%22%3A%7B%22compress%22%3Atrue%2C%22mangle%22%3Afalse%2C%22whitespace%22%3Afalse%7D%2C%22parser%22%3A%7B%22extension%22%3A%22js%22%7D%7D&code=use%281+%2F+2%2C+1+%2F+10%2C+-1+%2F+2%2C+1+%2F+3%2C+1+%2F+8%29%3B); the playground runs the released Oxc version, so it shows the before output):\n\n```js\nuse(1 / 2, 1 / 10, -1 / 2, 1 / 3, 1 / 8);\n```\n\nBefore output (`cargo run -p oxc_minifier --example minifier -- input.js --nospace`, 27 bytes):\n\n```js\nuse(1/2,1/10,-1/2,1/3,1/8);\n```\n\nAfter output (same command, 23 bytes):\n\n```js\nuse(.5,.1,-.5,1/3,1/8);\n```\n\n`1 / 3` and `1 / 8` are kept because `.3333333333333333` and `.125` are longer.\n\n- Division now uses the same check as multiplication: a finite result is folded when its shortest literal is no longer than the original numeric expression.\n- Number division is correctly rounded IEEE 754 arithmetic, so folding it gives the same value as evaluating it at runtime. `-0` is preserved, and `NaN` and `Infinity` results keep their existing handling.",
+      "files": [
+        "crates/oxc_minifier/src/peephole/fold_constants.rs (+12 -4)",
+        "tasks/minsize/minsize.snap (+4 -4)",
+        "tasks/track_memory_allocations/allocs_minifier.yaml (+2 -2)",
+        "crates/oxc_minifier/tests/peephole/esbuild.rs (+1 -1)",
+        "crates/oxc_minifier/tests/peephole/fold_constants.rs (+15 -4)"
+      ],
+      "filesTotal": 5
+    },
+    {
+      "number": 30005,
+      "title": "fix(ecmascript): respect shadowed `NaN` in strict equality",
+      "url": "https://github.com/oxc-project/oxc/pull/30005",
+      "author": "camc314",
+      "mergedAt": "2026-11-22T20:53:58Z",
+      "labels": [
+        "A-minifier",
+        "A-ecmascript"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "The strict-equality fallback treated any identifier named `NaN` as the global value. Check the binding before folding so a local `NaN` can participate in the comparison.\n\n### Example\n\n**Input**\n\n```js\nfunction f(x, NaN) {\n  return NaN === x;\n}\nconsole.log(f(1, 1));\n```\n\nThe playground runs the released Oxc version. [Reproduce in the Oxc playground](https://playground.oxc.rs/?t=minifier&options=%7B%22run%22%3A%7B%22lint%22%3Afalse%2C%22formatter%22%3Afalse%2C%22transform%22%3Afalse%2C%22isolatedDeclarations%22%3Afalse%2C%22whitespace%22%3Afalse%2C%22compress%22%3Atrue%2C%22mangle%22%3Afalse%2C%22mangleProps%22%3Afalse%2C%22scope%22%3Afalse%2C%22symbol%22%3Afalse%2C%22cfg%22%3Afalse%7D%2C%22parser%22%3A%7B%22extension%22%3A%22js%22%2C%22allowReturnOutsideFunction%22%3Afalse%2C%22preserveParens%22%3Atrue%2C%22allowV8Intrinsics%22%3Afalse%2C%22semanticErrors%22%3Afalse%7D%2C%22compress%22%3A%7B%7D%7D&code=function+f%28x%2C+NaN%29+%7B%0A++return+NaN+%3D%3D%3D+x%3B%0A%7D%0Aconsole.log%28f%281%2C+1%29%29%3B%0A)\n\n**Before output**\n\n```js\nfunction f(x, NaN) {\n\treturn !1;\n}\nconsole.log(f(1, 1));\n```\n\n**After output**\n\n```js\nfunction f(x, NaN) {\n\treturn NaN === x;\n}\nconsole.log(f(1, 1));\n```\n\nAI assistance from Codex, based on GPT-6. The exact model version and reasoning effort were unavailable.",
+      "files": [
+        "crates/oxc_ecmascript/src/constant_evaluation/equality_comparison.rs (+1 -4)",
+        "crates/oxc_minifier/tests/peephole/fold_constants.rs (+6 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 30006,
+      "title": "fix(linter/oxc/branches-sharing-code): skip move suggestions for branch-local references",
+      "url": "https://github.com/oxc-project/oxc/pull/30006",
+      "author": "camc314",
+      "mergedAt": "2026-11-22T21:01:43Z",
+      "labels": [
+        "A-linter"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Moving shared statements out of an `if` can change which binding an identifier resolves to. When the statement refers to a branch-local binding, the rule now reports the duplication without offering the move or recommending it in the help text.\n\n### Example\n\n**Input**\n\n```js\nfunction f(flag, use, C) {\n  if (flag) {\n    class C {}\n    use(C);\n  } else {\n    class C { m() {} }\n    use(C);\n  }\n}\n\nf(true, x => {\n  if (x === 0) throw new Error(\"received the enclosing C\");\n  console.log(\"received the branch-local class\");\n}, 0);\n```\n\nThe playground shows the diagnostic from the released Oxc version. [Playground for this example](https://playground.oxc.rs/?options=%7B%22run%22%3A%7B%22lint%22%3Atrue%2C%22scope%22%3Afalse%2C%22symbol%22%3Afalse%2C%22cfg%22%3Afalse%7D%2C%22parser%22%3A%7B%22extension%22%3A%22mjs%22%2C%22sourceType%22%3A%22module%22%7D%7D&code=function+f%28flag%2C+use%2C+C%29+%7B%0A++if+%28flag%29+%7B%0A++++class+C+%7B%7D%0A++++use%28C%29%3B%0A++%7D+else+%7B%0A++++class+C+%7B+m%28%29+%7B%7D+%7D%0A++++use%28C%29%3B%0A++%7D%0A%7D%0A%0Af%28true%2C+x+%3D%3E+%7B%0A++if+%28x+%3D%3D%3D+0%29+throw+new+Error%28%22received+the+enclosing+C%22%29%3B%0A++console.log%28%22received+the+branch-local+class%22%29%3B%0A%7D%2C+0%29%3B%0A&lintRules=oxc%2Fbranches-sharing-code)\n\n**Before output**\n\n```text\nDiagnostic: All `if` blocks contain the same code at the end\nHelp: Move the shared code outside the `if` statement to reduce code duplication\nSuggestion: Move the shared statements after t\n…(truncated)",
+      "files": [
+        "crates/oxc_linter/src/rules/oxc/branches_sharing_code.rs (+182 -61)",
+        "crates/oxc_linter/src/snapshots/oxc_branches_sharing_code.snap (+31 -1)"
+      ],
+      "filesTotal": 2
+    },
+    {"number":30007,"title":"test(ecmascript): remove redundant ARM64 NaN assertion","hint":"other","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 30008,
+      "title": "fix(ecmascript): canonicalize RegExp flags in string conversion",
+      "url": "https://github.com/oxc-project/oxc/pull/30008",
+      "author": "camc314",
+      "mergedAt": "2026-11-22T21:06:27Z",
+      "labels": [
+        "A-minifier",
+        "A-ecmascript"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "The minifier folds RegExp string conversions using the source flag order. At runtime, `RegExp.prototype.toString()` emits flags in the order defined by the flags getter. [ECMA-262](https://262.ecma-international.org/16.0/index.html#sec-get-regexp.prototype.flags)\n\n### Example\n\n**Input**\n\n```js\nconsole.log(/x/ig.toString())\n```\n\n[Minifier playground for this example](https://playground.oxc.rs/?t=minifier&options=%7B%22parser%22%3A%7B%22extension%22%3A%22js%22%2C%22sourceType%22%3A%22unambiguous%22%7D%2C%22run%22%3A%7B%22compress%22%3Atrue%2C%22mangle%22%3Afalse%2C%22mangleProps%22%3Afalse%2C%22whitespace%22%3Afalse%2C%22transform%22%3Afalse%2C%22lint%22%3Afalse%2C%22formatter%22%3Afalse%7D%2C%22compress%22%3A%7B%7D%7D&code=console.log%28%2Fx%2Fig.toString%28%29%29%0A) uses the released version of Oxc.\n\n**Before output**\n\n```js\nconsole.log(\"/x/ig\");\n```\n\n**After output**\n\n```js\nconsole.log(\"/x/gi\");\n```\n\nOpenAI Codex (GPT-6) assisted with implementation and review. The exact model version and reasoning effort were unavailable.",
+      "files": [
+        "crates/oxc_ecmascript/src/to_string.rs (+9 -4)",
+        "crates/oxc_minifier/tests/peephole/esbuild.rs (+3 -3)",
+        "crates/oxc_minifier/tests/peephole/replace_known_methods.rs (+3 -1)"
+      ],
+      "filesTotal": 3
+    },
+    {
+      "number": 30009,
+      "title": "fix(ecmascript): evaluate unary expressions in `ToNumber`",
+      "url": "https://github.com/oxc-project/oxc/pull/30009",
+      "author": "camc314",
+      "mergedAt": "2026-11-22T21:25:58Z",
+      "labels": [
+        "A-minifier",
+        "A-ecmascript"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "The minifier leaves `Number(-\"2.5\")` in the output because `ToNumber` declines unary arithmetic. This change adds unary `+`, `-`, and `void` to the shared conversion.\n\n### Example\n\n**Input**\n\n```js\nconsole.log(Number(-\"2.5\"));\n```\n\n[Playground for this example](https://playground.oxc.rs/?t=codegen&options=%7B%22run%22%3A%7B%22compress%22%3Atrue%2C%22whitespace%22%3Atrue%2C%22mangle%22%3Afalse%2C%22transform%22%3Afalse%7D%2C%22parser%22%3A%7B%22extension%22%3A%22js%22%7D%2C%22compress%22%3A%7B%7D%7D&code=console.log%28Number%28-%222.5%22%29%29%3B%0A) (runs the released Oxc version).\n\n**Before output**\n\n```js\nconsole.log(Number(-`2.5`));\n```\n\n**After output**\n\n```js\nconsole.log(-2.5);\n```\n\nThis change used OpenAI Codex (GPT-6). The exact model version and reasoning effort were unavailable.",
+      "files": [
+        "crates/oxc_ecmascript/src/constant_evaluation/mod.rs (+5 -0)",
+        "crates/oxc_ecmascript/src/to_number.rs (+11 -4)",
+        "crates/oxc_minifier/tests/peephole/substitute_alternate_syntax.rs (+9 -0)"
+      ],
+      "filesTotal": 3
+    },
+    {"number":30010,"title":"refactor(ecmascript): reuse `ToNumber` for ArrayBuffer lengths","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 30014,
+      "title": "fix(minifier): preserve throwing `String.fromCodePoint` calls",
+      "url": "https://github.com/oxc-project/oxc/pull/30014",
+      "author": "camc314",
+      "mergedAt": "2026-11-22T21:43:40Z",
+      "labels": [
+        "A-minifier",
+        "A-ecmascript"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "The minifier could remove an unused `String.fromCodePoint` call when a string or `undefined` coerced to an invalid code point. The side-effect check now uses `ToNumber` to preserve calls that provably throw a `RangeError`.\n\n### Example\n\n**Input**\n\n```js\nString.fromCodePoint('3.14');\n```\n\n[Open this example in the Oxc playground](https://playground.oxc.rs/?t=codegen&options=%7B%22run%22%3A%7B%22lint%22%3Afalse%2C%22formatter%22%3Afalse%2C%22transform%22%3Afalse%2C%22isolatedDeclarations%22%3Afalse%2C%22whitespace%22%3Afalse%2C%22compress%22%3Atrue%2C%22mangle%22%3Afalse%2C%22scope%22%3Afalse%2C%22symbol%22%3Afalse%2C%22cfg%22%3Afalse%7D%2C%22parser%22%3A%7B%22extension%22%3A%22mjs%22%2C%22sourceType%22%3A%22module%22%2C%22allowReturnOutsideFunction%22%3Afalse%2C%22preserveParens%22%3Atrue%2C%22allowV8Intrinsics%22%3Afalse%2C%22semanticErrors%22%3Afalse%7D%2C%22compress%22%3A%7B%7D%2C%22codegen%22%3A%7B%22normal%22%3Afalse%2C%22jsdoc%22%3Afalse%2C%22annotation%22%3Afalse%2C%22legal%22%3Afalse%7D%7D&code=String.fromCodePoint%28%273.14%27%29%3B%0A). The playground runs the released version of Oxc.\n\n**Before output**\n\nThe minifier emits no JavaScript. Node exits with status 0.\n\n**After output**\n\n```js\nString.fromCodePoint(\"3.14\");\n```\n\nOpenAI Codex (GPT-6) assisted with this change. The exact model version and reasoning effort are unavailable.",
+      "files": [
+        "crates/oxc_ecmascript/src/side_effects/expressions.rs (+13 -21)",
+        "crates/oxc_minifier/tests/ecmascript/may_have_side_effects.rs (+4 -0)",
+        "crates/oxc_minifier/tests/peephole/remove_unused_expression.rs (+10 -0)"
+      ],
+      "filesTotal": 3
+    },
+    {
+      "number": 30013,
+      "title": "fix(linter/eslint/operator-assignment): parenthesize a conditional right operand in the \"never\" fix",
+      "url": "https://github.com/oxc-project/oxc/pull/30013",
+      "author": "thejesh23",
+      "mergedAt": "2026-11-22T22:04:07Z",
+      "labels": [
+        "A-linter"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "With the `\"never\"` option, the `eslint/operator-assignment` fix rewrites `x op= right` as `x = x op right`. It parenthesizes `right` when it is a lower-precedence binary, assignment, arrow, `yield` or logical expression, but a conditional expression falls through to the unparenthesized branch. A conditional binds looser than every binary operator, so `x += c ? 1 : 2` became `x = x + c ? 1 : 2`, which parses as `x = (x + c) ? 1 : 2`. The fix is dangerous and needs the non-default option, but `--fix-dangerously` silently changes the result. ESLint wraps any right operand whose precedence is at or below the new binary operator's, which includes conditionals.\n\n`ConditionalExpression` is added to the arms that wrap the right operand in parentheses.\n\n### Example\n\nInput (`example.js`, `.oxlintrc.json` = `{ \"rules\": { \"operator-assignment\": [\"error\", \"never\"] } }`):\n\n```js\nlet x = 1;\nconst c = true;\nx += c ? 1 : 2;\nconsole.log(x);\n```\n\n`node example.js` before fixing prints `2`.\n\nBefore output (`oxlint --fix-dangerously example.js`, built from the parent commit `5f51bd31`, then `node example.js`):\n\n```text\n  help: Replace `x += c ? 1 : 2` with `x = x + c ? 1 : 2`.\n```\n\n```js\nlet x = 1;\nconst c = true;\nx = x + c ? 1 : 2;\nconsole.log(x);\n```\n\n```text\n1\n```\n\nAfter output (same commands, built from this branch):\n\n```text\n  help: Replace `x += c ? 1 : 2` with `x = x + (c ? 1 : 2)`.\n```\n\n```js\nlet x = 1;\nconst c = true;\nx = x + (c ? 1 : 2);\nconsole.log(x);\n```\n\n```text\n2\n```\n\nBefore the ch\n…(truncated)",
+      "files": [
+        "crates/oxc_linter/src/rules/eslint/operator_assignment.rs (+4 -1)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 30015,
+      "title": "feat(minifier): flatten nested string concatenations",
+      "url": "https://github.com/oxc-project/oxc/pull/30015",
+      "author": "camc314",
+      "mergedAt": "2026-11-22T22:05:51Z",
+      "labels": [
+        "A-minifier"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "Right-grouped string additions can leave unnecessary parentheses and separate adjacent string literals.\n\n### Example\n\n**Input**\n\n```js\nfunction describe(name, place) {\n  return name + \" is \" + (\"in \" + place);\n}\n```\n\nThe playground runs the released Oxc version. [Playground for this example](https://playground.oxc.rs/?t=codegen&options=%7B%22run%22%3A%7B%22lint%22%3Afalse%2C%22formatter%22%3Afalse%2C%22transform%22%3Afalse%2C%22isolatedDeclarations%22%3Afalse%2C%22whitespace%22%3Atrue%2C%22compress%22%3Atrue%2C%22mangle%22%3Afalse%2C%22mangleProps%22%3Afalse%2C%22scope%22%3Afalse%2C%22symbol%22%3Afalse%2C%22cfg%22%3Afalse%7D%2C%22parser%22%3A%7B%22extension%22%3A%22js%22%2C%22allowReturnOutsideFunction%22%3Afalse%2C%22preserveParens%22%3Atrue%2C%22allowV8Intrinsics%22%3Afalse%2C%22semanticErrors%22%3Afalse%7D%2C%22compress%22%3A%7B%7D%7D&code=function+describe%28name%2C+place%29+%7B%0A++return+name+%2B+%22+is+%22+%2B+%28%22in+%22+%2B+place%29%3B%0A%7D%0A)\n\n**Before output**\n\n```js\nfunction describe(name,place){return name+` is `+(`in `+place)}\n```\n\n**After output**\n\n```js\nfunction describe(name,place){return name+` is in `+place}\n```\n\nAI assistance was provided by Codex (GPT-6). The exact model version and reasoning effort were unavailable.",
+      "files": [
+        "crates/oxc_minifier/src/peephole/substitute_alternate_syntax.rs (+12 -8)",
+        "tasks/minsize/minsize.snap (+3 -3)",
+        "crates/oxc_minifier/tests/peephole/fold_constants.rs (+6 -5)",
+        "crates/oxc_minifier/tests/peephole/substitute_alternate_syntax.rs (+21 -0)"
+      ],
+      "filesTotal": 4
+    },
+    {
+      "number": 30012,
+      "title": "fix(linter/eslint/no-extra-boolean-cast): parenthesize the replacement when needed",
+      "url": "https://github.com/oxc-project/oxc/pull/30012",
+      "author": "thejesh23",
+      "mergedAt": "2026-11-22T22:07:07Z",
+      "labels": [
+        "A-linter"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "The `Boolean(...)` safe fix of `eslint/no-extra-boolean-cast` can drop parentheses that the result needs. When the fix has to wrap the replacement (for example under a `!`), `replacement_text` skipped the wrapping if the argument text started with `(` and ended with `)`. That test treats `(a) || (b)` as already wrapped, but it is a logical expression whose operands happen to be parenthesized. So `!Boolean((a) || (b))` was fixed to `!(a) || (b)`, which means `(!a) || b`. The rule is `correctness` and on by default, and this is a safe fix, so `oxlint --fix` applies it and changes what the code does. The `!!!(…)` suggestion goes through the same function and has the same problem.\n\nThe argument has already gone through `without_parentheses()` in both callers, so its source text can't be one parenthesized group. The check is removed and the text is always wrapped when `needs_parentheses` says so. ESLint's fixer does the same.\n\n### Example\n\nInput (`example.js`, `.oxlintrc.json` = `{ \"rules\": { \"no-extra-boolean-cast\": \"error\" } }`), [playground for this example](https://playground.oxc.rs/?t=linter&options=%7B%22run%22%3A%7B%22lint%22%3Atrue%7D%7D&code=const+a+%3D+false%3B%0Aconst+b+%3D+true%3B%0Aconsole.log%28%21Boolean%28%28a%29+%7C%7C+%28b%29%29%29%3B%0A&lintRules=eslint%2Fno-extra-boolean-cast). The playground runs the released version, so it shows the diagnostic but not this branch's fix:\n\n```js\nconst a = false;\nconst b = true;\nconsole.log(!Boolean((a) || (b)));\n```\n\n`node exam\n…(truncated)",
+      "files": [
+        "crates/oxc_linter/src/rules/eslint/no_extra_boolean_cast.rs (+5 -6)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 30016,
+      "title": "fix(linter/react/exhaustive-deps): report setters from parenthesized or `as`-cast `useState` calls",
+      "url": "https://github.com/oxc-project/oxc/pull/30016",
+      "author": "camc314",
+      "mergedAt": "2026-11-22T22:25:01Z",
+      "labels": [
+        "A-linter"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\n`react-hooks/exhaustive-deps` misses a `useState` setter called in an effect without a dependency array when the `useState(...)` initializer is parenthesized or cast with `as`. `ExhaustiveDepsVisitor::visit_identifier_reference` matched the declarator's initializer directly against `CallExpression`, so `(useState(0))` and `useState(0) as [...]` were never classified as setters.\n\neslint-plugin-react-hooks 7.1.1 reports both: ESTree has no parenthesized-expression node, and `isStableKnownHookValue` unwraps `as` before checking the hook name ([`ExhaustiveDeps.ts` L283](https://github.com/react/react/blob/eslint-plugin-react-hooks@7.1.1/packages/eslint-plugin-react-hooks/src/rules/ExhaustiveDeps.ts#L283)). Before #29986, a `useReducer` dispatch in the same effect hid this miss, because the dispatch was itself reported as a setState call.\n\n### Example\n\nInput:\n\n```tsx\nimport { useEffect, useState } from \"react\";\n\nexport function Parenthesized() {\n  const [, setCount] = (useState(0));\n  useEffect(() => {\n    setCount(1);\n  });\n}\n\nexport function Cast() {\n  const [, setCount] = useState(0) as [number, (value: number) => void];\n  useEffect(() => {\n    setCount(1);\n  });\n}\n```\n\nBefore output (`main`, `oxlint repro.tsx` with `.oxlintrc.json` enabling `react-hooks/exhaustive-deps: warn`):\n\n```text\nFound 0 warnings and 0 errors.\n```\n\nAfter output (this PR, same input and options):\n\n```text\n  ! react-hooks(exhaustive-deps): React Hook useEffect contains a call to setState. With\n…(truncated)",
+      "files": [
+        "crates/oxc_linter/src/rules/react/exhaustive_deps.rs (+28 -1)",
+        "crates/oxc_linter/src/snapshots/react_exhaustive_deps.snap (+27 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 30017,
+      "title": "fix(linter/react/exhaustive-deps): report setters accessed through member expressions",
+      "url": "https://github.com/oxc-project/oxc/pull/30017",
+      "author": "camc314",
+      "mergedAt": "2026-11-22T22:27:27Z",
+      "labels": [
+        "A-linter"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\n`react-hooks/exhaustive-deps` misses a `useState` setter called through a member expression, such as `setCount.call(null, 1)`, in an effect without a dependency array. `ExhaustiveDepsVisitor` sets `skip_reporting_dependency` while visiting the object of a member chain, and `visit_identifier_reference` returned before checking whether that identifier is a setter.\n\neslint-plugin-react-hooks 7.1.1 checks every reference in the effect against `setStateCallSites` ([`ExhaustiveDeps.ts` L694-L695](https://github.com/react/react/blob/eslint-plugin-react-hooks@7.1.1/packages/eslint-plugin-react-hooks/src/rules/ExhaustiveDeps.ts#L694-L695)), so it reports this call. Oxlint already reported the computed form, `setCount[\"call\"](null, 1)`.\n\n### Example\n\nInput:\n\n```jsx\nimport { useEffect, useState } from \"react\";\n\nexport function Counter() {\n  const [, setCount] = useState(0);\n  useEffect(() => {\n    setCount.call(null, 1);\n  });\n}\n```\n\nBefore output (#30016, `oxlint repro.jsx` with `.oxlintrc.json` enabling `react-hooks/exhaustive-deps: warn`):\n\n```text\nFound 0 warnings and 0 errors.\n```\n\nAfter output (this PR, same input and options):\n\n```text\n  ! react-hooks(exhaustive-deps): React Hook useEffect contains a call to setState. Without a list of dependencies, this can lead to an infinite chain of updates.\n   ,-[repro.jsx:5:3]\n 4 |   const [, setCount] = useState(0);\n 5 |   useEffect(() => {\n   :   ^^^^^^^^^\n 6 |     setCount.call(null, 1);\n   `----\n  help: Consider adding an em\n…(truncated)",
+      "files": [
+        "crates/oxc_linter/src/rules/react/exhaustive_deps.rs (+16 -11)",
+        "crates/oxc_linter/src/snapshots/react_exhaustive_deps.snap (+9 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 30019,
+      "title": "fix(codegen): print a computed key for renamed `__proto__` shorthand",
+      "url": "https://github.com/oxc-project/oxc/pull/30019",
+      "author": "camc314",
+      "mergedAt": "2026-11-22T22:31:12Z",
+      "labels": [
+        "A-codegen"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "When scoping renames a `__proto__` shorthand binding (for example, through the mangler), codegen kept the shorthand. `{ __proto__ }` became `{ e }`, so the object got an `e` property instead of `__proto__`. Expanding it to `__proto__: e` would set the prototype instead, so a renamed `__proto__` shorthand now prints with a computed key.\n\n### Example\n\nInput:\n\n```js\nfunction f(__proto__) {\n  return { __proto__ };\n}\nconsole.log(Object.keys(f(1)));\n```\n\nBefore output:\n\n```js\nfunction f(e) {\n\treturn { e };\n}\nconsole.log(Object.keys(f(1)));\n```\n\nAfter output:\n\n```js\nfunction f(e) {\n\treturn { [\"__proto__\"]: e };\n}\nconsole.log(Object.keys(f(1)));\n```\n\nNode logs `[ '__proto__' ]` for the input and the after output, but `[ 'e' ]` for the before output.",
+      "files": [
+        "crates/oxc_codegen/src/gen.rs (+18 -6)",
+        "crates/oxc_codegen/tests/integration/js.rs (+25 -1)"
+      ],
+      "filesTotal": 2
+    },
+    {"number":30020,"title":"fix(codegen): parenthesize comma expressions in JSX containers","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":30021,"title":"fix(codegen): parenthesize comma expressions in enum initializers","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":30022,"title":"fix(codegen): parenthesize comma expressions in export assignments","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":30023,"title":"fix(linter/vitest/valid-expect): validate `expectTypeOf` matcher chains","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":26234,"title":"fix(linter): find tsgolint in case-sensitive directories on Windows","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":30024,"title":"fix(codegen): avoid double parentheses around `as`/`satisfies` for-of heads","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":30025,"title":"fix(codegen): parenthesize for-of heads that print a leading `let` or `async`","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":30027,"title":"fix(parser): require `class` keyword for decorated class export","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":30028,"title":"fix(parser): parse `<=` after `as` and `satisfies`","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":30037,"title":"fix(codegen): parenthesize private `in` tests in `for` initializers","hint":"fix","release":"⏳ 未リリース","brief":true}
+  ],
+  "errors": [],
+  "excluded": {
+    "bots": {
+      "oxc-captain[bot]": 3,
+      "renovate[bot]": 2
+    }
+  }
+}

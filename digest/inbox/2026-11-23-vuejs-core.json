@@ -1,0 +1,87 @@
+{
+  "kind": "repo",
+  "repo": "vuejs/core",
+  "branch": "main",
+  "collectedAt": "2026-11-23T01:49:00Z",
+  "range": {
+    "from": "2026-11-20T01:13:36Z",
+    "to": "2026-11-23T01:49:00Z"
+  },
+  "maxPrs": 60,
+  "latest": {
+    "stable": {
+      "tag": "v3.5.46",
+      "publishedAt": "2026-11-20T08:18:41Z",
+      "url": "https://github.com/vuejs/core/releases/tag/v3.5.46"
+    },
+    "prerelease": {
+      "tag": "v3.6.0-rc.16",
+      "publishedAt": "2026-11-20T09:54:15Z",
+      "url": "https://github.com/vuejs/core/releases/tag/v3.6.0-rc.16"
+    }
+  },
+  "releasesInRange": [
+    {
+      "tag": "v3.5.46",
+      "name": "v3.5.46",
+      "publishedAt": "2026-11-20T08:18:41Z",
+      "url": "https://github.com/vuejs/core/releases/tag/v3.5.46",
+      "prerelease": false,
+      "body": "For stable releases, please refer to [CHANGELOG.md](https://github.com/vuejs/core/blob/main/CHANGELOG.md) for details.\nFor pre-releases, please refer to [CHANGELOG.md](https://github.com/vuejs/core/blob/minor/CHANGELOG.md) of the `minor` branch."
+    },
+    {
+      "tag": "v3.6.0-rc.16",
+      "name": "v3.6.0-rc.16",
+      "publishedAt": "2026-11-20T09:54:15Z",
+      "url": "https://github.com/vuejs/core/releases/tag/v3.6.0-rc.16",
+      "prerelease": true
+    }
+  ],
+  "prs": [
+    {
+      "number": 16358,
+      "title": "fix(transition): ignore stale leave callbacks on a reused element",
+      "url": "https://github.com/vuejs/core/pull/16358",
+      "author": "zhoubiao188",
+      "mergedAt": "2026-11-20T03:17:32Z",
+      "labels": [
+        "scope: transition"
+      ],
+      "hint": "fix",
+      "release": "📦 v3.5.46",
+      "body": "This is the leave side of the invariant #16357 established for enter.\n\nA leave's `resolve` keeps no trace of which leave it belongs to, so it stays\ncallable after that leave has been cancelled and a later transition has started\non the same element. `finishLeave` then strips `*-leave-from/-to/-active` from\nthe element in the middle of that later transition.\n\n```html\n<Transition :duration=\"100\" enter-active-class=\"fade\" leave-active-class=\"fade\">\n  <div v-show=\"visible\" />\n</Transition>\n```\n\n1. `visible = true`, then `visible = false`: the leave frame runs and its\n   100ms timeout is pending.\n2. `visible = true` before the timeout: the leave is cancelled.\n3. The timeout of the cancelled leave fires before the frame of the new enter\n   and removes `fade`, which is `enter-active-class` too.\n\n`fade` is gone by the time the enter frame runs, so the enter has only\n`*-enter-to` and no active class: the next show does not animate. That is the\nsame user-visible symptom as #16355, just reached from the other direction.\nSharing one class string between both sides is the normal case for utility CSS\n(`transition-opacity duration-300` on `<Transition enter-active-class=\"…\"\nleave-active-class=\"…\">`, e.g. the OpnForm component linked in #16355).\n\nThe pending end is not the only carrier: a JS leave keeps its `done` after the\nleave is cancelled. Non-persisted mode gives the user no cancellation signal\n(`onLeaveCancelled` is persisted-only), so calling `done` late is legitimate and\ncurrently end\n…(truncated)",
+      "files": [
+        "packages/runtime-dom/src/components/Transition.ts (+17 -5)",
+        "packages/runtime-dom/__tests__/directives/vShow.spec.ts (+126 -1)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 16362,
+      "title": "fix(transition): only skip enter for the element that is leaving (fix #16359)",
+      "url": "https://github.com/vuejs/core/pull/16362",
+      "author": "jrandolf",
+      "mergedAt": "2026-11-20T06:16:22Z",
+      "labels": [
+        "ready to merge",
+        "scope: transition",
+        ":hammer: p3-minor-bug"
+      ],
+      "hint": "fix",
+      "release": "📦 v3.5.46",
+      "body": "close #16359\n\nThe enter guard from #14443 compares the vnode of the transition hooks with the cached leaving vnode. This check is wrong in two cases:\n\n- A component renders again on its own and `<Transition>` does not (#16359). Its old root and its new root get the same hooks, so the new root returns early from `enter` and keeps `v-enter-from v-enter-active`.\n- An element mounts, updates and starts to leave in one flush. The cache holds the updated vnode, so `enter` still runs on the leaving element. Its leave then never finishes and the element stays in the DOM, as in #12091.\n\nFix: `enter` returns early only when the leave of the same element is pending (`el[leaveCbKey]`). In in-out mode, it then runs the pending `delayedLeave`, so the element that waits for this enter leaves. On main, that element stays in the DOM when the entering element is replaced in the flush that mounts it.\n\nTests, each fails on main:\n- `BaseTransition.spec.ts`: a component root re-enters during its leave; an element updates and leaves in the flush that mounts it; in-out, the entering element is replaced in the flush that mounts it, with and without an update.\n- `Transition.spec.ts` (e2e): a component root re-enters during its leave; prevent enter when leaving after an update.\n\nThe e2e test of #14443 (\"prevent enter when leaving\") still passes.\n\nPlease ship this in the next 3.5 patch release: 3.5.29 to 3.5.45 are affected.\n\n## Summary by CodeRabbit\n\n* **Bug Fixes**\n  * Fixed transitions when a compone\n…(truncated)",
+      "files": [
+        "packages/runtime-core/src/components/BaseTransition.ts (+6 -2)",
+        "packages/runtime-core/__tests__/components/BaseTransition.spec.ts (+124 -0)",
+        "packages/vue/__tests__/e2e/Transition.spec.ts (+104 -0)"
+      ],
+      "filesTotal": 3
+    }
+  ],
+  "errors": [],
+  "excluded": {
+    "bots": {
+      "renovate[bot]": 3
+    }
+  }
+}

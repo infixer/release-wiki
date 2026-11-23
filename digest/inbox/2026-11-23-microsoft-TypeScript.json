@@ -1,0 +1,182 @@
+{
+  "kind": "repo",
+  "repo": "microsoft/TypeScript",
+  "branch": "main",
+  "collectedAt": "2026-11-23T01:49:00Z",
+  "range": {
+    "from": "2026-11-20T01:18:06Z",
+    "to": "2026-11-23T01:49:00Z"
+  },
+  "maxPrs": 60,
+  "latest": {
+    "stable": {
+      "tag": "v7.0.2",
+      "publishedAt": "2026-08-20T18:09:49Z",
+      "url": "https://github.com/microsoft/TypeScript/releases/tag/v7.0.2"
+    },
+    "prerelease": {
+      "tag": "v7.1-beta",
+      "publishedAt": "2026-10-20T17:38:20Z",
+      "url": "https://github.com/microsoft/TypeScript/releases/tag/v7.1-beta"
+    }
+  },
+  "releasesInRange": [],
+  "prs": [
+    {
+      "number": 65602,
+      "title": "fix(65598): preserve this binding in wrapped private member calls",
+      "url": "https://github.com/microsoft/TypeScript/pull/65602",
+      "author": "a-tarasyuk",
+      "mergedAt": "2026-11-20T17:59:43Z",
+      "labels": [
+        "For Milestone Bug"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Fixes #65598",
+      "files": [
+        "tsc/internal/transformers/estransforms/classfields.go (+11 -8)",
+        "tsc/testdata/baselines/reference/conformance/privateNameAccessorsCallExpression.js (+20 -2)",
+        "tsc/testdata/baselines/reference/conformance/privateNameAccessorsCallExpression.symbols (+37 -3)",
+        "tsc/testdata/baselines/reference/conformance/privateNameAccessorsCallExpression.types (+56 -0)",
+        "tsc/testdata/baselines/reference/conformance/privateNameFieldCallExpression.js (+20 -3)",
+        "tsc/testdata/baselines/reference/conformance/privateNameFieldCallExpression.symbols (+37 -3)",
+        "tsc/testdata/baselines/reference/conformance/privateNameFieldCallExpression.types (+56 -0)",
+        "tsc/testdata/baselines/reference/conformance/privateNameMethodCallExpression.js (+32 -4)",
+        "tsc/testdata/baselines/reference/conformance/privateNameMethodCallExpression.symbols (+65 -9)",
+        "tsc/testdata/baselines/reference/conformance/privateNameMethodCallExpression.types (+107 -0)"
+      ],
+      "filesTotal": 17
+    },
+    {
+      "number": 65604,
+      "title": "Use the built-in Actions token for three workflows",
+      "url": "https://github.com/microsoft/TypeScript/pull/65604",
+      "author": "jakebailey",
+      "mergedAt": "2026-11-20T17:59:43Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "other",
+      "release": "⏳ 未リリース",
+      "filesTotal": 3
+    },
+    {
+      "number": 64743,
+      "title": "Fix enum crash when namespace and enum share a name",
+      "url": "https://github.com/microsoft/TypeScript/pull/64743",
+      "author": "smg99",
+      "mergedAt": "2026-11-20T18:31:04Z",
+      "labels": [
+        "For Backlog Bug"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Fixes #64668\n\n## Analysis\n\nFor a merged namespace and enum, the enum symbol's exports include namespace declarations. In this example, `C` is a class:\n\n```ts\nnamespace E { export class C {} }\nenum E { D = E[\"C\"] }\n```\n\nThe element-access path in `evaluateEntity` checks that `E` has enum flags, then passes the exported class symbol to `evaluateEnumMember`. That eventually calls `getEnumMemberValue` on a class declaration and attempts to compute enum values on its parent module block.\n\n## Fix\n\nRequire `SymbolFlagsEnumMember` on the exported symbol before evaluating it as an enum member. This matches the check already used by the identifier and property-access path. Other exports produce the evaluator's existing nonconstant result, allowing the initializer check to report TS18033.\n\nThe regression covers the merged namespace and enum case. Removing the previous guard reproduced the `KindModuleBlock` panic. With the caller check, that regression and the enum compiler suite pass.\n\n## Copilot Checklist\n\n* [x] `npx hereby validate`\n\nThe first full run encountered a file-watcher delete-event timeout. That test passed three retries, the complete compiler test suite passed on rerun, and the final full validation passed.",
+      "files": [
+        "tsc/internal/checker/checker.go (+1 -1)",
+        "tsc/testdata/baselines/reference/compiler/enumMemberListModuleBlock.errors.txt (+9 -0)",
+        "tsc/testdata/baselines/reference/compiler/enumMemberListModuleBlock.js (+18 -0)",
+        "tsc/testdata/baselines/reference/compiler/enumMemberListModuleBlock.symbols (+13 -0)",
+        "tsc/testdata/baselines/reference/compiler/enumMemberListModuleBlock.types (+14 -0)",
+        "tsc/testdata/tests/cases/compiler/enumMemberListModuleBlock.ts (+2 -0)"
+      ],
+      "filesTotal": 6
+    },
+    {
+      "number": 65609,
+      "title": "Fix flaky fanotify cross-watcher test",
+      "url": "https://github.com/microsoft/TypeScript/pull/65609",
+      "author": "jakebailey",
+      "mergedAt": "2026-11-20T19:27:21Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "```\n--- FAIL: TestFanotifyCrossWatcherSameFs (0.00s)\n    --- FAIL: TestFanotifyCrossWatcherSameFs/Modify (0.32s)\n        fanotify_linux_test.go:116: event mismatch\n            want: [{update /tmp/TestFanotifyCrossWatcherSameFsModify1358202595/001/child}]\n             got: [{update /tmp/TestFanotifyCrossWatcherSameFsModify1358202595/001/child} {update /tmp/TestFanotifyCrossWatcherSameFsModify1358202595/001/child}]\n```\n\nSometimes the OS will emit multiple events, especially given file writes could be non-atomic. Just loosen the test expectations.",
+      "files": [
+        "tsc/internal/fswatch/fanotify_linux_test.go (+1 -2)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 65608,
+      "title": "Fix various LS text insertion / quoting bugs",
+      "url": "https://github.com/microsoft/TypeScript/pull/65608",
+      "author": "jakebailey",
+      "mergedAt": "2026-11-20T19:38:55Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Same sort of deal as #64839.\n\nIt's easiest to just look at the fix commits.",
+      "files": [
+        "tsc/internal/checker/checker.go (+7 -7)",
+        "tsc/internal/checker/nodebuilderimpl.go (+6 -6)",
+        "tsc/internal/checker/relater.go (+1 -1)",
+        "tsc/internal/checker/utilities.go (+0 -25)",
+        "tsc/internal/jsnum/string.go (+26 -0)",
+        "tsc/internal/ls/completions.go (+22 -5)",
+        "tsc/internal/ls/string_completions.go (+126 -20)",
+        "tsc/internal/ls/utilities.go (+23 -1)",
+        "tsc/internal/scanner/scanner.go (+29 -0)",
+        "tsc/internal/fourslash/tests/completionForStringLiteralRelativeImport4_test.go (+153 -0)"
+      ],
+      "filesTotal": 13
+    },
+    {
+      "number": 65590,
+      "title": "[api] AST predicate APIs",
+      "url": "https://github.com/microsoft/TypeScript/pull/65590",
+      "author": "andrewbranch",
+      "mergedAt": "2026-11-20T20:34:42Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "These aren't auto-generated because they check multiple kinds for which there's no union type alias, or check additional properties or subtree structure.\n\n- `isAutoAccessorPropertyDeclaration`\n- `isCallChain`\n- `isClassElement`\n- `isClassOrTypeElement`\n- `isConstTypeReference`\n- `isDeclarationStatement`\n- `isElementAccessChain`\n- `isEmptyBindingElement`\n- `isEmptyBindingPattern`\n- `isExternalModuleNameRelative`\n- `isFunctionLike`\n- `isFunctionOrConstructorTypeNode`\n- `isImportOrExportSpecifier`\n- `isIterationStatement`\n- `isJsxCallLike`\n- `isNonNullChain`\n- `isNullishCoalesce`\n- `isObjectLiteralElement`\n- `isOptionalChain`\n- `isParameterPropertyDeclaration`\n- `isPartOfTypeNode`\n- `isPartOfTypeOnlyImportOrExportDeclaration`\n- `isPropertyAccessChain`\n- `isPropertyAccessOrQualifiedName`\n- `isRestParameter`\n- `isStringLiteralOrJsxExpression`\n- `isStringTextContainingNode`\n- `isTypeElement`\n- `isTypeOnlyExportDeclaration`\n- `isTypeOnlyImportDeclaration`\n- `isTypeOnlyImportOrExportDeclaration`",
+      "files": [
+        "packages/typescript/src/ast/ast.ts (+66 -0)",
+        "packages/typescript/src/ast/is.ts (+362 -0)",
+        "packages/typescript/src/ast/utils.ts (+5 -0)",
+        "packages/typescript/test/astPredicates.test.ts (+469 -0)"
+      ],
+      "filesTotal": 4
+    },
+    {
+      "number": 65612,
+      "title": "Remove vestigial `immediate` keyword.",
+      "url": "https://github.com/microsoft/TypeScript/pull/65612",
+      "author": "DanielRosenwasser",
+      "mergedAt": "2026-11-21T00:25:47Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "It's not clear how this snuck into the codebase. I know we had https://github.com/microsoft/TypeScript/pull/58729 and https://github.com/microsoft/TypeScript/pull/59580, but they never got merged in. In fact, if you pull up the 6.0 branch, I couldn't find any `immediate` keyword there. So I'm not sure how we ported this in.",
+      "files": [
+        "packages/typescript/enums/syntaxKind.d.ts (+213 -214)",
+        "packages/typescript/enums/syntaxKind.js (+225 -226)",
+        "packages/typescript/src/ast/ast.generated.ts (+0 -2)",
+        "tools/scripts/tsc/ast.json (+0 -1)",
+        "tsc/internal/api/encoder/decoder_generated.go (+0 -1)",
+        "tsc/internal/api/enum_values_generated.go (+0 -1)",
+        "tsc/internal/ast/ast_generated.go (+6 -6)",
+        "tsc/internal/ast/kind_generated.go (+2 -3)",
+        "tsc/internal/ast/kind_stringer_generated.go (+217 -218)",
+        "tsc/internal/scanner/scanner.go (+0 -1)"
+      ],
+      "filesTotal": 10
+    }
+  ],
+  "errors": []
+}
