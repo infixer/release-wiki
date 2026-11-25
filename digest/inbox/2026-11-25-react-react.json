@@ -1,0 +1,123 @@
+{
+  "kind": "repo",
+  "repo": "react/react",
+  "branch": "main",
+  "collectedAt": "2026-11-25T04:18:06Z",
+  "range": {
+    "from": "2026-11-21T23:07:57Z",
+    "to": "2026-11-25T04:18:06Z"
+  },
+  "maxPrs": 60,
+  "latest": {
+    "stable": {
+      "tag": "v19.3.1",
+      "publishedAt": "2026-10-14T17:06:15Z",
+      "url": "https://github.com/react/react/releases/tag/v19.3.1"
+    },
+    "prerelease": null
+  },
+  "releasesInRange": [],
+  "prs": [
+    {
+      "number": 38364,
+      "title": "[flags] disable legacy mode everywhere",
+      "url": "https://github.com/react/react/pull/38364",
+      "author": "rickhanlonii",
+      "mergedAt": "2026-11-23T14:01:14Z",
+      "labels": [
+        "CLA Signed",
+        "React Core Team"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "After this PR, legacy mode is completely off and can be removed 🎉\n\nThis will turn off legacy mode in the OSS react native renderer. Since RN has shipped the New Architecture by default, it's a small codesize win for RN with no breaking changes for application code.\n\n## React Test Renderer for RN\nThis will switch react-test-renderer for RN to concurrent by default to match web. However react-test-renderer has been deprecated in favor of testing-library for a couple years now, which is already concurrent by default. Apps that have not moved off the deprecated library will either need to adopt `act()` or (preferred) migrate to testing-library.\n\n## RN Release\n\nRN is currently not landing breaking changes, but we don't sync the react renderers until the next React Native release after the next React npm release, at which point we'll be in a breaking change window. We should sync and update the renderers for RN during the next breaking change window.",
+      "files": [
+        "packages/shared/forks/ReactFeatureFlags.native-oss.js (+1 -1)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 38365,
+      "title": "[release] Upgrade Puppeteer to remediate CVE-2019-5786",
+      "url": "https://github.com/react/react/pull/38365",
+      "author": "javache",
+      "mergedAt": "2026-11-23T14:31:38Z",
+      "labels": [
+        "CLA Signed"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\nUpgrade release tooling from Puppeteer 1.11.0 to the fixed version 1.13.0 for CVE-2019-5786. Regenerate its Yarn lockfile entry without unrelated dependency changes. No production JavaScript changes.\n\n## Test plan\n- Frozen release dependency install and manifest/lockfile consistency checks passed; unrelated dependencies unchanged.\n- Source and www script tests: 11 suites, 139 tests and 14 matching snapshots per channel.\n- `yarn flow dom-node`: no errors.\n- Release-tooling ESLint, package JSON formatting and `git diff --check` passed.\n- Existing packaging validator: valid frames, missing frames, incorrect content and browser cleanup passed with bundled Chromium 637110. The isolated Linux test used `--no-sandbox --disable-dev-shm-usage --disable-gpu`; production launch options are unchanged.\n\nThe generic `yarn linc` check uses an older local main branch and includes unrelated upstream Ledger commits with two production error-code violations. Release-scoped ESLint passes.",
+      "files": [
+        "scripts/release/package.json (+1 -1)",
+        "scripts/release/yarn.lock (+4 -4)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 38382,
+      "title": "Run Suspense pings in the async context of the render that suspended",
+      "url": "https://github.com/react/react/pull/38382",
+      "author": "acdlite",
+      "mergedAt": "2026-11-23T23:48:19Z",
+      "labels": [
+        "CLA Signed",
+        "React Core Team"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nReact attaches ping and retry listeners with `wakeable.then(ping, ping)`. A native promise would run those listeners in the async context where they were attached, but custom thenables usually call them synchronously from wherever the data arrives. For Flight, that's the stream reader of the request that produced the data, so the retry render runs in that request's context instead of the context of the render that suspended.\n\nThis affects profiling, not user-visible behavior. Chrome's Soft Navigations API uses the async context to decide whether a client-side navigation was caused by a user interaction. If the navigation's request started before the click (for example, a navigation prepared on pointerdown), Chrome doesn't report it as a soft navigation. The page updates correctly either way. Development builds weren't affected, because Flight already wraps `.then` in a native promise in DEV.\n\nPing and retry listeners now go through a native promise created when the listener is attached, so they run in that context regardless of how the thenable resolves. The listener runs one microtask later than before; both listeners only schedule work. In act environments they're still called synchronously, since tests expect a retry inside a sync `act` to flush before it returns.\n\nAsyncContext, if it ships, would need the same integration: its values also follow promise reactions from where `.then` was called, so they'd be lost across pings in the same way. Node's AsyncLocalSt\n…(truncated)",
+      "files": [
+        "packages/react-reconciler/src/ReactFiberCommitWork.js (+2 -1)",
+        "packages/react-reconciler/src/ReactFiberWorkLoop.js (+37 -1)",
+        "scripts/rollup/validate/eslintrc.rn.js (+4 -0)",
+        "packages/react-reconciler/src/__tests__/ReactActWarnings-test.js (+29 -0)",
+        "packages/react-reconciler/src/__tests__/ReactContextPreservingPings-test.js (+138 -0)",
+        "packages/react-reconciler/src/__tests__/ReactSiblingPrerendering-test.js (+6 -2)"
+      ],
+      "filesTotal": 6
+    },
+    {
+      "number": 37592,
+      "title": "[Ledgers] Decode Ledger totals on the client",
+      "url": "https://github.com/react/react/pull/37592",
+      "author": "acdlite",
+      "mergedAt": "2026-11-24T17:19:01Z",
+      "labels": [
+        "CLA Signed",
+        "React Core Team"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Up to this point in the PR stack, all the changes have been to the producer side, including new row types that encode the necessary information to decode a Ledger total on the client. This PR updates the client to compute the totals.\n\nLedger totals are rendered into the output as thenables. The client traverses the Unit graph to determine which Ledger entry rows should contribute to a particular total, based on where its `captureLedgers` call is located in the graph. It must also account for when data is reused across different parts of the Unit graph (i.e. due to `React.cache`, or object deduping). When this happens, the server emits a \"reference\" row (`F`), which allows the client to accumulate the Ledger entries in the reused part of the graph.\n\nAs it traverses all the Ledger entries, it accumulates them into a total that is used to resolve the thenable. This happens only once the main stream has ended and there's no more data left to receive, guaranteeing the frozen totals remain accurate. Ledger rows are never written to a separate debug channel, so the totals don't wait for one to close.\n\nThere's currently no ability to read the total of a still-open stream, though in the future we could choose to resolve the totals earlier in cases where we can prove they will never change, due to the monotonic nature of Ledgers. For example, a Bit ledger can be closed upon the first write, because a Bit that is set can never be unset by a later entry.",
+      "files": [
+        "packages/react-client/src/ReactFlightClient.js (+304 -2)",
+        "packages/react-server-dom-esm/src/client/ReactFlightDOMClientBrowser.js (+11 -2)",
+        "packages/react-server-dom-esm/src/client/ReactFlightDOMClientNode.js (+6 -1)",
+        "packages/react-server-dom-parcel/src/client/ReactFlightDOMClientBrowser.js (+11 -2)",
+        "packages/react-server-dom-parcel/src/client/ReactFlightDOMClientEdge.js (+11 -2)",
+        "packages/react-server-dom-parcel/src/client/ReactFlightDOMClientNode.js (+6 -1)",
+        "packages/react-server-dom-turbopack/src/client/ReactFlightDOMClientBrowser.js (+11 -2)",
+        "packages/react-server-dom-turbopack/src/client/ReactFlightDOMClientEdge.js (+11 -2)",
+        "packages/react-server-dom-turbopack/src/client/ReactFlightDOMClientNode.js (+6 -1)",
+        "packages/react-server-dom-unbundled/src/client/ReactFlightDOMClientEdge.js (+11 -2)"
+      ],
+      "filesTotal": 18
+    },
+    {
+      "number": 38380,
+      "title": "[Legacy Mode] Migrate legacy tests to concurrent mode",
+      "url": "https://github.com/react/react/pull/38380",
+      "author": "rickhanlonii",
+      "mergedAt": "2026-11-24T22:22:07Z",
+      "labels": [
+        "CLA Signed",
+        "React Core Team"
+      ],
+      "hint": "other",
+      "release": "⏳ 未リリース",
+      "filesTotal": 12
+    }
+  ],
+  "errors": []
+}

@@ -1,0 +1,61 @@
+{
+  "kind": "repo",
+  "repo": "tc39/ecma262",
+  "branch": "main",
+  "collectedAt": "2026-11-25T04:18:06Z",
+  "range": {
+    "from": "2026-11-19T22:04:52Z",
+    "to": "2026-11-25T04:18:06Z"
+  },
+  "maxPrs": 60,
+  "latest": {
+    "stable": {
+      "tag": "es2026-errata",
+      "publishedAt": "2026-07-28T00:12:15Z",
+      "url": "https://github.com/tc39/ecma262/releases/tag/es2026-errata"
+    },
+    "prerelease": null
+  },
+  "releasesInRange": [],
+  "prs": [
+    {
+      "number": 4074,
+      "title": "Normative: Fix async built-in functions resolving to undefined",
+      "url": "https://github.com/tc39/ecma262/pull/4074",
+      "author": "jungwngkim",
+      "mergedAt": "2026-11-24T00:09:52Z",
+      "labels": [
+        "normative change",
+        "spec bug",
+        "ready to merge",
+        "no consensus needed"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Async built-in functions currently resolve their promise to `undefined`, whatever value their steps return. For example, `Array.fromAsync([1, 2, 3])` resolves to `undefined` instead of the created array.\n\n[BuiltinCallOrConstruct](https://tc39.es/ecma262/multipage/ordinary-and-exotic-objects-behaviours.html#sec-builtincallorconstruct) runs an async built-in inside `_resultsClosure_`, which returns the resulting Completion Record unchanged:\n\n<pre>\n10. If func.[[Async]] is true, then\n   ...\n   b. Let resultsClosure be a new Abstract Closure ...:\n      ...\n      iii. Return Completion(result). <b>// if normal completion is returned here,</b>\n</pre>\n\n[AsyncBlockStart](https://tc39.es/ecma262/multipage/control-abstraction-objects.html#sec-asyncblockstart)\n<pre>\n   f. If result is a normal completion, then <b>// the result becomes `undefined`</b>\n      i. Perform ! Call(promiseCapability.[[Resolve]], undefined, « undefined »).\n   g. Else if result is a return completion, then\n      i. Perform ! Call(promiseCapability.[[Resolve]], undefined, « result.[[Value]] »).\n</pre>\n\nBuilt-in function steps produce normal completions, but AsyncBlockStart resolves the promise with undefined\nfor a normal completion. As a result, `Array.fromAsync([1, 2, 3])` resolves to `undefined` instead of the created array.\n\n## POC\nThis can be reproduced with ESMeta v0.8.2.\n\n```js\n// test.js\nArray.fromAsync([1, 2, 3]).then((arr) => print(String(arr)));\n```\n\n```sh\n$ sbt \"run eval test.js\" 2>&1 | grep -A2 \"eval p\n…(truncated)",
+      "files": [
+        "spec.html (+1 -0)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 4096,
+      "title": "Editorial: remove stale description of how NativeErrors differ",
+      "url": "https://github.com/tc39/ecma262/pull/4096",
+      "author": "bakkot",
+      "mergedAt": "2026-11-24T00:24:15Z",
+      "labels": [
+        "editorial change",
+        "ready to merge"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "The prototype \"message\" property on classes like TypeError has been [defined to be the empty string since ES5](https://es5.github.io/#x15.11.7.10); this sentence was present and accurate in ES3 (when it really was implementation-defined) but has been wrong since then.\n\nAllen actually [noticed this in 2019](https://github.com/tc39/ecma262/issues/1794#issuecomment-558868977) and we landed [a PR to remove that sentence entirely](https://github.com/tc39/ecma262/pull/3292) in 2024, but it got re-introduced in #3000 presumably as a rebase accident (whoops).\n\nRemove that whole sentence again. Also fix grammar while I'm here.",
+      "files": [
+        "spec.html (+2 -2)"
+      ],
+      "filesTotal": 1
+    }
+  ],
+  "errors": []
+}

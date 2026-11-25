@@ -1,0 +1,90 @@
+{
+  "kind": "repo",
+  "repo": "vitest-dev/vitest",
+  "branch": "main",
+  "collectedAt": "2026-11-25T04:18:06Z",
+  "range": {
+    "from": "2026-11-20T08:59:56Z",
+    "to": "2026-11-25T04:18:06Z"
+  },
+  "maxPrs": 60,
+  "latest": {
+    "stable": {
+      "tag": "v5.1.1",
+      "publishedAt": "2026-11-17T17:03:02Z",
+      "url": "https://github.com/vitest-dev/vitest/releases/tag/v5.1.1"
+    },
+    "prerelease": null
+  },
+  "releasesInRange": [],
+  "prs": [
+    {
+      "number": 12104,
+      "title": "perf(expect): reuse the key array in deep equality",
+      "url": "https://github.com/vitest-dev/vitest/pull/12104",
+      "author": "camc314",
+      "mergedAt": "2026-11-24T15:26:35Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Deep equality collects string keys and then appends enumerable own symbol keys. Append those symbols directly to the existing key array, preserving the descriptor lookups and key order.\n\n### Why this is faster\n\n- `keys.concat(...)` creates a new array and copies the collected keys into it. Using `.push()` appends each enumerable symbol to the existing array, so the string keys stay where they are. [V8 `concat()` implementation](https://chromium.googlesource.com/v8/v8.git/+/d3fd6d2508c7a816a28abdfc9e4077d07310b234/src/objects/elements.cc)\n- `filter()` creates a separate result array for the symbols that pass the enumerability check, even when the input is empty. An `if` inside the loop checks each symbol’s descriptor and appends it directly when it’s enumerable. [V8 `filter()` implementation](https://chromium.googlesource.com/v8/v8/+/refs/heads/main/src/builtins/array-filter.tq)\n\nThe benchmark collects keys eight times per assertion, so those savings repeat as the comparison descends into nested arrays. Fewer temporary arrays can also reduce young-generation GC pressure. The benchmark measures the combined effect. [V8 young-generation GC](https://v8.dev/blog/orinoco-parallel-scavenger)\n\n### Benchmark\n\nTwo normal Vitest builds from `ff6b4275f` compared the same pair of distinct but equal nested objects. Each sample used a fresh process with one worker, warmed up with 20,000 `toEqual` calls, and timed the next 100,000. Build order alternated across ten pairs per runtime.\n\n| Node\n…(truncated)",
+      "files": [
+        "packages/expect/src/jest-utils.ts (+7 -6)",
+        "test/unit/test/jest-expect.test.ts (+9 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 12106,
+      "title": "perf: read external source maps once per run",
+      "url": "https://github.com/vitest-dev/vitest/pull/12106",
+      "author": "sheremet-va",
+      "mergedAt": "2026-11-24T20:27:07Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Fixes #12105\n\nThe source map of an external module is read once per test run instead of once per stack frame. Errors that the previous update already parsed keep their stacks.",
+      "files": [
+        "packages/vitest/src/node/test-run.ts (+34 -18)",
+        "test/e2e/test/stacktraces.test.ts (+76 -2)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 12052,
+      "title": "fix(snapshot): remove new snapshots of a failed retry",
+      "url": "https://github.com/vitest-dev/vitest/pull/12052",
+      "author": "sheremet-va",
+      "mergedAt": "2026-11-24T20:27:23Z",
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "If a failed attempt adds a new snapshot that the next attempt does not reach, `clearTest` sets the key to `undefined`, and the save of the snapshot file throws `TypeError: Cannot read properties of undefined (reading 'replace')`. Now `clearTest` removes the key.",
+      "files": [
+        "packages/snapshot/src/port/state.ts (+3 -1)",
+        "test/e2e/snapshots/test-update.test.ts (+34 -1)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 12042,
+      "title": "fix(browser): save failure screenshots per instance",
+      "url": "https://github.com/vitest-dev/vitest/pull/12042",
+      "author": "sheremet-va",
+      "mergedAt": "2026-11-24T20:27:45Z",
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Every browser instance saved the failure screenshot of a test to the same file, so the instances overwrote each other's screenshots. When 2 instances failed the same test at about the same time, one could rewrite the file while Vitest copied it to the attachments, and the copy never finished (libuv's `copyFile` loops forever if the source becomes shorter during the copy).\n\nThe project name is now the first part of the file name, as in trace file names: `failure-screenshots/basic.test.ts/chromium-adds-an-item.png`.\n\nFixes #11949",
+      "files": [
+        "packages/browser/src/client/tester/runner.ts (+9 -3)",
+        "test/browser/specs/failure-screenshot.test.ts (+45 -10)",
+        "test/e2e/snapshots/domain-aria-inline.test.ts (+1 -1)",
+        "test/e2e/snapshots/domain-aria.test.ts (+1 -1)"
+      ],
+      "filesTotal": 4
+    }
+  ],
+  "errors": [],
+  "excluded": {
+    "bots": {
+      "renovate[bot]": 1
+    }
+  }
+}
