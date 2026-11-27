@@ -1,0 +1,859 @@
+{
+  "kind": "repo",
+  "repo": "oxc-project/oxc",
+  "branch": "main",
+  "collectedAt": "2026-11-27T03:39:51Z",
+  "range": {
+    "from": "2026-11-25T04:17:10Z",
+    "to": "2026-11-27T03:39:51Z"
+  },
+  "maxPrs": 30,
+  "latest": {
+    "stable": {
+      "tag": "oxlint_v1.95.0",
+      "publishedAt": "2026-11-23T16:10:56Z",
+      "url": "https://github.com/oxc-project/oxc/releases/tag/oxlint_v1.95.0"
+    },
+    "prerelease": null
+  },
+  "releasesInRange": [],
+  "prs": [
+    {"number":30209,"title":"test(oxfmt): check conformance:live projects for idempotency as written","hint":"other","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 30214,
+      "title": "fix(transformer/legacy-decorator): reparent scopes of decorator expressions moved out of the class",
+      "url": "https://github.com/oxc-project/oxc/pull/30214",
+      "author": "Dunqing",
+      "mergedAt": "2026-11-25T07:35:35Z",
+      "labels": [
+        "A-transformer"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "The legacy decorator transform moves the decorators of class members and parameters out of the class into `_decorate(...)` statements, or into a class static block when a decorator uses `#x in`. The scopes inside those decorator expressions kept the class or method scope as their parent. They also kept strict mode from the class body, even when the statements land in a sloppy-mode script. The emitted code was correct, but the scope tree returned by the transformer no longer matched it.\n\n### Example\n\nInput (a script, transformed with `TransformOptions::enable_all()`, which enables legacy decorators):\n\n```js\nclass A {\n  @((t, k) => {}) method() {}\n}\n```\n\nTransformed output, unchanged by this PR:\n\n```js\nclass A {\n  method() {}\n}\nbabelHelpers.decorate([\n  ((t, k) => {}),\n  babelHelpers.decorateMetadata(\"design:type\", Function),\n  babelHelpers.decorateMetadata(\"design:paramtypes\", []),\n  babelHelpers.decorateMetadata(\"design:returntype\", void 0)\n], A.prototype, \"method\", null);\n```\n\nCommand: `cargo coverage semantic --filter <file> --detail`, which compares the transformer's scope tree with one rebuilt from the output.\n\nBefore output:\n\n```text\nScope flags mismatch:\nafter transform: ScopeId(2): ScopeFlags(StrictMode | Function | Arrow)\nrebuilt        : ScopeId(3): ScopeFlags(Function | Arrow)\nScope parent mismatch:\nafter transform: ScopeId(2): Some(ScopeId(1))\nrebuilt        : ScopeId(3): Some(ScopeId(0))\n```\n\nAfter output: no mismatch; the file passes.\n\nThe arrow now sits at the t\n…(truncated)",
+      "files": [
+        "crates/oxc_transformer/src/decorator/legacy/mod.rs (+3 -0)",
+        "crates/oxc_traverse/src/context/mod.rs (+11 -0)",
+        "crates/oxc_traverse/src/context/scoping.rs (+50 -1)",
+        "tasks/coverage/misc/pass/legacy-decorator-moved-scopes.js (+21 -0)",
+        "tasks/coverage/misc/pass/legacy-decorator-moved-scopes.ts (+10 -0)",
+        "tasks/coverage/snapshots/codegen_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/formatter_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/lexer_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/parser_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/parser_unambiguous_misc.snap (+2 -2)"
+      ],
+      "filesTotal": 14
+    },
+    {
+      "number": 30215,
+      "title": "fix(transformer/legacy-decorator): keep class decorators when a member decorator uses private-in",
+      "url": "https://github.com/oxc-project/oxc/pull/30215",
+      "author": "Dunqing",
+      "mergedAt": "2026-11-25T08:00:41Z",
+      "labels": [
+        "A-transformer"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "With `experimentalDecorators`, a class decorator was silently dropped when a member decorator of the same class used a private-in expression (`#x in ...`). The member decorations moved into a static block so the private name stays accessible, but the class decorator call and the `let C = class C {}` rewrite only happened on the other path. Constructor parameter decorators, which share that call, were dropped too.\n\n### Example\n\nInput ([playground for this example](https://playground.oxc.rs/?t=codegen&options=%7B%22run%22%3A%7B%22transform%22%3Atrue%7D%2C%22parser%22%3A%7B%22extension%22%3A%22ts%22%7D%2C%22transformer%22%3A%7B%22target%22%3A%22esnext%22%2C%22experimentalDecorators%22%3Atrue%2C%22useDefineForClassFields%22%3Atrue%7D%7D&code=function+classDec%28C%3A+any%29+%7B%0A++console.log%28%22class+decorator+ran%22%29%3B%0A%7D%0Afunction+methodDec%28%29+%7B%0A++console.log%28%22method+decorator+ran%22%29%3B%0A%7D%0A%0A%40classDec%0Aclass+C+%7B%0A++%23a+%3D+1%3B%0A++%40%28%23a+in+C+%3F+methodDec+%3A+methodDec%29+m%28%29+%7B%7D%0A%7D%0A)):\n\n```ts\nfunction classDec(C: any) {\n  console.log(\"class decorator ran\");\n}\nfunction methodDec() {\n  console.log(\"method decorator ran\");\n}\n\n@classDec\nclass C {\n  #a = 1;\n  @(#a in C ? methodDec : methodDec) m() {}\n}\n```\n\nBefore output:\n\n```js\nclass C {\n  #a = 1;\n  m() {}\n  static {\n    babelHelpers.decorate([#a in C ? methodDec : methodDec], C.prototype, \"m\", null);\n  }\n}\n```\n\nAfter output:\n\n```js\nlet C = class C {\n  #a = 1;\n  m() {}\n  stati\n…(truncated)",
+      "files": [
+        "crates/oxc_transformer/src/decorator/legacy/mod.rs (+84 -46)",
+        "tasks/transform_conformance/snapshots/oxc.snap.md (+2 -43)",
+        "tasks/transform_conformance/snapshots/oxc_exec.snap.md (+1 -1)",
+        "tasks/transform_conformance/tests/legacy-decorators/test/fixtures/oxc/metadata/private-in-expression-in-decorator/output.js (+8 -4)",
+        "tasks/transform_conformance/tests/legacy-decorators/test/fixtures/oxc/private-in-member-decorator-with-class-decorator-with-class-properties/exec.ts (+34 -0)",
+        "tasks/transform_conformance/tests/legacy-decorators/test/fixtures/oxc/private-in-member-decorator-with-class-decorator-with-class-properties/input.ts (+26 -0)",
+        "tasks/transform_conformance/tests/legacy-decorators/test/fixtures/oxc/private-in-member-decorator-with-class-decorator-with-class-properties/options.json (+4 -0)",
+        "tasks/transform_conformance/tests/legacy-decorators/test/fixtures/oxc/private-in-member-decorator-with-class-decorator-with-class-properties/output.js (+44 -0)",
+        "tasks/transform_conformance/tests/legacy-decorators/test/fixtures/oxc/private-in-member-decorator-with-class-decorator/exec.ts (+34 -0)",
+        "tasks/transform_conformance/tests/legacy-decorators/test/fixtures/oxc/private-in-member-decorator-with-class-decorator/input.ts (+26 -0)"
+      ],
+      "filesTotal": 11
+    },
+    {
+      "number": 30216,
+      "title": "fix(transformer/async-generator-functions): reparent scopes of the for-await iterable",
+      "url": "https://github.com/oxc-project/oxc/pull/30216",
+      "author": "Dunqing",
+      "mergedAt": "2026-11-25T08:34:49Z",
+      "labels": [
+        "A-transformer"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Lowering `for await` moves the iterable into the init of the new `for` statement, but functions, methods and getters in the iterable kept the old for-of scope as their parent. That scope is reused as the new loop body block, so the transformer's scope tree no longer matched its output. The emitted code was already correct.\n\n### Example\n\nInput (an ES module, transformed with `TransformOptions::enable_all()`):\n\n```js\nasync function f() {\n  for await (const x of [function () {}]) {}\n}\n```\n\nTransformed output, unchanged by this PR (trimmed):\n\n```js\nfor (var _iterator = babelHelpers.asyncIterator([function() {}]), _step; /* ... */) {\n  const x = _step.value;\n}\n```\n\nCommand: `cargo coverage semantic --filter <file> --detail`, which compares the transformer's scope tree with one rebuilt from the output.\n\nBefore output:\n\n```text\nScope parent mismatch:\nafter transform: ScopeId(3): Some(ScopeId(2))\nrebuilt        : ScopeId(6): Some(ScopeId(5))\n```\n\nAfter output: no mismatch; the file passes.\n\nThe `function () {}` now sits in the `for` statement's init, but the transformer still recorded it as a child of the loop body block. There is no playground link because the playground does not show the transformer's scope tree, and the emitted code is the same before and after.\n\nThe fix moves the iterable's scopes to the new `for` statement's scope with a new `TraverseScoping::move_scopes_of_expressions` (with a `TraverseCtx` shortcut), the expressions counterpart of `move_scopes_of_statements` f\n…(truncated)",
+      "files": [
+        "crates/oxc_transformer/src/es2018/async_generator_functions/for_await.rs (+4 -0)",
+        "crates/oxc_traverse/src/context/mod.rs (+11 -0)",
+        "crates/oxc_traverse/src/context/scoping.rs (+31 -9)",
+        "tasks/coverage/misc/pass/for-await-iterable-scopes.mjs (+31 -0)",
+        "tasks/coverage/snapshots/codegen_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/formatter_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/lexer_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/parser_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/parser_unambiguous_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/semantic_misc.snap (+2 -2)"
+      ],
+      "filesTotal": 13
+    },
+    {
+      "number": 30217,
+      "title": "fix(formatter_yaml): re-indent block scalar content with an explicit indentation indicator",
+      "url": "https://github.com/oxc-project/oxc/pull/30217",
+      "author": "leaysgur",
+      "mergedAt": "2026-11-25T08:43:57Z",
+      "labels": [
+        "A-cli",
+        "A-formatter",
+        "F-lang-yaml"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Re-indent a block scalar's content with its parent when the scalar has an indentation indicator (`|2`).\n\nThe indicator counts from the parent's indentation (YAML's `n + m`), but the content was printed at its source column, as Prettier does.\nRe-indenting the parent then changes the value (parent moves left) or breaks the output (parent moves right, e.g. `tabWidth: 4`: the not-idempotent file in `conformance:live`).\nThe content's source column now comes from the parser (oxc-yaml-parser 0.0.9, `BlockScalar::content_indent`, oxc-project/oxc-yaml-parser#57),\nwhich also replaces the formatter's own scan for a detected indent.\n\n### Example\n\nInput:\n\n```yaml\na:\n    b: |2\n        x\n```\n\nBefore output (same as Prettier), `b` reads `\"    x\\n\"`:\n\n```yaml\na:\n  b: |2\n        x\n```\n\nAfter output, `b` reads `\"  x\\n\"` as in the input:\n\n```yaml\na:\n  b: |2\n      x\n```\n\nNew `DIVERGENCES.md#block-scalar-explicit-indent` (semantics); `conformance:live` now lists the file under it instead of as not idempotent.\nThe YAML example gets a `--tab-width` option.\n\nNo playground link: the playground formats JS/TS only.\n\n---\n\nAI disclosure: drafted with Claude Code (Claude Opus 5.5; reasoning effort unavailable).\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)",
+      "files": [
+        "Cargo.lock (+2 -2)",
+        "Cargo.toml (+1 -1)",
+        "crates/oxc_formatter_yaml/examples/yaml_formatter.rs (+6 -2)",
+        "crates/oxc_formatter_yaml/src/print/block.rs (+12 -22)",
+        "apps/oxfmt/conformance/snapshots/diffs/yaml/externals__aws-cloudformation-templates__EC2__ec2_with_waitcondition_template.yaml.md (+568 -0)",
+        "apps/oxfmt/conformance/snapshots/live.snap.md (+3 -5)",
+        "crates/oxc_formatter_yaml/DIVERGENCES.md (+28 -0)",
+        "crates/oxc_formatter_yaml/tests/fixtures/yaml/block-scalar-explicit-indent.yaml (+16 -0)",
+        "crates/oxc_formatter_yaml/tests/fixtures/yaml/block-scalar-explicit-indent.yaml.snap (+63 -0)",
+        "crates/oxc_formatter_yaml/tests/fixtures/yaml/root-indent-indicator-block-scalar.yaml (+4 -2)"
+      ],
+      "filesTotal": 11
+    },
+    {
+      "number": 30225,
+      "title": "fix(oxfmt): match `.editorconfig` sections as the spec says",
+      "url": "https://github.com/oxc-project/oxc/pull/30225",
+      "author": "leaysgur",
+      "mergedAt": "2026-11-25T08:59:15Z",
+      "labels": [
+        "A-cli",
+        "A-formatter"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Bump `editorconfig-parser` to 0.0.5 (oxc-project/editorconfig-parser#108, oxc-project/editorconfig-parser#109), so `.editorconfig` section globs match as the [EditorConfig spec](https://spec.editorconfig.org/#glob-expressions) says.\n\n- A glob without `/` matches at any level, e.g. `[test.js]` matches `nested/test.js`.\n- `*` and `?` no longer match `/`, e.g. `[src/*.ts]` no longer matches `src/nested/test.ts`.\n  Use `[src/**/*.ts]` to keep matching nested files.\n- Braces with a single item match literally, e.g. `[*.{mjs}]` no longer matches `test.mjs`.\n  This is the oxfmt case in oxc-project/editorconfig-parser#107, where Prettier does not match it either.\n\n### Example\n\nInput, the new `apps/oxfmt/test/cli/editorconfig_glob/fixtures`:\n\n```ini\n# .editorconfig\n\n# No `/`, so it also matches `nested/test.js`\n[test.js]\nindent_size = 4\n\n# `*` does not match `/`, so it does not match `src/nested/test.ts`\n[src/*.ts]\nindent_size = 6\n\n# Braces with a single item match literally, so it does not match `test.mjs`\n[*.{mjs}]\nindent_size = 8\n```\n\nEach of `nested/test.js`, `src/test.ts`, `src/nested/test.ts` and `test.mjs` is `if (true) { console.log(\"x\"); }`.\n\n```sh\noxfmt nested/test.js src/test.ts src/nested/test.ts test.mjs\n```\n\nBefore output:\n\n```js\n// nested/test.js\nif (true) {\n  console.log(\"x\");\n}\n// src/test.ts\nif (true) {\n      console.log(\"x\");\n}\n// src/nested/test.ts\nif (true) {\n      console.log(\"x\");\n}\n// test.mjs\nif (true) {\n        console.log(\"x\");\n}\n```\n\nAfter output:\n\n```js\n//\n…(truncated)",
+      "files": [
+        "Cargo.lock (+2 -2)",
+        "Cargo.toml (+1 -1)",
+        "apps/oxfmt/test/cli/editorconfig_glob/0.snap.md (+72 -0)",
+        "apps/oxfmt/test/cli/editorconfig_glob/fixtures/.editorconfig (+11 -0)",
+        "apps/oxfmt/test/cli/editorconfig_glob/fixtures/nested/test.js (+1 -0)",
+        "apps/oxfmt/test/cli/editorconfig_glob/fixtures/src/nested/test.ts (+1 -0)",
+        "apps/oxfmt/test/cli/editorconfig_glob/fixtures/src/test.ts (+1 -0)",
+        "apps/oxfmt/test/cli/editorconfig_glob/fixtures/test.mjs (+1 -0)",
+        "apps/oxfmt/test/cli/editorconfig_glob/options.json (+1 -0)"
+      ],
+      "filesTotal": 9
+    },
+    {
+      "number": 30213,
+      "title": "fix(parser): reject decorator calls after parenthesized and non-member expressions",
+      "url": "https://github.com/oxc-project/oxc/pull/30213",
+      "author": "Dunqing",
+      "mergedAt": "2026-11-25T09:21:36Z",
+      "labels": [
+        "A-parser",
+        "A-semantic",
+        "A-ast",
+        "A-codegen"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "In JavaScript files, the parser accepted decorator expressions that the decorators grammar forbids, such as `@(expr)(args)`, `@(a).b`, `@a()()`, `@a().b`, `@super.x`, `@this.x`, `@new a` and tagged templates like ``` @a`` ```. The grammar only allows a member chain that starts at an identifier (`@a.b.#c`), one call of that chain (`@a.b()`), or a parenthesized expression (`@(anything)`). Babel and TypeScript reject all of these.\n\n### Example\n\nInput ([playground for this example](https://playground.oxc.rs/?options=%7B%22parser%22%3A%7B%22extension%22%3A%22js%22%7D%7D&code=class+A+%7B+%40%28%28c%29+%3D%3E+c%29%281%29+m%28%29+%7B%7D+%7D), which runs the released Oxc):\n\n```js\nclass A { @((c) => c)(1) m() {} }\n```\n\nCommand: `cargo run -p oxc_parser --example parser -- input.js`\n\nBefore output:\n\n```text\nParsed Successfully.\n```\n\nAfter output:\n\n```text\n  x Decorator arguments must be moved inside parentheses: use\n  | '@(decorator(args))' instead of '@(decorator)(args)'\n   ,----\n 1 | class A { @((c) => c)(1) m() {} }\n   :            ^^^^^^^^^^^^^\n   `----\n```\n\nThe parser now checks the parsed decorator against the grammar. `@(expr)(args)` gets Babel's wording; the other invalid forms get the existing \"Expression must be enclosed in parentheses to be used as a decorator.\" error, which was already used for optional chains.\n\nThe member-chain check that codegen already used to decide when to parenthesize a decorator moves to a shared `Expression::is_decorator_member_expression`, so the pa\n…(truncated)",
+      "files": [
+        "crates/oxc_ast/src/ast_impl/js.rs (+18 -0)",
+        "crates/oxc_codegen/src/gen.rs (+2 -17)",
+        "crates/oxc_parser/src/diagnostics.rs (+6 -1)",
+        "crates/oxc_parser/src/js/expression.rs (+65 -3)",
+        "crates/oxc_semantic/src/checker/javascript.rs (+3 -3)",
+        "tasks/coverage/misc/fail/decorator-expression-invalid.js (+31 -0)",
+        "tasks/coverage/misc/fail/oxc-13284-1.js (+19 -19)",
+        "tasks/coverage/misc/fail/oxc-13284-2.js (+12 -12)",
+        "tasks/coverage/misc/pass/decorator-expression-valid.js (+33 -0)",
+        "tasks/coverage/misc/pass/decorator-expression-valid.ts (+33 -0)"
+      ],
+      "filesTotal": 18
+    },
+    {"number":30230,"title":"docs(formatter_markdown): document the width check of a multi-line definition title","hint":"other","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 30231,
+      "title": "fix(parser): parse `async<A, B>()` as a call in TypeScript",
+      "url": "https://github.com/oxc-project/oxc/pull/30231",
+      "author": "camc314",
+      "mergedAt": "2026-11-25T10:14:25Z",
+      "labels": [
+        "A-parser"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "In TypeScript files, the parser rejected `async<A, B>()`, a call to a function named `async` with two type arguments. The comma after the first type name made it commit to an async arrow function, so it failed when no `=>` followed. `async<A>()` already parsed as a call.\n\n### Example\n\nInput:\n\n```ts\nasync<A, B>();\n```\n\nBefore output:\n\n```text\n  x Expected `=>` but found `;`\n   ,----\n 1 | async<A, B>();\n   :              |\n   :              `-- `=>` expected\n   `----\n```\n\nAfter output:\n\n```text\nParsed Successfully.\n```\n\nAfter `async`, `<T,` can also start type arguments, so the parser now tries an arrow function first and falls back to a call, instantiation expression or tagged template when no `=>` follows. This matches TypeScript, which treats every non-JSX `<Ident` as possibly starting an arrow function. Without `async`, `<T,` still commits to an arrow function because it cannot start a type assertion. TSX is unchanged, since TypeScript also rejects `async<A, B>()` there.\n\nInvalid async arrows with two or more type parameters now take the same fallback path that `async <T>(…)` already took, so some of their errors change. For example, `async <T, U>(a: T) {}` now reports the `:` instead of the missing `=>`.",
+      "files": [
+        "crates/oxc_parser/src/js/arrow.rs (+18 -10)",
+        "tasks/coverage/misc/pass/ts-async-call-type-arguments.ts (+7 -0)",
+        "tasks/coverage/snapshots/codegen_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/formatter_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/lexer_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/parser_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/parser_unambiguous_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/semantic_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/transformer_misc.snap (+2 -2)"
+      ],
+      "filesTotal": 9
+    },
+    {
+      "number": 30237,
+      "title": "fix(parser): parse auto-accessors named `get` or `set` before a line break",
+      "url": "https://github.com/oxc-project/oxc/pull/30237",
+      "author": "camc314",
+      "mergedAt": "2026-11-25T11:49:56Z",
+      "labels": [
+        "A-parser"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "In JavaScript files, the parser rejected an auto-accessor named `get` or `set` when a line break followed the name. It read `get` or `set` as the start of a getter or setter for the next member, then reported that `accessor` cannot appear on it. In the decorators grammar the element name comes straight after `accessor`, so `get` is the field name and ASI ends the field at the line break. Babel parses it that way.\n\n### Example\n\nInput):\n\n```js\nclass C {\n  accessor get\n  m() {}\n}\n```\n\nBefore output:\n\n```text\n  x TS(1275): 'accessor' modifier can only appear on a property declaration.\n   ,-[2:3]\n 1 | class C {\n 2 |   accessor get\n   :   ^^^^^^^^\n 3 |   m() {}\n   `----\n```\n\nAfter output:\n\n```text\nParsed Successfully.\n```\n\nThe class body now holds an `AccessorProperty` named `get` and a method `m`, the same as with `accessor get;`.\n\nTypeScript files are unchanged. tsc parses a getter or setter there even across the line break and reports TS1275, and Oxc still does the same. On a single line, `accessor get m() {}` stays an error in both languages and keeps the TS1275 diagnostic.",
+      "files": [
+        "crates/oxc_parser/src/js/class.rs (+10 -2)",
+        "tasks/coverage/misc/fail/auto-accessor-get-or-set-same-line.js (+2 -0)",
+        "tasks/coverage/misc/fail/auto-accessor-named-get-or-set.ts (+4 -0)",
+        "tasks/coverage/misc/pass/auto-accessor-named-get-or-set.js (+10 -0)",
+        "tasks/coverage/snapshots/codegen_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/formatter_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/lexer_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/parser_misc.snap (+32 -3)",
+        "tasks/coverage/snapshots/parser_unambiguous_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/semantic_misc.snap (+2 -2)"
+      ],
+      "filesTotal": 11
+    },
+    {"number":30238,"title":"docs(oxlint): remove experimental label from JavaScript and TypeScript configs","hint":"other","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 30239,
+      "title": "fix(parser): parse auto-accessors named `static` before a line break",
+      "url": "https://github.com/oxc-project/oxc/pull/30239",
+      "author": "camc314",
+      "mergedAt": "2026-11-25T12:16:17Z",
+      "labels": [
+        "A-parser"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "In JavaScript files, the parser rejected an auto-accessor named `static` when a line break followed the name. It read `static` as a modifier for the next member, reported that `static` must come before `accessor`, and produced a single static method. In the decorators grammar the element name comes straight after `accessor`, so `static` is the field name and ASI ends the field at the line break. Babel parses it that way.\n\n### Example\n\nInput:\n\n```js\nclass C {\n  accessor static\n  m() {}\n}\n```\n\nBefore output:\n\n```text\n  x TS(1029): 'static' modifier must precede 'accessor' modifier.\n   ,-[2:12]\n 1 | class C {\n 2 |   accessor static\n   :            ^^^^^^\n 3 |   m() {}\n   `----\n\n  x TS(1275): 'accessor' modifier can only appear on a property declaration.\n   ,-[2:3]\n 1 | class C {\n 2 |   accessor static\n   :   ^^^^^^^^\n 3 |   m() {}\n   `----\n  help: Allowed modifiers are: private, protected, public, static, abstract,\n        override, async\n```\n\nAfter output:\n\n```text\nParsed Successfully.\n```\n\nThe class body now holds an `AccessorProperty` named `static` and an instance method `m`, instead of one static method `m`.\n\nTypeScript files are unchanged. tsc reads that `static` as a misplaced modifier even across the line break, and Oxc still does the same. On a single line, `accessor static x` stays an error in both languages.",
+      "files": [
+        "crates/oxc_parser/src/modifiers.rs (+6 -1)",
+        "tasks/coverage/misc/fail/auto-accessor-named-static.ts (+4 -0)",
+        "tasks/coverage/misc/fail/auto-accessor-static-same-line.js (+2 -0)",
+        "tasks/coverage/misc/pass/auto-accessor-named-static.js (+10 -0)",
+        "tasks/coverage/snapshots/codegen_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/formatter_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/lexer_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/parser_misc.snap (+48 -3)",
+        "tasks/coverage/snapshots/parser_unambiguous_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/semantic_misc.snap (+2 -2)"
+      ],
+      "filesTotal": 11
+    },
+    {
+      "number": 30249,
+      "title": "fix(parser): parse async arrow functions as computed class keys in JavaScript",
+      "url": "https://github.com/oxc-project/oxc/pull/30249",
+      "author": "camc314",
+      "mergedAt": "2026-11-25T13:35:55Z",
+      "labels": [
+        "A-parser"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "In JavaScript files, the parser rejected a computed class member key that is an async arrow function with an unparenthesized parameter, such as `[async x => x]() {}`. It read `[`, the `async` modifier and an identifier as the start of a TypeScript index signature, and failed at `x` because a JavaScript file cannot have one. A computed key can be any assignment expression, so the arrow function is a valid key. Babel and V8 parse it.\n\n### Example\n\nInput:\n\n```js\nclass C {\n  [async x => x]() {}\n}\n```\n\nBefore output:\n\n```text\n  x Unexpected token\n   ,-[2:10]\n 1 | class C {\n 2 |   [async x => x]() {}\n   :          ^\n 3 | }\n   `----\n```\n\nAfter output:\n\n```text\nParsed Successfully.\n```\n\nThe key is now an `ArrowFunctionExpression`, the same as for `[async (x) => x]() {}`. Fields, `static` members, and decorated auto-accessors with such a key now parse too.\n\nTypeScript files are unchanged. tsc reads `[async x` as the start of an index signature and rejects the member, and Oxc still does the same.",
+      "files": [
+        "crates/oxc_parser/src/js/class.rs (+3 -1)",
+        "tasks/coverage/misc/fail/class-computed-key-async-arrow.ts (+3 -0)",
+        "tasks/coverage/misc/pass/class-computed-key-async-arrow.js (+10 -0)",
+        "tasks/coverage/snapshots/codegen_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/formatter_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/lexer_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/parser_misc.snap (+11 -3)",
+        "tasks/coverage/snapshots/parser_unambiguous_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/semantic_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/transformer_misc.snap (+2 -2)"
+      ],
+      "filesTotal": 10
+    },
+    {
+      "number": 30253,
+      "title": "fix(parser): do not emit TS1477 for element access on an instantiation expression",
+      "url": "https://github.com/oxc-project/oxc/pull/30253",
+      "author": "camc314",
+      "mergedAt": "2026-11-25T13:42:49Z",
+      "labels": [
+        "A-parser"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "In TypeScript files, the parser reported TS1477 (\"An instantiation expression cannot be followed by a property access\") for element access on an instantiation expression, such as `f<number>?.[\"x\"]`, or `f<number>` followed by `[\"x\"]` on the next line. tsc reports TS1477 only for dotted property access and parses both element-access forms without diagnostics.\n\n### Example\n\nInput:\n\n```ts\nf<number>?.[\"x\"];\nf<number>\n[\"x\"];\na?.b<c>\n[\"x\"];\n```\n\nBefore output:\n\n```text\n  x TS(1477): An instantiation expression cannot be followed by a property\n  | access.\n   ,-[1:1]\n 1 | f<number>?.[\"x\"];\n   : ^^^^^^^^^^^\n 2 | f<number>\n   `----\n\n  x TS(1477): An instantiation expression cannot be followed by a property\n  | access.\n   ,-[2:1]\n 1 | f<number>?.[\"x\"];\n 2 | f<number>\n   : ^^^^^^^^^\n 3 | [\"x\"];\n   `----\n\n  x TS(1477): An instantiation expression cannot be followed by a property\n  | access.\n   ,-[4:1]\n 3 | [\"x\"];\n 4 | a?.b<c>\n   : ^^^^^^^\n 5 | [\"x\"];\n   `----\n```\n\nAfter output:\n\n```text\nParsed Successfully.\n```\n\nAn instantiation expression now ends an optional chain, as in tsc. `a?.b<c>` followed by `[\"x\"]` is `(a?.b)[\"x\"]` after type erasure, so it throws when `a` is nullish instead of short-circuiting. This also lets `a?.b<c>` followed by `[\"x\"] = 1` be an assignment target, as tsc allows. The `new import(...)` check now looks through instantiation expressions, so `new import(\"./dep\")<T>` followed by `[\"x\"]` is still rejected.\n\nDotted access (`f<number>.x` and `f<number>?.x`) still repo\n…(truncated)",
+      "files": [
+        "crates/oxc_parser/src/js/expression.rs (+23 -14)",
+        "tasks/coverage/misc/fail/oxc-23458.ts (+2 -0)",
+        "tasks/coverage/misc/pass/instantiation-expression-element-access.ts (+4 -0)",
+        "tasks/coverage/snapshots/codegen_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/formatter_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/lexer_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/parser_babel.snap (+0 -8)",
+        "tasks/coverage/snapshots/parser_misc.snap (+11 -2)",
+        "tasks/coverage/snapshots/parser_unambiguous_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/semantic_misc.snap (+2 -2)"
+      ],
+      "filesTotal": 11
+    },
+    {
+      "number": 30255,
+      "title": "fix(parser): parse JSX elements as primary expressions in JavaScript",
+      "url": "https://github.com/oxc-project/oxc/pull/30255",
+      "author": "camc314",
+      "mergedAt": "2026-11-25T13:49:50Z",
+      "labels": [
+        "A-parser"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "In JavaScript files with JSX, the parser did not read suffixes after a JSX element or fragment, such as `<C />.props`. It returned the bare element and failed at the `.`. The JSX grammar adds elements and fragments to `PrimaryExpression`, so member access, calls, optional chains, tagged templates and postfix updates can follow one, as for any other primary expression. Babel, Acorn and Meriyah parse them.\n\n### Example\n\nInput:\n\n```jsx\nconst props = <C />.props;\n```\n\nBefore output:\n\n```text\n  x Expected a semicolon or an implicit semicolon after a statement, but found\n  | none\n   ,----\n 1 | const props = <C />.props;\n   :                    ^\n   `----\n  help: Try inserting a semicolon here\n```\n\nAfter output:\n\n```text\nParsed Successfully.\n```\n\nThe initializer is now a `MemberExpression` whose object is the JSX element. JSX operands of unary and binary operators (`!<C />.props`, `a + <></>.props`), `new <C />.Ctor()` and `class D extends <C />.Ctor {}` now parse the same way.\n\n`<C />` followed by `[0]` on the next line used to parse silently as two statements, a declaration and an array expression. It is now one computed member expression, as in Babel. Likewise, `<C />` followed by `(foo)` on the next line is now a call.\n\nTypeScript files are unchanged. tsc ends a JSX element at its closing tag and rejects `<C />.props`, and Oxc still does the same in `.tsx` files.",
+      "files": [
+        "crates/oxc_parser/src/js/expression.rs (+17 -4)",
+        "crates/oxc_parser/src/jsx/mod.rs (+0 -2)",
+        "tasks/coverage/misc/fail/jsx-member-suffixes.tsx (+1 -0)",
+        "tasks/coverage/misc/pass/jsx-member-suffixes.jsx (+7 -0)",
+        "tasks/coverage/snapshots/codegen_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/formatter_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/lexer_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/parser_misc.snap (+10 -3)",
+        "tasks/coverage/snapshots/parser_unambiguous_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/semantic_misc.snap (+2 -2)"
+      ],
+      "filesTotal": 11
+    },
+    {
+      "number": 30257,
+      "title": "fix(parser): parse `await !x` and `await ~x` as await expressions in unambiguous JavaScript",
+      "url": "https://github.com/oxc-project/oxc/pull/30257",
+      "author": "camc314",
+      "mergedAt": "2026-11-25T14:09:24Z",
+      "labels": [
+        "A-parser"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "In unambiguous mode, the parser did not treat `await` followed by `!` or `~` as an await expression. Outside an await context, it decides whether `await` starts an `AwaitExpression` by peeking at the next token, and `!` and `~` were not on the list. It parsed `await` as an identifier and then hit a fatal semicolon error before it could see the `export` that would make the file a module.\n\n### Example\n\nInput:\n\n```js\nawait !0; export {};\n```\n\nBefore output:\n\n```text\n  x Expected a semicolon or an implicit semicolon after a statement, but found\n  | none\n   ,----\n 1 | await !0; export {};\n   :      ^\n   `----\n  help: Try inserting a semicolon here\n```\n\nAfter output:\n\n```text\nParsed Successfully.\n```\n\nThe file now resolves to a module, and the statement is an `AwaitExpression` whose argument is `!0`. `await ~0` is fixed the same way. Neither `!` nor `~` can follow an identifier in JavaScript, so `await` before them must be the operator, as in Babel. In scripts and non-async functions, `await !x` now reports that `await` is only allowed in async functions and modules, instead of a missing semicolon.\n\nTypeScript only gets the `~` case. There, `await!` can be a non-null assertion on a variable named `await` (`var await; await! + 1;`), so `await !0; export {};` in an unambiguous `.ts` file is still parsed as a script.",
+      "files": [
+        "crates/oxc_parser/src/js/expression.rs (+6 -0)",
+        "tasks/coverage/misc/pass/unambiguous-await-unary.js (+4 -0)",
+        "tasks/coverage/misc/pass/unambiguous-await-unary.ts (+3 -0)",
+        "tasks/coverage/snapshots/codegen_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/formatter_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/lexer_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/parser_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/parser_unambiguous_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/semantic_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/transformer_misc.snap (+2 -2)"
+      ],
+      "filesTotal": 10
+    },
+    {
+      "number": 30259,
+      "title": "fix(parser): parse `yield` as a `for...of` target in sloppy scripts",
+      "url": "https://github.com/oxc-project/oxc/pull/30259",
+      "author": "camc314",
+      "mergedAt": "2026-11-25T14:22:05Z",
+      "labels": [
+        "A-parser"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "In a sloppy script, the parser rejected `yield` as the target of a `for...of` loop. Outside a generator, it parses `yield` as a `YieldExpression` (to report it) when an operand follows on the same line, and `of` counted as one. It then consumed `of` as the operand and lost the loop delimiter.\n\n### Example\n\nInput:\n\n```js\nvar yield; for (yield of [1]) {}\n```\n\nBefore output:\n\n```text\n  x A 'yield' expression is only allowed in a generator body.\n   ,----\n 1 | var yield; for (yield of [1]) {}\n   :                 ^^^^^\n   `----\n  help: Either remove this `yield` or change the enclosing function to a\n        generator function (`function*`)\n\n  x Expected `;` but found `)`\n   ,----\n 1 | var yield; for (yield of [1]) {}\n   :                             |\n   :                             `-- `;` expected\n   `----\n```\n\nAfter output:\n\n```text\nParsed Successfully.\n```\n\nThe loop is now a `ForOfStatement` whose left side is the identifier `yield`, as in Babel and Acorn. `of` after `yield` is no longer taken as an operand in a `for` head, where `in` is not an operator. Elsewhere, `yield of` outside a generator still reports the misplaced `yield` and keeps parsing. Inside a generator, `yield` is still a `YieldExpression`, and in strict code semantic analysis still reports `yield` as a reserved word.\n\nTypeScript's parser also rejects `for (yield of xs)`, but it is valid JavaScript, so `.ts` files follow the same rule, as they already do for `for (await of xs)`.",
+      "files": [
+        "crates/oxc_parser/src/js/expression.rs (+7 -5)",
+        "tasks/coverage/misc/fail/yield-of-outside-generator.cjs (+4 -0)",
+        "tasks/coverage/misc/pass/sloppy-for-of-yield.cjs (+2 -0)",
+        "tasks/coverage/snapshots/codegen_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/formatter_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/lexer_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/parser_misc.snap (+12 -3)",
+        "tasks/coverage/snapshots/parser_unambiguous_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/semantic_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/transformer_misc.snap (+2 -2)"
+      ],
+      "filesTotal": 10
+    },
+    {
+      "number": 30261,
+      "title": "fix(parser): allow a line break after `export default interface` in TypeScript",
+      "url": "https://github.com/oxc-project/oxc/pull/30261",
+      "author": "camc314",
+      "mergedAt": "2026-11-25T14:51:33Z",
+      "labels": [
+        "A-parser"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "In TypeScript, the parser rejected `export default interface` when the interface name was on the next line. It only parsed an interface declaration when no line break followed `interface`, a check it shares with `abstract class` and `async function`. Otherwise it parsed `interface` as the exported expression and then failed on the name.\n\n### Example\n\nInput:\n\n```ts\nexport default interface\nI {}\n```\n\nBefore output:\n\n```text\n  x Expected a semicolon or an implicit semicolon after a statement, but found\n  | none\n   ,-[2:2]\n 1 | export default interface\n 2 | I {}\n   :  ^\n   `----\n  help: Try inserting a semicolon here\n```\n\nAfter output:\n\n```text\nParsed Successfully.\n```\n\nThe export is now a `TSInterfaceDeclaration` named `I`, as in tsc. `interface` is reserved in module code, so it cannot start the exported expression, and tsc parses an interface after `export default` whatever follows it. `export default abstract` and `export default async` keep their same-line checks, which come from tsc and the spec respectively.\n\n`export default interface` followed by `{}` or `;` on the next line now reports a parse error, as in tsc. Before, it parsed `interface` as an identifier and semantic analysis reported it as a reserved word. Babel rejects the line break in every case.",
+      "files": [
+        "crates/oxc_parser/src/js/module.rs (+19 -16)",
+        "tasks/coverage/misc/fail/export-default-interface-newline-missing-name.ts (+2 -0)",
+        "tasks/coverage/misc/pass/export-default-interface-newline.ts (+2 -0)",
+        "tasks/coverage/snapshots/codegen_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/formatter_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/lexer_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/parser_misc.snap (+10 -3)",
+        "tasks/coverage/snapshots/parser_unambiguous_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/semantic_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/transformer_misc.snap (+2 -2)"
+      ],
+      "filesTotal": 10
+    },
+    {
+      "number": 30262,
+      "title": "fix(parser): parse an escaped `of` as a `using` binding in `for...of` heads",
+      "url": "https://github.com/oxc-project/oxc/pull/30262",
+      "author": "camc314",
+      "mergedAt": "2026-11-25T15:03:49Z",
+      "labels": [
+        "A-parser"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "The parser rejected a `using` declaration in a `for...of` head when its binding was an escaped `of`, such as `o\\u0066`. The lookahead that tells `for (using of of x)` apart from a declaration checked only the token kind, so it read the escaped name as the `of` keyword. It then parsed `using` as the loop target and reported the escaped name as a keyword containing escapes.\n\n### Example\n\nInput:\n\n```js\nfor (using o\\u0066 of [null]) {}\n```\n\nBefore output:\n\n```text\n  x Keywords cannot contain escape characters\n   ,----\n 1 | for (using o\\u0066 of [null]) {}\n   :            ^^^^^^^\n   `----\n```\n\nAfter output:\n\n```text\nParsed Successfully.\n```\n\nThe head is now a `using` declaration binding `of`, as in Babel. The spec's `[lookahead ≠ using of]` restriction matches only a literal `of`, and an escaped name can't spell a keyword, so `o\\u0066` is a binding identifier here. The unescaped `for (using of of x)` is still a loop whose target is the identifier `using`.\n\ntsc 5.9.3 rejects this input the same way, because its lookahead also checks only the token kind. The fix applies to TypeScript files too, since this is JavaScript grammar.\n\nCodegen and the formatter print the binding as `of`, which reads back as the loop with `using` as its target, so `codegen_misc` and `formatter_misc` now list the new fixture as failing. Before this change the input did not parse.",
+      "files": [
+        "crates/oxc_parser/src/js/statement.rs (+3 -2)",
+        "tasks/coverage/misc/pass/for-using-escaped-of.js (+1 -0)",
+        "tasks/coverage/snapshots/codegen_misc.snap (+4 -2)",
+        "tasks/coverage/snapshots/formatter_misc.snap (+4 -2)",
+        "tasks/coverage/snapshots/lexer_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/parser_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/parser_unambiguous_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/semantic_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/transformer_misc.snap (+2 -2)"
+      ],
+      "filesTotal": 9
+    },
+    {
+      "number": 30267,
+      "title": "fix(parser): reject `abstract` and `declare` on decorated JavaScript classes",
+      "url": "https://github.com/oxc-project/oxc/pull/30267",
+      "author": "camc314",
+      "mergedAt": "2026-11-25T15:54:23Z",
+      "labels": [
+        "A-parser"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "In JavaScript, the parser accepted `abstract` and `declare` between decorators and `class`, as in `@dec abstract class C {}`, and set the TypeScript-only `abstract` or `declare` flag on the class. The decorated statement, decorated class expression and `export @dec` paths read modifiers in both languages, and `parse_class` allowed `declare` and `abstract` in both. Undecorated forms such as `abstract class C {}` already fail in JavaScript.\n\n### Example\n\nInput:\n\n```js\n@dec abstract class C {}\n```\n\nBefore output:\n\n```text\nParsed Successfully.\n```\n\nAfter output:\n\n```text\n  x TS(8009): The 'abstract' modifier can only be used in TypeScript files.\n   ,----\n 1 | @dec abstract class C {}\n   :      ^^^^^^^^\n   `----\n```\n\n`parse_class` now allows no modifiers in JavaScript. `declare` and `abstract` report TS8009, which tsc 5.9.3 reports for them in `.js` files; Babel also rejects these inputs. Other modifiers still report \"'async' modifier cannot be used here.\", and in JavaScript its help now says that no modifiers are allowed instead of listing `declare` and `abstract`. TypeScript is unchanged.",
+      "files": [
+        "crates/oxc_parser/src/js/class.rs (+11 -6)",
+        "tasks/coverage/misc/fail/js-decorated-class-ts-modifiers.js (+4 -0)",
+        "tasks/coverage/misc/pass/ts-decorated-abstract-class.ts (+2 -0)",
+        "tasks/coverage/snapshots/codegen_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/formatter_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/lexer_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/parser_misc.snap (+33 -3)",
+        "tasks/coverage/snapshots/parser_typescript.snap (+1 -1)",
+        "tasks/coverage/snapshots/parser_unambiguous_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/semantic_misc.snap (+2 -2)"
+      ],
+      "filesTotal": 11
+    },
+    {
+      "number": 30271,
+      "title": "fix(parser): reject `default` as a class element modifier",
+      "url": "https://github.com/oxc-project/oxc/pull/30271",
+      "author": "camc314",
+      "mergedAt": "2026-11-25T16:28:25Z",
+      "labels": [
+        "A-parser"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "The parser accepted `default` before a class member, as in `class C { default m() {} }`, without a diagnostic, and returned an ordinary method `m` with no trace of `default`. The modifier scanner reads `default` as a modifier when a member name follows on the same line, and the class element check rejected only `export`. This affected JavaScript and TypeScript.\n\n### Example\n\nInput:\n\n```js\nclass C {\n  default m() {}\n}\n```\n\nBefore output:\n\n```text\nParsed Successfully.\n```\n\nAfter output:\n\n```text\n  x TS(1031): 'default' modifier cannot appear on class elements of this kind.\n   ,-[2:3]\n 1 | class C {\n 2 |   default m() {}\n   :   ^^^^^^^\n 3 | }\n   `----\n```\n\nThe class element check now rejects `default` as it does `export`, for methods, getters, setters, constructors, fields and auto-accessors. Auto-accessors already reported `default` with TS1243; TS1031 now replaces it rather than adding a second error on the same token. tsc 5.9.3 and Babel also reject these inputs. Members named `default`, such as `default() {}` and `default = 1`, still parse because the scanner doesn't read `default` as a modifier there.",
+      "files": [
+        "crates/oxc_parser/src/js/class.rs (+9 -2)",
+        "tasks/coverage/misc/fail/class-element-default-modifier.js (+7 -0)",
+        "tasks/coverage/misc/fail/class-element-default-modifier.ts (+3 -0)",
+        "tasks/coverage/misc/pass/class-field-named-default.js (+12 -0)",
+        "tasks/coverage/snapshots/codegen_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/formatter_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/lexer_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/parser_misc.snap (+51 -3)",
+        "tasks/coverage/snapshots/parser_unambiguous_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/semantic_misc.snap (+2 -2)"
+      ],
+      "filesTotal": 11
+    },
+    {
+      "number": 30272,
+      "title": "fix(transformer/typescript): don't evaluate keys of `declare` fields with `removeClassFieldsWithoutInitializer`",
+      "url": "https://github.com/oxc-project/oxc/pull/30272",
+      "author": "Dunqing",
+      "mergedAt": "2026-11-25T16:31:41Z",
+      "labels": [
+        "A-transformer"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "With `removeClassFieldsWithoutInitializer`, the computed key of an undecorated `declare` field, such as `declare [f()]: any`, was still evaluated: the TypeScript transform moved `f()` into the class's computed-key static block. A `declare` field is type-only, so tsc and esbuild erase it together with its key, and Oxc's other field modes already do.\n\n### Example\n\nInput ([playground for this example](https://playground.oxc.rs/?t=codegen&options=%7B%22run%22%3A%7B%22transform%22%3Atrue%7D%2C%22parser%22%3A%7B%22extension%22%3A%22ts%22%7D%2C%22transformer%22%3A%7B%22useDefineForClassFields%22%3Afalse%7D%7D&code=const+log%3A+string%5B%5D+%3D+%5B%5D%3B%0Aconst+key+%3D+%28name%3A+string%29+%3D%3E+%28log.push%28name%29%2C+name%29%3B%0A%0Aclass+Foo+%7B%0A++declare+%5Bkey%28%22declared%22%29%5D%3A+any%3B%0A++%5Bkey%28%22field%22%29%5D+%3D+1%3B%0A%7D%0Aconsole.log%28log%29%3B%0A)):\n\n```ts\nconst log: string[] = [];\nconst key = (name: string) => (log.push(name), name);\n\nclass Foo {\n  declare [key(\"declared\")]: any;\n  [key(\"field\")] = 1;\n}\nconsole.log(log);\n```\n\nOptions: `{ \"assumptions\": { \"setPublicClassFields\": true }, \"plugins\": [[\"transform-typescript\", { \"removeClassFieldsWithoutInitializer\": true }]] }`\n\nCommand: `cargo run -p oxc_transformer --example transformer -- input.ts --babel-options <dir with options.json>`\n\nBefore output:\n\n```js\nlet _key;\nconst log = [];\nconst key = (name) => (log.push(name), name);\nclass Foo {\n  constructor() {\n    this[_key] = 1;\n  }\n  static {\n    key(\"\n…(truncated)",
+      "files": [
+        "crates/oxc_transformer/src/typescript/class.rs (+2 -0)",
+        "tasks/transform_conformance/snapshots/oxc.snap.md (+2 -2)",
+        "tasks/transform_conformance/snapshots/oxc_exec.snap.md (+1 -1)",
+        "tasks/transform_conformance/tests/babel-plugin-transform-typescript/test/fixtures/oxc/set-public-class-fields-declare-computed-key-remove-uninitialized/exec.ts (+16 -0)",
+        "tasks/transform_conformance/tests/babel-plugin-transform-typescript/test/fixtures/oxc/set-public-class-fields-declare-computed-key-remove-uninitialized/input.ts (+8 -0)",
+        "tasks/transform_conformance/tests/babel-plugin-transform-typescript/test/fixtures/oxc/set-public-class-fields-declare-computed-key-remove-uninitialized/options.json (+6 -0)",
+        "tasks/transform_conformance/tests/babel-plugin-transform-typescript/test/fixtures/oxc/set-public-class-fields-declare-computed-key-remove-uninitialized/output.js (+10 -0)"
+      ],
+      "filesTotal": 7
+    },
+    {
+      "number": 30273,
+      "title": "fix(parser): reject static auto-accessors named `prototype` or `constructor`",
+      "url": "https://github.com/oxc-project/oxc/pull/30273",
+      "author": "camc314",
+      "mergedAt": "2026-11-25T16:50:14Z",
+      "labels": [
+        "A-parser"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "The parser accepted static auto-accessors named `prototype` or `constructor`, as in `class C { static accessor prototype; }`, without a diagnostic. The auto-accessor branch checked only a quoted `'constructor'` before returning, so it skipped the name checks that ordinary fields get. Static members never reach the constructor path, so `static accessor constructor` was accepted too. This affected JavaScript and TypeScript.\n\n### Example\n\nInput:\n\n```js\nclass C {\n  static accessor prototype;\n  static accessor constructor;\n}\n```\n\nBefore output:\n\n```text\nParsed Successfully.\n```\n\nAfter output:\n\n```text\n  x Classes may not have a static property named 'prototype'\n   ,-[2:19]\n 1 | class C {\n 2 |   static accessor prototype;\n   :                   ^^^^^^^^^\n 3 |   static accessor constructor;\n   `----\n\n  x Classes may not have a field named 'constructor'\n   ,-[3:19]\n 2 |   static accessor prototype;\n 3 |   static accessor constructor;\n   :                   ^^^^^^^^^^^\n 4 | }\n   `----\n```\n\nThe decorators proposal defines auto-accessors as field definitions, so the class early errors for a field named `constructor` and a static field named `prototype` apply to them. Auto-accessors now get the non-computed name checks that fields get, covering identifier, string and escaped spellings. Babel rejects the same inputs. The check also applies in ambient contexts, such as `declare class C { static accessor prototype: number; }`, where tsc reports TS2300; only ambient fields keep their existin\n…(truncated)",
+      "files": [
+        "crates/oxc_parser/src/js/class.rs (+8 -2)",
+        "tasks/coverage/misc/fail/auto-accessor-static-prototype-ambient.ts (+3 -0)",
+        "tasks/coverage/misc/fail/auto-accessor-static-reserved-names.js (+5 -0)",
+        "tasks/coverage/misc/pass/auto-accessor-reserved-names.js (+5 -0)",
+        "tasks/coverage/snapshots/codegen_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/formatter_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/lexer_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/parser_misc.snap (+35 -3)",
+        "tasks/coverage/snapshots/parser_unambiguous_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/semantic_misc.snap (+2 -2)"
+      ],
+      "filesTotal": 11
+    },
+    {"number":30275,"title":"chore(oxlint): update stale snapshots after #28995","hint":"other","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 30278,
+      "title": "fix(parser): reject decorators on class constructors",
+      "url": "https://github.com/oxc-project/oxc/pull/30278",
+      "author": "camc314",
+      "mergedAt": "2026-11-25T17:26:36Z",
+      "labels": [
+        "A-parser",
+        "A-transformer"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "The parser accepted decorators on class constructor implementations, as in `class C { @dec constructor() {} }`, without a diagnostic. The only decorator check on methods reported TS1249 for decorated overloads without a body, so a decorated constructor with a body was returned with the decorator attached. This affected JavaScript and TypeScript.\n\n### Example\n\nInput:\n\n```js\nclass C {\n  @dec constructor() {}\n}\n```\n\nBefore output:\n\n```text\nParsed Successfully.\n```\n\nAfter output:\n\n```text\n  x Decorators are not valid here.\n   ,-[2:3]\n 1 | class C {\n 2 |   @dec constructor() {}\n   :   ^^^^\n 3 | }\n   `----\n```\n\nThe decorators proposal makes a decorated non-static method named `constructor` a syntax error, and Babel and tsc (TS1206) both reject it. Each decorator on a constructor now reports \"Decorators are not valid here.\", including quoted and escaped names and class expressions. Decorated TypeScript constructor overloads now get the same diagnostic, as in tsc, instead of TS1249, whose help to move the decorator after the overloads can't fix a constructor. `@dec static constructor() {}` and computed `['constructor']` keys are ordinary methods and still parse. The TypeScript conformance test `decoratorOnClassConstructor1.ts` now fails as expected, and the legacy-decorator transform fixture copied from it records the parse error.",
+      "files": [
+        "crates/oxc_parser/src/js/class.rs (+8 -3)",
+        "tasks/coverage/misc/fail/decorated-constructor-overloads.ts (+9 -0)",
+        "tasks/coverage/misc/fail/decorated-constructor.js (+15 -0)",
+        "tasks/coverage/misc/pass/decorated-constructor-like-names.js (+4 -0)",
+        "tasks/coverage/snapshots/codegen_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/formatter_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/lexer_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/parser_misc.snap (+59 -3)",
+        "tasks/coverage/snapshots/parser_typescript.snap (+9 -3)",
+        "tasks/coverage/snapshots/parser_unambiguous_misc.snap (+2 -2)"
+      ],
+      "filesTotal": 13
+    },
+    {
+      "number": 30277,
+      "title": "fix(linter/jsdoc/no-blank-blocks): report trailing blank JSDoc comments",
+      "url": "https://github.com/oxc-project/oxc/pull/30277",
+      "author": "manudeli",
+      "mergedAt": "2026-11-25T17:45:38Z",
+      "labels": [
+        "A-linter"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "`jsdoc/no-blank-blocks` misses empty JSDoc blocks after code on the same line. This came up while checking whether TanStack Query could switch to the native rule.\n\n### Example\n\n**Input**\n\n```js\nfunction example() {} /** */\n```\n\n**Before output**\n\n```json\n[]\n```\n\n**After output**\n\n```json\n[\n  {\n    \"code\": \"jsdoc(no-blank-blocks)\",\n    \"severity\": \"warning\",\n    \"message\": \"No empty blocks\"\n  }\n]\n```\n\nUse the comments classified by the parser so the rule can see trailing JSDoc blocks.\n\n### AI assistance\n\nI used OpenAI Codex (GPT-6.2 Sol, Extra High) to investigate the rule, implement and verify the fix, and draft this PR.",
+      "files": [
+        "crates/oxc_linter/src/rules/jsdoc/no_blank_blocks.rs (+14 -7)",
+        "crates/oxc_linter/src/snapshots/jsdoc_no_blank_blocks.snap (+6 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 30279,
+      "title": "feat(linter/jsdoc/require-template-description): require descriptions for template tags",
+      "url": "https://github.com/oxc-project/oxc/pull/30279",
+      "author": "manudeli",
+      "mergedAt": "2026-11-25T17:58:49Z",
+      "labels": [
+        "A-linter",
+        "A-cli"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "Add the native `jsdoc/require-template-description` rule.\n\n### Example\n\n```ts\n/** @template T */\nfunction identity<T>(value: T): T {\n  return value;\n}\n```\n\n```text\nMissing JSDoc `@template` description.\n```\n\nAdding a description passes.\n\n```ts\n/** @template T The type of the value. */\nfunction identity<T>(value: T): T {\n  return value;\n}\n```\n\nThe rule handles comma-separated names, type constraints, bracketed defaults, and descriptions that continue on later lines.\n\nI used OpenAI Codex (GPT-6.2 Sol, Extra High) to implement and test the rule and draft this PR.",
+      "files": [
+        "apps/oxlint/src-js/package/config.generated.ts (+1 -0)",
+        "crates/oxc_jsdoc/src/parser/jsdoc_tag.rs (+11 -0)",
+        "crates/oxc_linter/src/generated/rule_runner_impls.rs (+5 -0)",
+        "crates/oxc_linter/src/generated/rules_enum.rs (+182 -158)",
+        "crates/oxc_linter/src/rules.rs (+1 -0)",
+        "crates/oxc_linter/src/rules/jsdoc/require_template_description.rs (+150 -0)",
+        "crates/oxc_linter/src/snapshots/jsdoc_require_template_description.snap (+72 -0)",
+        "npm/oxlint/configuration_schema.json (+3 -0)",
+        "tasks/track_linter_timings/linter_timings.snap (+1 -0)"
+      ],
+      "filesTotal": 9
+    },
+    {
+      "number": 30285,
+      "title": "fix(parser): reject unnamed generic and ambient TypeScript function declarations",
+      "url": "https://github.com/oxc-project/oxc/pull/30285",
+      "author": "camc314",
+      "mergedAt": "2026-11-25T19:14:43Z",
+      "labels": [
+        "A-parser",
+        "A-codegen"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "The parser accepted TypeScript function declarations with no name when a type parameter list followed `function`, as in `function<T>() {}`, and every unnamed `declare function`, as in `declare function ();`. Both were returned without a diagnostic and with `id: None`. The first was a `FunctionDeclaration`, and the second was a `TSDeclareFunction`.\n\n### Example\n\nInput:\n\n```ts\nfunction<T>() {}\ndeclare function ();\n```\n\nBefore output:\n\n```text\nParsed Successfully.\n```\n\nAfter output:\n\n```text\n  x Expected function name\n   ,-[1:9]\n 1 | function<T>() {}\n   :         ^\n 2 | declare function ();\n   `----\n  help: Function name is required in function declaration or named export\n\n  x Expected function name\n   ,-[2:18]\n 1 | function<T>() {}\n 2 | declare function ();\n   :                  ^\n   `----\n  help: Function name is required in function declaration or named export\n```\n\ntsc reports TS1003 \"Identifier expected\" for both, because it requires a binding identifier for every function declaration without `default`. The missing-name check only looked for `(` after `function`, so a `<` slipped through. Ambient declarations also skipped the check entirely, because `FunctionKind::TSDeclaration` wasn't treated as requiring a name. Both cases now report \"Expected function name\", including async, generator, exported, and namespace-nested forms. A reserved word in the name position, as in `declare function if(): void;`, now reports \"Expected `Identifier`\" instead of \"Expected `(`\", matching the\n…(truncated)",
+      "files": [
+        "crates/oxc_parser/src/js/function.rs (+5 -7)",
+        "tasks/coverage/misc/fail/function-type-parameters-missing-name.js (+1 -0)",
+        "tasks/coverage/misc/fail/ts-declare-function-missing-name.ts (+3 -0)",
+        "tasks/coverage/misc/fail/ts-declare-function-reserved-name.ts (+1 -0)",
+        "tasks/coverage/misc/fail/ts-function-declaration-type-parameters-missing-name.ts (+6 -0)",
+        "tasks/coverage/misc/pass/ts-anonymous-generic-default-export.ts (+1 -0)",
+        "tasks/coverage/snapshots/codegen_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/formatter_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/lexer_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/parser_misc.snap (+94 -3)"
+      ],
+      "filesTotal": 16
+    },
+    {
+      "number": 30289,
+      "title": "fix(parser): stop TypeScript types from inheriting await and yield context",
+      "url": "https://github.com/oxc-project/oxc/pull/30289",
+      "author": "camc314",
+      "mergedAt": "2026-11-25T19:50:46Z",
+      "labels": [
+        "A-parser",
+        "A-codegen"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "TypeScript types inherited the `await` and `yield` context of the enclosing async function or generator. Index signatures and function type parameters named `await` or `yield` inside a type were then rejected as identifiers, while a computed `[await b]` key inside a type literal was accepted.\n\n### Example\n\nInput:\n\n```ts\nasync function f() { let x: { [await: string]: number }; }\nfunction* g() { type T = { [yield: string]: number }; }\n```\n\nBefore output:\n\n```text\n  x Cannot use `await` as an identifier in an async context\n   ,-[1:32]\n 1 | async function f() { let x: { [await: string]: number }; }\n   :                                ^^^^^\n 2 | function* g() { type T = { [yield: string]: number }; }\n   `----\n\n  x Cannot use `yield` as an identifier in a generator context\n   ,-[2:29]\n 1 | async function f() { let x: { [await: string]: number }; }\n 2 | function* g() { type T = { [yield: string]: number }; }\n   :                             ^^^^^\n   `----\n```\n\nAfter output:\n\n```text\nParsed Successfully.\n```\n\nTypeScript clears the await and yield contexts for the whole of `parseType`, so these names are ordinary binding names inside a type. `parse_ts_type` and return type annotations now do the same and restore the enclosing context afterwards. Interface and class members are unchanged.\n\nA computed key such as `async function f() { let a: { [await b]: number }; }` now reports that `await` is only allowed in async functions, matching TypeScript's error for an `await` expression inside\n…(truncated)",
+      "files": [
+        "crates/oxc_parser/src/ts/types.rs (+7 -1)",
+        "tasks/coverage/misc/fail/ts-type-literal-computed-await.ts (+3 -0)",
+        "tasks/coverage/misc/pass/ts-type-await-yield-context.ts (+10 -0)",
+        "tasks/coverage/snapshots/codegen_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/formatter_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/lexer_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/parser_misc.snap (+12 -3)",
+        "tasks/coverage/snapshots/parser_unambiguous_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/semantic_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/transformer_misc.snap (+2 -2)"
+      ],
+      "filesTotal": 10
+    },
+    {
+      "number": 30294,
+      "title": "fix(linter/typescript/no-duplicate-enum-values): check static template literals",
+      "url": "https://github.com/oxc-project/oxc/pull/30294",
+      "author": "baevm",
+      "mergedAt": "2026-11-25T19:50:47Z",
+      "labels": [
+        "A-linter"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Adds support for static template literals in the `typescript/no-duplicate-enum-values` rule and reenables the commented-out tests. Upstream rule already reports these duplicates: [playground](https://typescript-eslint.io/play/#ts=5.9.2&showAST=es&fileType=.tsx&code=KYOwrgtgBAolDeAoKUCCUC8UAGrsBpkoAhTHPQgX0UVEigBEEj0tsAdMABi4BYBGAkVJYA5KlFUadaADFmKVlHGThZXEMpA&eslintrc=N4KABGBEBOCuA2BTAzpAXGUEKQAIBcBPABxQGNoBLY-AWhXkoDt8B6Jge1oBNZjGyAQ3yJ6TWAFtaAN0HxYKdFETRoHaJHBgAviG1A&tsconfig=N4KABGBEDGD2C2AHAlgGwKYCcDyiAuysAdgM6QBcYoEEkJemy0eAcgK6qoDCAFutAGsylBm3TgwAXxCSgA&tokens=false)\n\n**AI disclosure:** OpenAI Codex (GPT-6) assisted with implementation, testing, and drafting.",
+      "files": [
+        "crates/oxc_linter/src/rules/typescript/no_duplicate_enum_values.rs (+35 -27)",
+        "crates/oxc_linter/src/snapshots/typescript_no_duplicate_enum_values.snap (+39 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {"number":30295,"title":"fix(parser)!: record source-phase imports as source bindings in module records","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":30280,"title":"fix(napi/transform): correct error messages for compile options","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":30298,"title":"style(linter): reorder imports consistently in `rules/`","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":30300,"title":"fix(linter/typescript/no-non-null-asserted-optional-chain): report direct chain assertions at the chain start","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":30301,"title":"fix(linter/eslint/no-obj-calls): limit destructured aliases to globalThis and stop alias cycles","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":30269,"title":"perf(formatter_json): remove unnecessary `mem::replace`","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 30251,
+      "title": "feat(transformer): expose whether env options lower any JavaScript syntax",
+      "url": "https://github.com/oxc-project/oxc/pull/30251",
+      "author": "Dunqing",
+      "mergedAt": "2026-11-26T00:47:05Z",
+      "labels": [
+        "A-transformer"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "Rolldown skips the transformer for plain JavaScript when the target lowers nothing. To decide that, it keeps a hand-copied list of the `ESFeature`s that `EnvOptions::from(EngineTargets)` turns into transform flags, with a canary test. A missing entry once let `using` declarations through at es2024.\n\nThis adds `EnvOptions::lowers_syntax()` so callers can ask Oxc instead: whether the env options lower, or reject, any JavaScript syntax. It destructures every flag, so a new flag doesn't compile until it's counted. It depends only on the options, so callers can cache it.\n\nWhen it is `false`, the transformer leaves a JavaScript program's syntax unchanged, apart from transforms that don't depend on the target: decorators (`decorator.legacy`), TypeScript, JSX options (`display_name` is on by default and names `React.createClass` calls in any source type), plugins (`styled-components`, the `</script` tagged-template transform) and `EnvOptions::module`. Whether a program needs decorator lowering comes with the standard decorators stack: #28882 adds `DecoratorOptions::transforms_decorators` next to this.\n\nThe new integration test checks the method against the transformer itself: for every ES target and a program for each lowered feature, a program the method says to skip must come out of the transformer unchanged. Transformer tests, clippy and transform conformance pass with no snapshot changes.\n\nAI disclosure: written with Claude Code (Claude Opus 5.5, model ID claude-opus-5-5); reason\n…(truncated)",
+      "files": [
+        "crates/oxc_transformer/src/options/env.rs (+78 -0)",
+        "crates/oxc_transformer/tests/integrations/main.rs (+1 -0)",
+        "crates/oxc_transformer/tests/integrations/needs_transform.rs (+98 -0)"
+      ],
+      "filesTotal": 3
+    },
+    {"number":30104,"title":"perf(packages/codegen): avoid a redundant `type` lookup in `endsWithAssertsReference`","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":30258,"title":"chore(coverage): run the transpile suite in the default coverage run","hint":"other","release":"⏳ 未リリース","brief":true},
+    {"number":30264,"title":"fix(transformer/legacy-decorator): evaluate computed keys of decorated `declare` fields","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 30250,
+      "title": "feat(transformer): expose `Helper::ALL` and check `@oxc-project/runtime` ships every helper",
+      "url": "https://github.com/oxc-project/oxc/pull/30250",
+      "author": "Dunqing",
+      "mergedAt": "2026-11-26T01:36:36Z",
+      "labels": [
+        "A-transformer"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "Transformed code imports helpers by name, from `@oxc-project/runtime/helpers/<name>` or as `babelHelpers.<name>`. Nothing checked that every `Helper` variant has a file in `npm/runtime`, so a new helper could ship without one. Downstream bundlers that embed the runtime helpers, such as Rolldown's `rolldown_plugin_oxc_runtime`, also had no list to test their embedded set against. A missing helper only showed up as an unresolved import in a user's build.\n\nThis adds `Helper::ALL`, every helper the transformer can emit. A single `define_helpers!` macro list now generates the `Helper` enum, `Helper::ALL` and `Helper::name()`, so a new helper can't be left out of the list or the name mapping.\n\nA new integration test reads `npm/runtime/package.json`. For every helper in `Helper::ALL`, it checks that `exports[\"./helpers/<name>\"]` points `default` at `./src/helpers/<name>.js` (CJS) and `import` at `./src/helpers/esm/<name>.js` (ESM), and that both files exist. If any are missing, it names each one. All current helpers pass. Adding an unpublished helper makes the test fail with `<name>: no ./helpers/<name> entry in exports`.\n\nThere's no behavior change: the enum, its derives, docs and names are the same as before. `cargo test -p oxc_transformer` and clippy pass.\n\nAI disclosure: written with Claude Code (Claude Opus 5.5; reasoning effort not recorded).",
+      "files": [
+        "crates/oxc_transformer/src/common/helper_loader.rs (+58 -99)",
+        "crates/oxc_transformer/tests/integrations/main.rs (+1 -0)",
+        "crates/oxc_transformer/tests/integrations/runtime_helpers.rs (+62 -0)"
+      ],
+      "filesTotal": 3
+    },
+    {"number":30302,"title":"docs(linter): fix JavaScript/TypeScript capitalization in rule docs","hint":"other","release":"⏳ 未リリース","brief":true},
+    {"number":30322,"title":"fix(runtime): reject non-object receivers in decorator access objects","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":30326,"title":"fix(transformer): map lowered auto-accessors and class field initializers to their source","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":30226,"title":"fix(formatter_core): keep `without_expand_parent()` on texts `map_text_in_ir` rewrites","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":30244,"title":"fix(formatter_css): print a commented `@supports` term like an uncommented one","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":30308,"title":"fix(formatter_css): print a commented `@media` query as an uncommented one","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":29952,"title":"perf(oxlint): probe config names before listing ancestor directories","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":30333,"title":"fix(linter/eslint/no-unused-vars): align ignore patterns, `vars: local`, and fixes with ESLint","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":30324,"title":"perf(oxlint,oxfmt): stat config candidates before reading a directory","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":30337,"title":"fix(linter/eslint/curly): keep braces when a comment precedes the outer `else`","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":30334,"title":"fix(linter/eslint/valid-typeof): offer the `undefined` replacement as a suggestion","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":30336,"title":"fix(linter/eslint/getter-return): only check `get` in property descriptor positions","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":30339,"title":"fix(linter): guard ASI hazards after Unicode identifiers and in no-unused-labels fixes","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":30167,"title":"fix(parser): unapply annotation comments when rewinding","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":30341,"title":"fix(linter/typescript/prefer-as-const): fix literal matching and unsafe fixes","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":30342,"title":"fix(linter/typescript/no-useless-empty-export): only check top-level empty exports","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":30344,"title":"fix(napi): type source map `sources` as `Array<string | null>`","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":30345,"title":"fix(linter/eslint/eqeqeq): replace only the operator and limit inverse null checks","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":30346,"title":"fix(linter/eslint/no-array-constructor): use suggestions for spread arguments","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":30347,"title":"fix(linter/eslint/prefer-arrow-callback): avoid unsafe arrow conversions","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":30348,"title":"fix(linter/eslint/no-implicit-coercion): make number and string conversions suggestions","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":30349,"title":"fix(linter/eslint/no-var): skip fixes for script globals and written array rest bindings","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":30350,"title":"fix(linter/eslint/arrow-body-style): avoid fixes that change parsing or drop comments","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":30351,"title":"fix(linter/eslint/no-else-return): avoid fixes that capture references or join statements","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 29903,
+      "title": "feat(allocator): allow arena chunks to come from a parent allocator",
+      "url": "https://github.com/oxc-project/oxc/pull/29903",
+      "author": "magurotuna",
+      "mergedAt": "2026-11-26T12:54:23Z",
+      "labels": [
+        "A-allocator"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "This PR adds `Allocator::new_in_parent` and `Allocator::with_capacity_in_parent`. An `Allocator` created with them gets the memory for its chunks from the given parent allocator (a `&'static (dyn GlobalAlloc + Sync)`) instead of the global allocator. `reset` keeps the last chunk and returns the other chunks to the parent allocator, and drop returns all chunks. Other `Allocator`s still use the global allocator. `Arena` gets the same constructors: `new_in_parent`, `with_capacity_in_parent`, `with_min_align_in_parent`, and `with_min_align_and_capacity_in_parent`.\n\nThe motivation is to let an embedder keep long-lived AST arenas in a separate heap. In an experiment with an earlier version of this change, rolldown put the chunks of module AST arenas in a dedicated mimalloc heap, and the peak RSS of a large Vite app build went down by 9.8% (22.02 GiB to 19.86 GiB), with no change in build time. The rolldown side is rolldown/rolldown#11808.\n\n```rust\nuse std::alloc::System;\nuse oxc_allocator::Allocator;\n\nstatic SYSTEM: System = System;\n\n// Lazy, like `Allocator::with_capacity(0)`: the first chunk comes from `SYSTEM` on the first allocation.\nlet allocator = Allocator::with_capacity_in_parent(0, &SYSTEM);\n```\n\nOnly chunk allocation and deallocation change: the [`alloc::alloc`](crates/oxc_allocator/src/arena/create.rs#L420) and [`alloc::dealloc`](crates/oxc_allocator/src/arena/drop.rs#L160) calls use the parent allocator when one is set. The bump allocation fast path does not change. The\n…(truncated)",
+      "files": [
+        "crates/oxc_allocator/src/allocator.rs (+74 -6)",
+        "crates/oxc_allocator/src/arena/alloc_impl.rs (+5 -3)",
+        "crates/oxc_allocator/src/arena/chunks.rs (+2 -2)",
+        "crates/oxc_allocator/src/arena/create.rs (+142 -18)",
+        "crates/oxc_allocator/src/arena/drop.rs (+48 -19)",
+        "crates/oxc_allocator/src/arena/from_raw_parts.rs (+4 -2)",
+        "crates/oxc_allocator/src/arena/mod.rs (+45 -10)",
+        "crates/oxc_allocator/src/arena/tests_alloc.rs (+1 -0)",
+        "crates/oxc_allocator/src/tracking.rs (+3 -0)",
+        "crates/oxc_allocator/tests/arena/main.rs (+1 -0)"
+      ],
+      "filesTotal": 11
+    },
+    {"number":30354,"title":"fix(linter/typescript/consistent-generic-constructors): fix broken fixes for comments, optional properties, and assertions","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":27975,"title":"fix(mangler): keep CommonJS wrapper names on top-level bindings","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":30353,"title":"fix(linter/typescript/prefer-function-type): fix unsafe function type rewrites","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":30355,"title":"fix(linter/eslint/func-names): align name references and parenthesized initializers with ESLint","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":30356,"title":"fix(linter/eslint/yoda): handle comments after async and parenthesized range comparisons","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":30358,"title":"fix(linter/typescript/array-type): skip locally declared Array and ReadonlyArray types","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":30352,"title":"fix(linter/typescript/consistent-type-imports): handle comments and quoted names in fix ranges","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 29951,
+      "title": "feat(ast)!: split object methods into `ObjectMethodProperty`",
+      "url": "https://github.com/oxc-project/oxc/pull/29951",
+      "author": "camc314",
+      "mergedAt": "2026-11-26T14:05:44Z",
+      "labels": [
+        "A-linter",
+        "A-parser",
+        "A-semantic",
+        "A-cli",
+        "A-minifier",
+        "A-ast",
+        "A-transformer",
+        "A-codegen",
+        "A-isolated-declarations",
+        "A-ast-tools",
+        "A-formatter",
+        "L-js-plugins",
+        "F-lang-js",
+        "F-lang-json",
+        "A-react-compiler",
+        "A-ecmascript",
+        "A-napi"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nObject literal methods, getters and setters now have their own node. `ObjectProperty` covers only key-value and shorthand properties, and no longer has the `kind` and `method` flags.\n\n```rust\npub enum ObjectPropertyKind<'a> {\n    ObjectProperty(Box<'a, ObjectProperty<'a>>) = 0,\n    MethodProperty(Box<'a, ObjectMethodProperty<'a>>) = 1,\n    SpreadProperty(Box<'a, SpreadElement<'a>>) = 2,\n}\n\npub struct ObjectProperty<'a> {\n    pub node_id: Cell<NodeId>,\n    pub span: Span,\n    pub key: PropertyKey<'a>,\n    pub value: Expression<'a>,\n    pub shorthand: bool,\n}\n\npub struct ObjectMethodProperty<'a> {\n    pub node_id: Cell<NodeId>,\n    pub span: Span,\n    pub kind: ObjectMethodKind,\n    pub key: PropertyKey<'a>,\n    pub value: Box<'a, Function<'a>>,\n}\n```\n\nBefore, `{ a() {} }` and `{ a: function() {} }` were both `ObjectProperty`, told apart only by `method: bool`. A method or accessor always holds a `Function`, and `kind` was always `Init` for a key-value property, so `kind`, `method` and `value` could disagree with each other.\n\n## API\n\n- `PropertyKind` is replaced by `ObjectMethodKind` (`Method`, `Get`, `Set`).\n- `ObjectPropertyKind::as_property()` returns `None` for methods. The new `ObjectPropertyKind::key()` returns the key of a property or method.\n- `ObjectExpression::find_property()` now returns `&ObjectPropertyKind` and also matches methods.\n- New `AstKind::ObjectMethodProperty`, visitor and traverse methods. A method's `Function` now has an `ObjectMethodPropert\n…(truncated)",
+      "files": [
+        "Cargo.lock (+1 -0)",
+        "apps/oxlint/src-js/generated/deserialize.js (+48 -16)",
+        "apps/oxlint/src-js/generated/types.d.ts (+18 -5)",
+        "apps/oxlint/src-js/generated/visitor.d.ts (+2 -0)",
+        "crates/oxc_ast/src/ast/js.rs (+47 -20)",
+        "crates/oxc_ast/src/ast_impl/js.rs (+22 -9)",
+        "crates/oxc_ast/src/ast_kind_impl.rs (+5 -0)",
+        "crates/oxc_ast/src/generated/assert_layouts.rs (+28 -14)",
+        "crates/oxc_ast/src/generated/ast_builder.rs (+69 -34)",
+        "crates/oxc_ast/src/generated/ast_kind.rs (+194 -183)"
+      ],
+      "filesTotal": 203
+    },
+    {"number":30359,"title":"style(allocator): import `Debug` at top level","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":30366,"title":"fix(parser): treat reserved `await`/`yield` before `extends` as a TSX element name","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":30367,"title":"fix(linter/eslint/object-shorthand): skip methods using super and align consistency checks with ESLint","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":30368,"title":"fix(linter/eslint/prefer-destructuring): fix escaped computed keys and the object option for assignments","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":30369,"title":"fix(linter/eslint/prefer-exponentiation-operator): pad the fix where it touches an adjacent token","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":30370,"title":"fix(linter/eslint/prefer-object-spread): unwrap parenthesized object arguments and treat U+FEFF as whitespace","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":30371,"title":"fix(linter/typescript/consistent-type-definitions): export the bare name for generic defaults and keep header comments","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":30372,"title":"fix(linter/typescript/no-restricted-types): align matching and fixes with typescript-eslint","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":30373,"title":"fix(linter/eslint/no-debugger): keep a statement body when removing `debugger`","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":30374,"title":"fix(linter/eslint/no-empty-static-block): suggest a comment instead of deleting the block","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":30376,"title":"fix(linter/eslint/no-useless-rename): preserve comments and skip computed assignment keys","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":30377,"title":"fix(linter/eslint/no-iterator): keep optional chaining in the suggestion","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":30378,"title":"fix(linter/eslint/no-console): replace console calls in expression positions with `void 0`","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":30381,"title":"fix(linter/typescript/no-unnecessary-parameter-property-assignment): fix false positives and unsafe suggestions","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":30387,"title":"fix(linter/eslint/no-constant-binary-expression): check that constructors resolve to globals","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":30384,"title":"fix(linter/eslint/no-useless-backreference): check all groups with duplicate names","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":30385,"title":"fix(linter/eslint/no-invalid-regexp): validate cooked flags and patterns with unknown flags","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":30391,"title":"fix(formatter): hug negated logical conditions in statement heads","hint":"fix","release":"⏳ 未リリース","brief":true}
+  ],
+  "errors": [],
+  "excluded": {
+    "bots": {
+      "oxc-captain[bot]": 1
+    }
+  }
+}

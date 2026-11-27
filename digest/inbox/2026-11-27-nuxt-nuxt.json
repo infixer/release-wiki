@@ -1,0 +1,146 @@
+{
+  "kind": "repo",
+  "repo": "nuxt/nuxt",
+  "branch": "main",
+  "collectedAt": "2026-11-27T03:39:51Z",
+  "range": {
+    "from": "2026-11-24T13:50:29Z",
+    "to": "2026-11-27T03:39:51Z"
+  },
+  "maxPrs": 60,
+  "latest": {
+    "stable": {
+      "tag": "v4.7.0",
+      "publishedAt": "2026-11-23T22:57:25Z",
+      "url": "https://github.com/nuxt/nuxt/releases/tag/v4.7.0"
+    },
+    "prerelease": null
+  },
+  "releasesInRange": [],
+  "prs": [
+    {
+      "number": 37265,
+      "title": "perf(vite-server,vite,kit): build vite environments concurrently",
+      "url": "https://github.com/nuxt/nuxt/pull/37265",
+      "author": "danielroe",
+      "mergedAt": "2026-11-25T10:11:30Z",
+      "labels": [
+        "⚡ performance",
+        "5.x"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "### 🔗 Linked issue\n\n### 📚 Description\n\nwith `server: { builder: 'vite' }`, a production build runs the client and ssr environments one after the other, even though `experimental.parallelBuild` is on by default. this is because `BuildEnvironmentsPlugin` builds both from a pre hook.\n\nso this PR builds them concurrently from that same pre hook, using the code from `ParallelBuildPlugin` (moved into `@nuxt/kit/internal` so both share it).\n\nthe static SPA document is the exception, as the client build renders it with what the ssr environment builds, so that case keeps building ssr first.\n\nmeasured with the generated large bench app (~170 pages, ~370 components), from the first environment starting to the last one finishing:\n\n| | sequential | concurrent |\n| --- | --- | --- |\n| CPU-bound, 12 cores (10 runs, median) | 1738ms | 1711ms |\n| CPU-bound, 4 cores (7 runs, median) | 2021ms | 2039ms |\n| a module in both bundles waits 1.2s, 4 cores (5 runs, median) | 3136ms | 2113ms |\n\nso there's no gain when both builds are CPU-bound, and about a second when either is waiting on I/O. peak RSS went up by about 40MB.\n\n<br>\n<p align=\"center\"><a href=\"https://prlens.dev/s/nuxt/nuxt/37265?utm_source=github&amp;utm_medium=pr_description#architecture&amp;s=1\"><picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://prlens.dev/comment/cta/read-pr-faster-outline-dark.svg\"></picture></a>&nbsp;&nbsp;&nbsp;&nbsp;<a href=\"https://prlens.dev/s/nuxt/nuxt/37265?utm_source=github&amp;utm_medium=\n…(truncated)",
+      "files": [
+        "packages/kit/src/internal/client-build-state.ts (+22 -0)",
+        "packages/kit/src/internal/index.ts (+1 -1)",
+        "packages/vite-server/src/document.ts (+8 -3)",
+        "packages/vite/src/plugins/parallel-build.ts (+2 -12)",
+        "packages/vite-server/test/build-environments.test.ts (+56 -0)"
+      ],
+      "filesTotal": 5
+    },
+    {
+      "number": 37270,
+      "title": "fix(vite-server): serve and render requests relative to `app.baseURL`",
+      "url": "https://github.com/nuxt/nuxt/pull/37270",
+      "author": "danielroe",
+      "mergedAt": "2026-11-25T15:03:27Z",
+      "labels": [
+        "🐛 bug",
+        "5.x"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "### 🔗 Linked issue\n\n### 📚 Description\n\nwith `server.builder: 'vite'` and `app.baseURL: '/app/'`, every page under the base 404s.\n\nthis PR removes the base from the event URL before rendering (re-adding it for route rule lookups, like nitro's `withBaseURL`), serves the public directory under the base in production and dev, and redirects a request outside the base to the same path under it, matching what nitro does for a 404 outside its base.\n\n<br>\n<p align=\"center\"><a href=\"https://prlens.dev/s/nuxt/nuxt/37270?utm_source=github&amp;utm_medium=pr_description#architecture&amp;s=1\"><picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://prlens.dev/comment/cta/read-pr-faster-outline-dark.svg\"></picture></a>&nbsp;&nbsp;&nbsp;&nbsp;<a href=\"https://prlens.dev/s/nuxt/nuxt/37270?utm_source=github&amp;utm_medium=pr_description#data-flow\"><picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://prlens.dev/comment/cta/data-flow-outline-dark.svg\"></picture></a></p>",
+      "files": [
+        "packages/vite-server/src/dev.ts (+7 -1)",
+        "packages/vite-server/src/runtime/base.ts (+29 -0)",
+        "packages/vite-server/src/runtime/node.ts (+13 -5)",
+        "packages/vite-server/src/runtime/renderer.ts (+13 -6)",
+        "packages/vite-server/src/runtime/server.ts (+2 -1)",
+        "packages/vite-server/src/ssr.ts (+6 -4)",
+        "packages/vite-server/test/base-url.test.ts (+77 -0)",
+        "packages/vite-server/test/dev.test.ts (+35 -6)",
+        "packages/vite-server/test/server.test.ts (+2 -2)",
+        "packages/vite-server/test/ssr.test.ts (+1 -0)"
+      ],
+      "filesTotal": 12
+    },
+    {
+      "number": 37264,
+      "title": "feat(kit,nuxt,schema): resolve server templates with any server builder",
+      "url": "https://github.com/nuxt/nuxt/pull/37264",
+      "author": "danielroe",
+      "mergedAt": "2026-11-25T15:03:28Z",
+      "labels": [
+        "✨ enhancement",
+        "5.x"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "### 🔗 Linked issue\n\nhttps://github.com/nuxt/nuxt/issues/36571\n\n### 📚 Description\n\npreviously, a module that registers a server virtual module with `addServerTemplate` and imports it from a renderer plugin couldn't be built with `@nuxt/vite-server`:\n\n```\n[plugin nuxt:resolve-bare-imports]\nError: Errored while resolving \"#renderer-plugin/template\" in `this.resolve`.\nCaused by:\n  Error: Missing \"#renderer-plugin/template\" specifier in \"nuxt\" package\n```\n\nthis was because `addServerTemplate` only writes to `nuxt.options.nitro.virtual`, and nothing reads that when Nitro isn't building the server.\n\nnow, this PR makes it possible for a module to register the virtual module once, for either server builder:\n\n```ts\naddServerTemplate({\n  filename: '#my-module/options',\n  getContents: () => `export const options = ${JSON.stringify(options)}`,\n})\n```\n\nrather than adding that to `nitro.options.virtual`, we now have a home for server templates that isn't named after Nitro, `nuxt.options._serverTemplates`, and it's then synced with `nitro.virtual` through `createPortalProperties`, just like `serverHandlers` and `nitro.handlers`.\n\n<br>\n<p align=\"center\"><a href=\"https://prlens.dev/s/nuxt/nuxt/37264?utm_source=github&amp;utm_medium=pr_description#architecture&amp;s=1\"><picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://prlens.dev/comment/cta/read-pr-faster-outline-dark.svg\"></picture></a>&nbsp;&nbsp;&nbsp;&nbsp;<a href=\"https://prlens.dev/s/nuxt/nuxt/37264?utm_source=github\n…(truncated)",
+      "files": [
+        "knip.json (+13 -1)",
+        "packages/kit/src/internal/renderer.ts (+10 -5)",
+        "packages/kit/src/template.ts (+4 -3)",
+        "packages/nuxt/src/core/nuxt.ts (+1 -0)",
+        "packages/schema/src/config/nitro.ts (+1 -0)",
+        "packages/schema/src/types/schema.ts (+8 -0)",
+        "packages/vite-server/src/spa-document.ts (+1 -1)",
+        "packages/vite-server/src/ssr.ts (+41 -6)",
+        "docs/3.guide/4.modules/9.server-compatibility.md (+6 -0)",
+        "docs/3.guide/6.going-further/8.builders.md (+1 -1)"
+      ],
+      "filesTotal": 21
+    },
+    {
+      "number": 37269,
+      "title": "test: install the duplicate-vue fixture package without racing",
+      "url": "https://github.com/nuxt/nuxt/pull/37269",
+      "author": "danielroe",
+      "mergedAt": "2026-11-25T15:03:28Z",
+      "labels": [
+        "🧪 test",
+        "5.x"
+      ],
+      "hint": "other",
+      "release": "⏳ 未リリース",
+      "filesTotal": 1
+    },
+    {
+      "number": 37273,
+      "title": "perf(nuxt): drop identity map from `vforToArray`",
+      "url": "https://github.com/nuxt/nuxt/pull/37273",
+      "author": "oritwoen",
+      "mergedAt": "2026-11-25T15:03:28Z",
+      "labels": [
+        "⚡ performance",
+        "5.x"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "### 🔗 Linked issue\n\n### 📚 Description\n\nSmall code simplification for better readability and performance. `mapFn` in `Array.from` is unnecessary, tests pass, performance increases a bit.",
+      "files": [
+        "packages/nuxt/src/app/components/utils.ts (+1 -13)",
+        "packages/nuxt/test/component-utils.test.ts (+13 -1)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 37275,
+      "title": "docs: remove broken `key` anchor in `definePageMeta`",
+      "url": "https://github.com/nuxt/nuxt/pull/37275",
+      "author": "bryanlundberg",
+      "mergedAt": "2026-11-25T21:30:26Z",
+      "labels": [
+        "📚 documentation",
+        "5.x"
+      ],
+      "hint": "other",
+      "release": "⏳ 未リリース",
+      "filesTotal": 1
+    }
+  ],
+  "errors": []
+}

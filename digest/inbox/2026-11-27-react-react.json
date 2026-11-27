@@ -1,0 +1,49 @@
+{
+  "kind": "repo",
+  "repo": "react/react",
+  "branch": "main",
+  "collectedAt": "2026-11-27T03:39:51Z",
+  "range": {
+    "from": "2026-11-24T22:22:07Z",
+    "to": "2026-11-27T03:39:51Z"
+  },
+  "maxPrs": 60,
+  "latest": {
+    "stable": {
+      "tag": "v19.3.1",
+      "publishedAt": "2026-10-14T17:06:15Z",
+      "url": "https://github.com/react/react/releases/tag/v19.3.1"
+    },
+    "prerelease": null
+  },
+  "releasesInRange": [],
+  "prs": [
+    {
+      "number": 37593,
+      "title": "[Ledgers] Add the remaining built-in Ledger kinds",
+      "url": "https://github.com/react/react/pull/37593",
+      "author": "acdlite",
+      "mergedAt": "2026-11-25T17:50:01Z",
+      "labels": [
+        "CLA Signed",
+        "React Core Team"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Adds the remaining built-in Ledger kinds.\n\nLedgers are limited to a fixed set of built-in kinds. There is no generic Ledger constructor, by design. We could consider adding one later if a compelling use case arises.\n\nAll the built-in kinds follow certain algebraic properties:\n\n- Monotonicity. A write in one component must not cancel out a write in a different component. For example, once a bit is set in a Mask ledger, it can never be unset.\n- Commutativity. The order of writes should not affect the final total. This allows us to stream parallel parts of the graph independently, without buffering them to preserve write order.\n- Associativity. Grouping writes into partial totals must not affect the final total. This allows us to accumulate and merge totals incrementally. If a stream is intentionally closed early during partial prerendering, its total describes the portion that was received.\n\nThe built-in Ledger kinds are:\n\n- `createBitLedger`. Flips a flag from false to true.\n- `createMaskLedger`. Adds bits to a bitmask.\n- `createMinLedger`. Tracks the smallest number.\n- `createMaxLedger`. Tracks the largest number.\n- `createSetLedger`. Accumulates a Set of scalar values.\n\nThere's a caveat regarding Set Ledgers: Sets in JavaScript have an iteration order, but React does not guarantee anything about the order of the entries in the final Set. The order is considered undefined and consumers must not rely on it.\n\nSets also only support scalar values for now, not objects. This is be\n…(truncated)",
+      "files": [
+        "packages/react-client/src/ReactFlightClient.js (+53 -4)",
+        "packages/react-server/src/ReactFlightLedgers.js (+62 -10)",
+        "packages/react-server/src/ReactFlightServer.js (+153 -37)",
+        "packages/react/src/ReactLedgers.js (+68 -3)",
+        "packages/react/src/ReactServer.experimental.development.js (+13 -1)",
+        "packages/react/src/ReactServer.experimental.js (+13 -1)",
+        "scripts/error-codes/codes.json (+4 -1)",
+        "packages/react-server-dom-turbopack/src/__tests__/ReactFlightTurbopackLedgers-test.js (+245 -2)",
+        "packages/react/src/__tests__/ReactLedgers-test.js (+50 -0)"
+      ],
+      "filesTotal": 9
+    }
+  ],
+  "errors": []
+}
