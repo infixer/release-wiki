@@ -1,0 +1,76 @@
+{
+  "kind": "repo",
+  "repo": "vuejs/core",
+  "branch": "main",
+  "collectedAt": "2026-11-30T02:45:30Z",
+  "range": {
+    "from": "2026-11-27T00:30:27Z",
+    "to": "2026-11-30T02:45:30Z"
+  },
+  "maxPrs": 60,
+  "latest": {
+    "stable": {
+      "tag": "v3.5.46",
+      "publishedAt": "2026-11-20T08:18:41Z",
+      "url": "https://github.com/vuejs/core/releases/tag/v3.5.46"
+    },
+    "prerelease": {
+      "tag": "v3.6.0-rc.17",
+      "publishedAt": "2026-11-27T09:08:43Z",
+      "url": "https://github.com/vuejs/core/releases/tag/v3.6.0-rc.17"
+    }
+  },
+  "releasesInRange": [
+    {
+      "tag": "v3.6.0-rc.17",
+      "name": "v3.6.0-rc.17",
+      "publishedAt": "2026-11-27T09:08:43Z",
+      "url": "https://github.com/vuejs/core/releases/tag/v3.6.0-rc.17",
+      "prerelease": true
+    }
+  ],
+  "prs": [
+    {
+      "number": 16468,
+      "title": "fix(reactivity): prevent reentrant once watcher callbacks",
+      "url": "https://github.com/vuejs/core/pull/16468",
+      "author": "KevinLjb",
+      "mergedAt": "2026-11-29T05:16:59Z",
+      "labels": [
+        "ready to merge",
+        "scope: reactivity",
+        "regression"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "## Reproduction\n\n```js\nimport { ref, watch } from 'vue'\n\nconst source = ref(0)\nconst calls = []\n\nwatch(\n  source,\n  (value, _, onCleanup) => {\n    calls.push(value)\n    onCleanup(() => calls.push('cleanup'))\n    if (value === 1) {\n      source.value = 2\n      calls.push('source updated')\n    }\n  },\n  { once: true, flush: 'sync' },\n)\n\nsource.value = 1\nconsole.log(calls)\n```\n\nOn Vue 3.5.46, this logs `[1, 'cleanup', 2, 'cleanup', 'source updated']`. The expected result is `[1, 'source updated', 'cleanup']`.\n\n## Fix\n\nMark the once callback as invoked before calling it and skip any reentrant watcher jobs. Stop the watcher in `finally` so cleanup runs after the callback returns or throws.\n\nAdded a regression test for the callback count and cleanup order. The full unit suite, type check, and lint passed locally. I also verified the reproduction in Chrome with a local Vue build.\n\n## Summary by CodeRabbit\n\n* **Bug Fixes**\n  * Fixed `once` watchers so they run their callback only once, even if the callback changes the watched value or throws.\n  * Added regression coverage for callback updates and cleanup behavior.",
+      "files": [
+        "packages/reactivity/src/watch.ts (+3 -0)",
+        "packages/reactivity/__tests__/watch.spec.ts (+21 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 16495,
+      "title": "fix(compiler-sfc): follow re-exports to the real declaration",
+      "url": "https://github.com/vuejs/core/pull/16495",
+      "author": "edison1105",
+      "mergedAt": "2026-11-30T01:13:54Z",
+      "labels": [
+        "ready to merge",
+        "scope: sfc",
+        ":hammer: p3-minor-bug"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "fix #16493\n\n## Summary by CodeRabbit\n\n* **Bug Fixes**\n  * Fixed type resolution for types re-exported through `export *` barrels and renamed exports, including when generic type arguments are supplied.\n  * Improved handling of re-exported types used alongside local imports and in global declarations.\n  * Fixed prop metadata generation for destructured defaults using re-exported generic types, including inferred types, optional status, and default values.",
+      "files": [
+        "packages/compiler-sfc/src/script/resolveType.ts (+18 -2)",
+        "packages/compiler-sfc/__tests__/compileScript/defineProps.spec.ts (+30 -0)",
+        "packages/compiler-sfc/__tests__/compileScript/resolveType.spec.ts (+67 -0)"
+      ],
+      "filesTotal": 3
+    }
+  ],
+  "errors": []
+}
