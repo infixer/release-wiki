@@ -1,0 +1,795 @@
+{
+  "kind": "repo",
+  "repo": "pnpm/pnpm",
+  "branch": "main",
+  "collectedAt": "2026-12-02T16:50:41Z",
+  "range": {
+    "from": "2026-11-29T23:41:01Z",
+    "to": "2026-12-02T16:50:41Z"
+  },
+  "maxPrs": 30,
+  "latest": {
+    "stable": {
+      "tag": "v12.25.1",
+      "publishedAt": "2026-11-29T22:40:44Z",
+      "url": "https://github.com/pnpm/pnpm/releases/tag/v12.25.1"
+    },
+    "prerelease": null
+  },
+  "releasesInRange": [
+    {
+      "tag": "v12.26.0",
+      "name": "pnpm 12.26",
+      "publishedAt": "2026-12-02T00:41:13Z",
+      "url": "https://github.com/pnpm/pnpm/releases/tag/v12.26.0",
+      "prerelease": false,
+      "body": "This release installs command-line tools such as jq and the GitHub CLI from their publishers' releases. It also adds separate `supportedArchitectures` lists for lockfile coverage and local downloads, and adds `sideEffectsCache.key` for builds that target other runtimes. The release carries security fixes. Scripts now run with an absolute `/bin/sh`, and `pnpm view` strips control characters from registry metadata.\n\n### Minor Changes\n\n- pnpm can install command-line tools such as jq, ripgrep, and the GitHub CLI from the archives their publishers release. `pnpm add gh@aqua:cli/cli` adds `\"gh\": \"aqua:cli/cli@^2.106.0\"` to `devDependencies`, and `pnpm install` links the tool's commands into `node_modules/.bin`. The tool's name is its name in the [aqua registry](https://github.com/aquaproj/aqua-registry).\n\n  `pnpm-lock.yaml` records the download and its checksum for every platform the tool publishes. When GitHub reports no checksum for a file, pnpm downloads it to compute the checksum. Use `supportedArchitectures.required` to fail resolution when a tool lacks a download for a listed platform.\n\n  A tool can only be listed in the `devDependencies` of a project. `pnx aqua:cli/cli` runs one without adding it.\n\n  A named registry can no longer be called `aqua`.\n\n- `supportedArchitectures` accepts separate lists for the lockfile and the local install. `supportedArchitectures.resolve` selects the platforms the lockfile covers, and `supportedArchitectures.fetch` selects the platforms whose downloads pnpm installs locally. Changing only `fetch` works with a frozen lockfile.\n\n- Added `sideEffectsCache.key`. It tells pnpm what the dependency builds of a project depend on, so builds made for different targets get their own side-effects cache entries in one store. `key.env` lists environment variables whose values pnpm hashes into the key, such as the `npm_config_runtime` that Electron projects set or the `NIX_CC` of a Nix shell. `key.excludeNodeVersion: true` leaves the Node.js major out of the key, for builds that target another runtime.\n\n- `minimumReleaseAgeExclude`, `trustPolicyExclude`, and `sideEffectsCache.exclude` now accept scoped name patterns with exact versions. For example, `@myorg/tool-*@1.2.3` exempts matching packages only at version `1.2.3`. Versioned patterns require a scope without wildcards [#18609](https://github.com/pnpm/pnpm/issues/18609).\n\n### Patch Changes\n\n#### Security\n\n- Scripts now run with `/bin/sh` by default outside Windows, or `/system/bin/sh` on Android. A dependency that ships a bin named `sh` can no longer replace the shell that runs other packages' lifecycle scripts.\n\n- pnpm now ends a package tarball at two zero blocks that have a block npm cannot read as a header between them. Before, pnpm installed the files after that point, which npm does not install.\n\n- `pnpm view` now strips control characters and invisible formatting characters from registry metadata before printing it. In the summary and when several fields are selected\n…(truncated)"
+    }
+  ],
+  "prs": [
+    {
+      "number": 18569,
+      "title": "fix(global): link the commands of a crate as executables",
+      "url": "https://github.com/pnpm/pnpm/pull/18569",
+      "author": "zkochan",
+      "mergedAt": "2026-11-30T15:45:41Z",
+      "labels": [
+        "product: pacquet",
+        "reviewed: coderabbit"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nThe commands of a crate added with `pnpm add -g crate:<name>` and no `rustup` were linked the way the bins of a package are: as a shell script, and on Windows as `.cmd` and `.ps1` files. Cargo starts a subcommand and rustc starts a linker as an executable, so on Windows neither could start one.\n\n`dylint-link` is such a linker. It cannot be added with `rustup` to get the native shim a rustup crate has, because it reads `RUSTUP_TOOLCHAIN`, which that shim does not pass on. That left dylint unusable from a pnpm install on Windows, and is why `just init` kept `cargo install` there in pnpm/pnpm#18567.\n\nEvery command of a crate is now a native shim, with or without rustup.\n\n- `ShimTarget::Executable(path)` is a target that belongs to no package. Its sidecar holds `exe:<path>`. No project can provide another version of it, so the shim runs it directly, with the environment of its caller.\n- `ShimTarget::Installed` was not reused. It looks for the `package.json` above the target to decide what a project may substitute, and a crate has none, so the walk could land on an unrelated manifest higher up.\n- `pnpm update -g` treats a command without a native shim as not linked, so it replaces the scripts of an install made by an earlier version.\n- The shim target and its encoding move to `native_shim/target.rs` to keep `native_shim.rs` under the file length limit. No behavior changes in the move.\n\nTests:\n\n- A program starts a crate command by its bare name through `PATH`, as rustc\n…(truncated)",
+      "files": [
+        "pnpm/crates/cli/src/cli_args/env/remove.rs (+6 -1)",
+        "pnpm/crates/cli/src/cli_args/global/crates.rs (+5 -22)",
+        "pnpm/crates/cli/src/cli_args/global/crates/bins.rs (+11 -44)",
+        "pnpm/crates/cli/src/shim_dispatch.rs (+7 -3)",
+        "pnpm/crates/cli/src/shim_dispatch/native_shim.rs (+5 -132)",
+        "pnpm/crates/cli/src/shim_dispatch/native_shim/target.rs (+161 -0)",
+        "pnpm/crates/cli/src/shim_dispatch/run_program.rs (+1 -0)",
+        "pnpm/crates/cli/src/shim_dispatch/tests.rs (+13 -0)",
+        ".changeset/global-crate-executable-commands.md (+5 -0)",
+        "pnpm/crates/cli/tests/suite/global_crate.rs (+32 -4)"
+      ],
+      "filesTotal": 11
+    },
+    {
+      "number": 18580,
+      "title": "fix(install): refresh lockfile entries for missing workspace projects",
+      "url": "https://github.com/pnpm/pnpm/pull/18580",
+      "author": "zkochan",
+      "mergedAt": "2026-11-30T18:20:30Z",
+      "labels": [
+        "product: pacquet",
+        "reviewed: coderabbit"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nA filtered install resolves dependencies of missing projects from their lockfile entries. The final merge could discard that resolution and restore the previous dependency version after a catalog or override changed. Keep the fresh dependencies in that case and preserve the local references and project metadata that a stand-in manifest cannot supply. Check catalog versions during lockfile freshness checks so frozen installs also catch an inconsistent lockfile from a previous run.\n\nAn unconditional override can move a missing project's local dependency back to the registry or remove the dependency with `\"-\"`. If a changed or removed override could have written the recorded specifier and the new settings cannot determine the replacement, stop before writing the lockfile and name the project to restore. Both local resolution and pnpr check for a parent-scoped override that could change the result. If applying it requires the missing project name or version, the install stops before saving the lockfile. A changed version override that affected only transitive dependencies can still be resolved. Removing or replacing a `\"-\"` override requires the manifests for all projects because the lockfile does not record which projects declared the erased dependency.\n\nTwo different manifests can produce byte-identical lockfiles when a version-qualified override rewrites a direct declaration in one and only a transitive dependency in the other. The regression test builds both lockf\n…(truncated)",
+      "files": [
+        "pnpm/crates/catalogs-protocol-parser/src/lib.rs (+1 -11)",
+        "pnpm/crates/catalogs-types/src/lib.rs (+10 -0)",
+        "pnpm/crates/cli/src/cli_args/install/pnpr_lockfile.rs (+16 -0)",
+        "pnpm/crates/deps-restorer/src/current_lockfile.rs (+32 -10)",
+        "pnpm/crates/deps-restorer/src/current_lockfile/missing_projects.rs (+48 -8)",
+        "pnpm/crates/lockfile/src/catalog_snapshots.rs (+25 -0)",
+        "pnpm/crates/lockfile/src/freshness.rs (+26 -5)",
+        "pnpm/crates/lockfile/src/resolved_dependency.rs (+20 -0)",
+        "pnpm/crates/lockfile/src/resolved_dependency/tests.rs (+22 -0)",
+        "pnpm/crates/package-manager/src/dependencies_graph_to_lockfile/importers.rs (+1 -7)"
+      ],
+      "filesTotal": 26
+    },
+    {
+      "number": 18581,
+      "title": "fix(deps-resolver): report a missing package name for a fetched manifest",
+      "url": "https://github.com/pnpm/pnpm/pull/18581",
+      "author": "zkochan",
+      "mergedAt": "2026-11-30T18:22:40Z",
+      "labels": [
+        "product: pacquet",
+        "reviewed: coderabbit"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nA package that is not from the registry gets its name from its fetched manifest: a `file:` directory, a git repository, a tarball URL. When that manifest had no `name`, pnpm 12 kept the bare resolver id as the package id and then failed while building the lockfile:\n\n```\nError: pnpm_package_manager::dependencies_graph_to_lockfile\n  ╰─▶ Failed to build lockfile from resolved dependency graph: Resolved dependency path \"file:../a\" keys no lockfile entry: Suffix is missing\n```\n\npnpm 11 fails such a package during resolution with `ERR_PNPM_MISSING_PACKAGE_NAME` (`readResolvedManifest`, after the manifest hooks). This PR does the same in `pkg_name_and_version`, where an invalid name is already rejected. The message is the one pnpm 11 prints: `Can't install file:../a: Missing package name`.\n\nRelated to pnpm/tasks#220. Its last open v12 item was a workspace project without a name, which the resolver read from disk and the lockfile check from memory. Such a project cannot be a copied dependency, so the two readers have nothing to disagree on.\n\n### Reproduced on 12.24.0, and fixed here\n\nEach fails with the internal error on 12.24.0 and with `ERR_PNPM_MISSING_PACKAGE_NAME` on 11.29.0 and on this branch. An empty `name` counts as a missing one, as it does on pnpm 11:\n\n- a `file:` directory dependency;\n- an injected workspace project declared by path (`workspace:../a`), with `dedupeInjectedDeps: false`;\n- a git dependency (`git+file://`);\n- a tarball URL dependency;\n- `pnpm dep\n…(truncated)",
+      "files": [
+        "pnpm/crates/hooks/src/custom_resolver_adapter.rs (+5 -1)",
+        "pnpm/crates/hooks/src/custom_resolver_adapter/tests.rs (+17 -0)",
+        "pnpm/crates/resolving-deps-resolver/src/resolve_dependency_tree/failure.rs (+9 -0)",
+        "pnpm/crates/resolving-deps-resolver/src/resolve_dependency_tree/manifest.rs (+24 -10)",
+        "pnpm/crates/resolving-deps-resolver/src/resolve_dependency_tree/manifest/tests.rs (+96 -3)",
+        "pnpm/crates/resolving-deps-resolver/src/resolve_dependency_tree/reuse.rs (+1 -1)",
+        "pnpm/crates/resolving-deps-resolver/src/resolve_dependency_tree/walk/edge_resolution.rs (+1 -1)",
+        ".changeset/missing-package-name-error.md (+5 -0)",
+        "pnpm/crates/cli/tests/suite/_utils/mod.rs (+9 -0)",
+        "pnpm/crates/cli/tests/suite/git_hosted_install.rs (+36 -0)"
+      ],
+      "filesTotal": 11
+    },
+    {"number":18582,"title":"refactor: read the publish directory rule from one function per side","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 18576,
+      "title": "fix(workspace-manifest-writer): preserve comments following pruned catalog entries",
+      "url": "https://github.com/pnpm/pnpm/pull/18576",
+      "author": "jasonkuhrt",
+      "mergedAt": "2026-11-30T18:48:01Z",
+      "labels": [
+        "product: pacquet",
+        "state: automerge",
+        "reviewed: coderabbit"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "> Written by an AI agent (Antigravity, gemini-4-neon) on behalf of @jasonkuhrt.\n\n## Summary\n\nPreserve comments following a pruned catalog entry (including leading comments on the next kept entry, leading comments on the next named catalog, comments separated by blank lines, and mixed-indent section comments) when `catalogPrune: true` removes unused entries from `pnpm-workspace.yaml`.\n\nPreviously, `remove_mapping_entries` deleted `entry.line_start..entry.block_end`, where `block_end` reached the next key's line and swept all intervening comments into the deletion. `collect_entries` now computes `EntryPos::removal` from the entry's own same-indent leading comments (via `leading_comment_start`) through the end of the entry's last owned structural line, leaving trailing comments intact. Blank lines left without a role are dropped with the entry: the run below it when it sat under a blank line or the mapping key (or when a keep-chomped scalar above would absorb it), and the run above it when it ended the document.\n\nCloses pnpm/pnpm#18574\n\n## Checklist\n\n- [x] I checked the referenced issue and verified that none of the PRs already linked to it solves it.\n- [x] Added a changeset if this PR changes any published package.\n- [x] Added or updated tests.\n\n---\nWritten by an agent (Antigravity, gemini-4-neon).\n\n---\n<sup><a href=\"https://app.blacksmith.sh/pnpm/codesmith/pnpm/pr/18576?autoLogin=true&ref=codesmith_pr_footer\">Open in [code]smith</a> · Need help on this PR? Tag <code>@codesmith\n…(truncated)",
+      "files": [
+        "pnpm/crates/workspace-manifest-writer/src/edit.rs (+5 -1)",
+        "pnpm/crates/workspace-manifest-writer/src/edit/scanning.rs (+98 -8)",
+        "pnpm/crates/workspace-manifest-writer/src/edit/sequences.rs (+1 -1)",
+        "pnpm/crates/workspace-manifest-writer/src/edit/spacing.rs (+150 -25)",
+        "pnpm/crates/workspace-manifest-writer/src/tests.rs (+245 -0)",
+        ".changeset/keep-comments-when-pruning-catalogs.md (+5 -0)",
+        "pnpm/crates/workspace-manifest-writer/src/tests/behavior.rs (+31 -0)"
+      ],
+      "filesTotal": 7
+    },
+    {
+      "number": 18586,
+      "title": "fix(workspace): preserve missing projects when removing or linking dependencies",
+      "url": "https://github.com/pnpm/pnpm/pull/18586",
+      "author": "zkochan",
+      "mergedAt": "2026-11-30T19:01:05Z",
+      "labels": [
+        "product: pacquet",
+        "reviewed: coderabbit"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nA single-project `pnpm remove` can drop another project's lockfile entry when that project is missing from disk and the lockfile needs updating. `pnpm link` can do the same when it updates workspace overrides. Both commands now preserve the missing projects during resolution. Link keeps its existing lifecycle behavior.\n\nRemove now evaluates workspace selection after the pnpmfile's `updateConfig` hook supplies its filters. A filter from the hook selects the same projects as a filter on the command line.\n\nCloses pnpm/pnpm#18579. This covers cases 1, 2 and 6. The catalog and override fixes landed in pnpm/pnpm#18580.\n\n## Checklist\n\n- [x] Checked the issue and linked PRs for an existing fix.\n- [x] Added a patch changeset.\n- [x] Added CLI regression tests for a stale lockfile, a hook-supplied filter, and a local link.\n- [x] Updated the workspace documentation.\n\n---\nWritten by an agent (Codex, GPT-6).\n\n---\n<sup><a href=\"https://app.blacksmith.sh/pnpm/codesmith/pnpm/pr/18586?autoLogin=true&ref=codesmith_pr_footer\">Open in [code]smith</a> · Need help on this PR? Tag <code>@codesmith-bot</code> with what you need.</sup>\n\n## Summary by CodeRabbit\n\n* **Bug Fixes**\n  * `pnpm remove` and `pnpm link` now preserve lockfile entries for workspace projects that are missing from disk. Filtered remove operations also respect filters provided by configuration hooks.\n* **Documentation**\n  * Clarified how remove and link commands preserve workspace lockfile entries in sparse checkouts.",
+      "files": [
+        "pnpm/crates/cli/src/cli_args/link.rs (+1 -1)",
+        "pnpm/crates/cli/src/cli_args/pipelines/remove.rs (+2 -0)",
+        "pnpm/crates/package-manager/src/install.rs (+4 -2)",
+        "pnpm/crates/package-manager/src/install/lifecycle/uninstall.rs (+1 -0)",
+        "pnpm/crates/package-manager/src/install/run/importer_selection.rs (+4 -1)",
+        "pnpm/crates/package-manager/src/install/workspace_state/projects.rs (+17 -8)",
+        ".changeset/preserve-mutation-importers.md (+5 -0)",
+        "pnpm/crates/cli/tests/suite/multiple_importers.rs (+54 -0)",
+        "pnpm/docs/workspaces.md (+1 -1)"
+      ],
+      "filesTotal": 9
+    },
+    {
+      "number": 18585,
+      "title": "fix(network): build registry TLS clients on first use",
+      "url": "https://github.com/pnpm/pnpm/pull/18585",
+      "author": "zkochan",
+      "mergedAt": "2026-11-30T19:56:47Z",
+      "labels": [
+        "product: pacquet",
+        "product: pnpr",
+        "reviewed: coderabbit"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nCloses pnpm/pnpm#18583.\n\nBuild each registry's HTTP clients on first use and reuse them for later requests. Keep default TLS validation at startup. Propagate a scoped build failure through the request and include the matched registry URL with credentials, query, and fragment removed.\n\nRequests that select a client at every redirect hop continue to use the destination's TLS settings. When the HTTP library follows redirects internally, the client cannot switch TLS settings. Reject a hop that would require a different configuration so deferring validation cannot let a request use the wrong identity or trust roots.\n\nI compared released pnpm and the patched CLI against a local mock registry using a synthetic X.509 v1 client certificate for another registry. Both self-update and package manager switching failed before making a request with the release. Both reached the mock registry and received its expected 404 with the patch.\n\n## Checklist\n\n- [x] I checked the referenced issue and verified that none of the PRs already linked to it solves it.\n- [x] Added a changeset for the published CLI.\n- [x] Added or updated tests.\n- [x] Updated the documentation.\n\n---\nWritten by an agent (Codex, GPT-6).\n\n---\n<sup><a href=\"https://app.blacksmith.sh/pnpm/codesmith/pnpm/pr/18585?autoLogin=true&ref=codesmith_pr_footer\">Open in [code]smith</a> · Need help on this PR? Tag <code>@codesmith-bot</code> with what you need.</sup>\n\n## Summary by CodeRabbit\n\n* **Bug Fixes**\n  * Package manager \n…(truncated)",
+      "files": [
+        "pnpm/crates/auth-commands/src/login/classic_login.rs (+9 -3)",
+        "pnpm/crates/auth-commands/src/login/web_login.rs (+9 -2)",
+        "pnpm/crates/cli/src/cli_args/changelog.rs (+21 -5)",
+        "pnpm/crates/cli/src/cli_args/profile/registry.rs (+4 -3)",
+        "pnpm/crates/cli/src/cli_args/release_notes/http.rs (+1 -1)",
+        "pnpm/crates/crypto-shasums-file/src/lib.rs (+12 -9)",
+        "pnpm/crates/engine-pm-yarn-resolver/src/read_yarn_releases.rs (+4 -0)",
+        "pnpm/crates/engine-runtime-deno-resolver/src/read_deno_assets.rs (+5 -0)",
+        "pnpm/crates/http/src/error.rs (+12 -1)",
+        "pnpm/crates/http/src/redirect.rs (+4 -1)"
+      ],
+      "filesTotal": 53
+    },
+    {
+      "number": 18584,
+      "title": "feat: project-defined side-effects cache keys",
+      "url": "https://github.com/pnpm/pnpm/pull/18584",
+      "author": "zkochan",
+      "mergedAt": "2026-11-30T21:25:22Z",
+      "labels": [
+        "product: pacquet",
+        "product: pnpr",
+        "reviewed: coderabbit"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nImplements the RFC [Project-defined side-effects cache keys](https://github.com/pnpm/rfcs/blob/main/text/0000-project-defined-side-effects-cache-keys.md).\n\n```yaml\nsideEffectsCache:\n  key:\n    env: [npm_config_runtime, npm_config_target, npm_config_arch, npm_config_disturl]\n    excludeNodeVersion: true\n```\n\n- `key.env`: pnpm hashes the listed names and values (pnpm's environment with `extraEnv` applied) and appends `;env=<hash>` to the local key and the remote input key. Built packages and their dependents also get the hash in their global virtual store slot.\n- `key.excludeNodeVersion`: the host part becomes `<platform>;<arch>`, with no Node.js detection. A package's own `node@runtime:` pin no longer replaces it (unresolved question 2). The remote tier presents and publishes compatibility tags without the Node.js dimension, such as `pnpm:v1:linux-x64-glibc2.44`.\n- With neither field set, no cache key, slot path, remote input key or layout-cache fingerprint changes.\n\n### Where it lives\n\n- `pnpm-graph-hasher`: the `env_hash` argument of `calc_dep_state`, `calc_dep_state_input_key` and `calc_graph_node_hash` (on `BuildRequired`). The hash is kept separate from the host part, because the slot hash replaces the host part with a package's own runtime pin. Also `calc_env_hash` and `engine_name_without_node`.\n- `pnpm-shared-artifact-protocol`: `node_major: Option<u32>` in the platform structs. Tags with three dimensions parse and rank, and their scope keys are `<os>-<arch\n…(truncated)",
+      "files": [
+        "pnpm/crates/cli/src/cli_args/dispatch_query/maintenance.rs (+9 -2)",
+        "pnpm/crates/cli/src/cli_args/dlx/cache.rs (+3 -0)",
+        "pnpm/crates/cli/src/cli_args/pipeline/cache/inputs.rs (+2 -5)",
+        "pnpm/crates/cli/src/cli_args/pipeline/cache/tests.rs (+58 -6)",
+        "pnpm/crates/cli/src/cli_args/store/status.rs (+1 -0)",
+        "pnpm/crates/cli/src/config_deps/hooks.rs (+1 -0)",
+        "pnpm/crates/cli/src/config_deps/hooks/apply.rs (+4 -1)",
+        "pnpm/crates/cli/src/config_deps/hooks/side_effects_cache_key.rs (+27 -0)",
+        "pnpm/crates/cli/src/engine_pm/install.rs (+7 -4)",
+        "pnpm/crates/config/src/lib.rs (+2 -0)"
+      ],
+      "filesTotal": 98
+    },
+    {"number":18577,"title":"chore: update dependencies, Node.js, pnpm, and GitHub Actions","hint":"other","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 18570,
+      "title": "fix(engine): build self-install config from scratch",
+      "url": "https://github.com/pnpm/pnpm/pull/18570",
+      "author": "semanym",
+      "mergedAt": "2026-11-30T22:58:40Z",
+      "labels": [
+        "product: pacquet",
+        "reviewed: coderabbit"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nBuild the package-manager engine installation and cache-lookup `Config` from `Config::default()` instead of cloning the full project `Config`.\n\nPreviously, `package_manager_engine_config`, `build_engine_install_config`, and `compute_engine_slot` each cloned the project Config and cleared only a handful of fields. Unrelated project settings leaked into pinned pnpm installs and global-virtual-store slot hashing:\n\n- `sideEffectsCache.exclude` caused installs to hash the throwaway temporary install directory into `project_scope`, whereas `compute_engine_slot` passed `lockfile_dir: None`, producing different slot directories and forcing a reinstall on every command (failing offline).\n- `engineStrict: true`, `optional: false`, `ignoredOptionalDependencies`, `virtualStoreOnly: true`, `enableModulesDir: false`, and `symlink: false` could break pinned pnpm installs outright.\n- `compute_engine_slot` maintained its own copy of the allow-builds and engine-name setup instead of sharing it with the install path.\n\nThis change:\n\n1. Adds `cli_args::self_update::install_pnpm::engine_config` to construct the baseline engine `Config` from `Config::default()`, copying only the store, trusted `package_manager_bootstrap` registry/proxy/TLS/auth, network/retry, supply-chain policy, and reporting fields needed by engine installs (with `ignore_pnpmfile: true` and `*_exclude_prune` left off).\n2. Shares `configure_shared_engine_store` / `shared_engine_slot_config` between `build_engine_insta\n…(truncated)",
+      "files": [
+        "pnpm/crates/cli/src/cli_args/self_update/install_pnpm.rs (+7 -52)",
+        "pnpm/crates/cli/src/cli_args/self_update/install_pnpm/engine_config.rs (+146 -0)",
+        "pnpm/crates/cli/src/cli_args/self_update/install_pnpm/tests.rs (+27 -0)",
+        "pnpm/crates/cli/src/engine_pm/install.rs (+13 -30)",
+        "pnpm/crates/cli/src/engine_pm/install/tests.rs (+234 -5)",
+        "pnpm/crates/deps-restorer/src/materialization_plan.rs (+4 -1)",
+        ".changeset/build-engine-config-from-scratch.md (+5 -0)",
+        "pnpm/crates/cli/tests/suite/version.rs (+129 -18)"
+      ],
+      "filesTotal": 8
+    },
+    {
+      "number": 18568,
+      "title": "feat(wasm): support patch commits and binary host requests",
+      "url": "https://github.com/pnpm/pnpm/pull/18568",
+      "author": "kairosci",
+      "mergedAt": "2026-11-30T23:52:40Z",
+      "labels": [
+        "product: pacquet",
+        "state: automerge",
+        "reviewed: coderabbit"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nAdds WebContainer support for `pnpm patch-commit` with a 128 MiB snapshot and diff limit. Binary changes, symlinks, and unsupported file names return errors. HTTP request bodies and process stdin now cross the host bridge as binary data outside JSON.\n\nRelated to pnpm/tasks#63\n\n## Checklist\n\n- [x] I checked the referenced issue and verified that none of the PRs already linked to it solves it.\n- [x] Added a changeset (`pnpm changeset`) if this PR changes any published package.\n- [x] Added or updated tests.\n- [x] Updated the documentation if needed.\n\n---\n<sup><a href=\"https://app.blacksmith.sh/pnpm/codesmith/pnpm/pr/18568?autoLogin=true&ref=codesmith_pr_footer\">Open in [code]smith</a> · Need help on this PR? Tag <code>@codesmith-bot</code> with what you need.</sup>\n\n## Summary by CodeRabbit\n\n* **New Features**\n  * WebContainers support `pnpm patch`, `pnpm patch-remove`, and `pnpm patch-commit`.\n  * Patch commits can record text-file changes and file-permission changes.\n  * Small binary request bodies and process input are transmitted intact.\n\n* **Limitations**\n  * Patch commits do not support binary-content changes, symbolic links, or filenames containing control characters or backslashes. They are limited to 100,000 filesystem entries and 100,000 lines per changed text file; snapshots and generated diffs are limited to 128 MiB.\n\n* **Documentation**\n  * Updated WebContainers documentation with patch command support and limits.",
+      "files": [
+        "pnpm/crates/cli/src/wasm_command_inventory.rs (+7 -2)",
+        "pnpm/crates/ffi-webcontainer/src/lib.rs (+1 -0)",
+        "pnpm/crates/ffi-webcontainer/src/request.rs (+20 -7)",
+        "pnpm/crates/http/src/upload.rs (+8 -4)",
+        "pnpm/crates/patching/src/apply/atomic_write.rs (+11 -1)",
+        "pnpm/crates/patching/src/commit.rs (+50 -53)",
+        "pnpm/crates/patching/src/commit/diff_wasm.rs (+336 -0)",
+        "pnpm/crates/patching/src/commit/diff_wasm/snapshot.rs (+214 -0)",
+        "pnpm/crates/patching/src/commit/diff_wasm/tests.rs (+268 -0)",
+        "pnpm/crates/patching/src/commit/diff_wasm/windows_test.rs (+9 -0)"
+      ],
+      "filesTotal": 32
+    },
+    {
+      "number": 18587,
+      "title": "feat: install command-line tools from their publishers' releases",
+      "url": "https://github.com/pnpm/pnpm/pull/18587",
+      "author": "zkochan",
+      "mergedAt": "2026-12-01T00:04:59Z",
+      "labels": [
+        "product: pacquet",
+        "reviewed: coderabbit"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nThis PR adds the `aqua:` protocol. It installs any command-line tool the [aqua registry](https://github.com/aquaproj/aqua-registry) describes, such as jq, ripgrep, Terraform, and the GitHub CLI, from the archive its publisher releases.\n\n```sh\npnpm add aqua:jqlang/jq\npnpm add gh@aqua:cli/cli@2\npnx aqua:BurntSushi/ripgrep --version\n```\n\n```json\n{\n  \"devDependencies\": {\n    \"jq\": \"aqua:jqlang/jq@^1.8.2\",\n    \"gh\": \"aqua:cli/cli@^2.106.0\"\n  }\n}\n```\n\nIt replaces the closed pnpm/pnpm#10970, which installed a download that has no published checksum without one.\n\n### Design\n\n- **A tool is a regular dependency.** The entry has the form of an `npm:` alias, `\"<alias>\": \"aqua:<name>@<selector>\"`. A runtime is already a dependency in the lockfile, so `add`, `remove`, `update`, `outdated`, `list`, `why`, filtering, and per-project dependencies work without new plumbing, and the lockfile gets no new section.\n- **Only in `devDependencies`.** `pnpm add` writes a tool there without `-D` and refuses another group. An install fails on a tool in `dependencies`, `optionalDependencies`, or `peerDependencies`, and on one in the manifest of a dependency. A published package's other fields are installed by its consumers, with package managers that do not know `aqua:`. Both rules are applied after a `catalog:` reference is resolved, and to the `peerDependencies` of a dependency, which `autoInstallPeers` would otherwise install for the project.\n- **The lockfile key.** A package name becomes \n…(truncated)",
+      "files": [
+        ".config/crate-layers.toml (+5 -2)",
+        "Cargo.lock (+29 -0)",
+        "Cargo.toml (+1 -0)",
+        "pnpm/crates/cli/src/cli_args/audit/deprecations.rs (+1 -1)",
+        "pnpm/crates/cli/src/cli_args/audit/fix/update.rs (+1 -1)",
+        "pnpm/crates/cli/src/cli_args/audit/importers.rs (+2 -4)",
+        "pnpm/crates/cli/src/cli_args/audit/paths.rs (+1 -1)",
+        "pnpm/crates/cli/src/cli_args/dlx.rs (+7 -6)",
+        "pnpm/crates/cli/src/cli_args/dlx/cache.rs (+10 -1)",
+        "pnpm/crates/cli/src/cli_args/global.rs (+10 -0)"
+      ],
+      "filesTotal": 85
+    },
+    {"number":18588,"title":"test(gvs): cover shared build output across checkouts","hint":"other","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 18597,
+      "title": "fix: keep bundled node-gyp on a compatible tar version",
+      "url": "https://github.com/pnpm/pnpm/pull/18597",
+      "author": "zkochan",
+      "mergedAt": "2026-12-01T08:15:20Z",
+      "labels": [
+        "reviewed: coderabbit"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nThe tar security override allowed a major upgrade outside node-gyp's declared dependency range. Bound the override to tar 7 while preserving the 7.5.10 minimum. The release smoke test now streams a fixture archive into the extractor resolved from the packaged node-gyp and checks the extracted file.\n\nA local HTTP server served the same header archive and checksum to two fresh node-gyp caches. The published 12.25.1 bundle failed during extraction. The rebuilt bundle installed the header and its contents matched the fixture.\n\nCloses pnpm/pnpm#18596\n\n## Checklist\n\n- [x] Checked the issue and its linked PRs for an existing fix.\n- [x] Added a patch changeset for pnpm.\n- [x] Extended and ran the release payload smoke test.\n\n---\nWritten by an agent (Codex, GPT-6).\n\n---\n<sup><a href=\"https://app.blacksmith.sh/pnpm/codesmith/pnpm/pr/18597?autoLogin=true&ref=codesmith_pr_footer\">Open in [code]smith</a> · Need help on this PR? Tag <code>@codesmith-bot</code> with what you need.</sup>\n\n## Summary by CodeRabbit\n\n* **Bug Fixes**\n  * Fixed an issue that could cause native add-on builds to fail while downloading and extracting Node.js headers. Builds now handle header extraction correctly when using the bundled tooling.",
+      "files": [
+        ".config/pnpm/policies.yaml (+1 -1)",
+        "pnpm-lock.yaml (+32 -7)",
+        ".changeset/fix-header-extraction.md (+5 -0)",
+        ".github/workflows/release.yml (+12 -0)"
+      ],
+      "filesTotal": 4
+    },
+    {
+      "number": 18589,
+      "title": "feat(lockfile): read `tool:` lockfile keys as `runtime:`",
+      "url": "https://github.com/pnpm/pnpm/pull/18589",
+      "author": "zkochan",
+      "mergedAt": "2026-12-01T08:15:57Z",
+      "labels": [
+        "product: pacquet",
+        "reviewed: coderabbit"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\n`tool:` replaces `runtime:` as the protocol for tools pnpm provisions itself, but lockfile keys and references still spell it `runtime:` (`node@runtime:22.0.0`). The plan is to switch the lockfile spelling to `tool:` in the next lockfile major. For that to be safe, the pnpm versions that will meet such a lockfile have to read it first.\n\nToday `node@tool:22.0.0` doesn't fail to parse. `tool` is a reserved version prefix, so the key falls through to an opaque non-semver version with no prefix. It round-trips byte for byte, but `Prefix::is_tool()` is false and none of the runtime handling (installability, frozen install, lockfile reuse, hoisting) applies to it.\n\nThis PR makes the lockfile parser (`PkgVerPeer::from_str`) accept `tool:` as a second spelling of `Prefix::Runtime`:\n\n- Keys normalize to `runtime:` on read. Code downstream and string checks such as `@runtime:` only ever see one spelling.\n- pnpm still writes `runtime:` in every format. Choosing the written spelling per lockfile format is a separate change.\n- `tool:file:…` is rejected the same way `runtime:file:…` is.\n\nTests:\n\n- `pkg_ver_peer::tests::tool_prefix_reads_as_runtime`: parsing, peer suffix, equality with the `runtime:` spelling, written form, and the conflicting-scheme error.\n- `next_format::tests::tool_keys_read_as_runtime_keys_in_both_formats`: a lockfile spelled with `tool:` keys and importer versions loads equal to its `runtime:` spelling, in both the 9.0 format and the 13.0 format.\n\nBoth test\n…(truncated)",
+      "files": [
+        "pnpm/crates/lockfile/src/next_format/tests.rs (+46 -0)",
+        "pnpm/crates/lockfile/src/pkg_ver_peer.rs (+10 -4)",
+        "pnpm/crates/lockfile/src/pkg_ver_peer/tests.rs (+14 -0)",
+        ".changeset/read-tool-lockfile-keys.md (+5 -0)"
+      ],
+      "filesTotal": 4
+    },
+    {
+      "number": 18590,
+      "title": "fix(wasm): bound patch-commit diffs with a deadline instead of a work estimate",
+      "url": "https://github.com/pnpm/pnpm/pull/18590",
+      "author": "zkochan",
+      "mergedAt": "2026-12-01T08:17:54Z",
+      "labels": [
+        "product: pacquet",
+        "reviewed: coderabbit"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nFollow-up to pnpm/pnpm#18568, which added `pnpm patch-commit` in WebContainers. Reviewers there found two problems with the diff work estimate after it merged:\n\n- **Reordered lines got past it.** The estimate counted lines found on only one side, so it was blind to order. Reversing 100,000 unique lines estimated zero work and reached diffy's Myers diff, which cannot stop early. That took about 19 s natively and longer in WebContainers.\n- **Cheap additions and deletions were rejected.** A new 50,000-line file scored 50,000 × 50,000 cells, over the limit, although it needs only one insertion hunk.\n\nNo cheap estimate that ignores line order can catch reordering without also rejecting cheap edits. This PR therefore bounds the diff itself.\n\n**Changes**\n\n- The in-process diff now uses `similar` 2.7's Myers diff with one deadline per patch commit, one second after it starts. Files diffed after the deadline get a coarser but still valid diff. A slow package therefore costs about a second and never fails.\n- Lines are split at LF only, the way pnpm's patch applier reads them, and `similar` diffs those slices. `similar`'s own tokenizer and hunk formatter also end a line at a bare CR, so a small formatter in `diff_wasm/unified.rs` writes the hunks instead. It marks a missing final newline by LF alone. It also quotes a path holding a double quote the way git does. Control characters and backslashes are already rejected earlier.\n- The work estimate, its \"large file changes cann\n…(truncated)",
+      "files": [
+        "Cargo.lock (+4 -0)",
+        "Cargo.toml (+1 -0)",
+        "pnpm/crates/patching/Cargo.toml (+3 -0)",
+        "pnpm/crates/patching/src/commit.rs (+2 -2)",
+        "pnpm/crates/patching/src/commit/diff_wasm.rs (+35 -54)",
+        "pnpm/crates/patching/src/commit/diff_wasm/tests.rs (+86 -37)",
+        "pnpm/crates/patching/src/commit/diff_wasm/unified.rs (+91 -0)",
+        "pnpm/crates/patching/src/commit/tests.rs (+92 -16)",
+        ".changeset/bright-patch-commit.md (+1 -1)",
+        "pnpm/docs/webcontainers.md (+0 -2)"
+      ],
+      "filesTotal": 10
+    },
+    {"number":18591,"title":"test(lockfile): isolate interrupt cleanup from concurrent saves","hint":"other","release":"⏳ 未リリース","brief":true},
+    {"number":18592,"title":"test(cli): isolate registry, store, and catalog fixtures from the host","hint":"other","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 18593,
+      "title": "feat: configure platforms for resolution and fetching",
+      "url": "https://github.com/pnpm/pnpm/pull/18593",
+      "author": "zkochan",
+      "mergedAt": "2026-12-01T09:18:27Z",
+      "labels": [
+        "product: pacquet",
+        "reviewed: coderabbit"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nA workspace can now declare which platforms its lockfile covers, which variants to fetch locally, and which platforms its aqua tools must support. The existing list and OS/CPU/libc mapping remain available.\n\n```yaml\nsupportedArchitectures:\n  resolve: [linux-x64, darwin-arm64, win32-x64]\n  fetch: [current]\n  required: [linux-x64, darwin-arm64]\n```\n\nWith this configuration, pnpm skips incompatible optional dependency branches as soon as it has their platform metadata. It fails resolution if an aqua tool lacks a Linux x64 or macOS arm64 download. Changing only the fetch list lets another machine populate its store using the same frozen lockfile.\n\nWithout an explicit resolution list, aqua tools cover every available variant. The resolver reuses published checksums and hashes each distinct download that lacks one. A tool can therefore be installed from the same lockfile on a different platform even when its release has no published checksums.\n\n## Checklist\n\n- [x] Added a changeset.\n- [x] Added tests covering resolution, required variants, fetching and frozen installation.\n- [x] Updated the settings and package source documentation.\n\n---\nWritten by an agent (Codex, GPT-6).\n\n---\n<sup><a href=\"https://app.blacksmith.sh/pnpm/codesmith/pnpm/pr/18593?autoLogin=true&ref=codesmith_pr_footer\">Open in [code]smith</a> · Need help on this PR? Tag <code>@codesmith-bot</code> with what you need.</sup>\n\n## Summary by CodeRabbit\n\n* **New Features**\n  * Configure `supportedArchitecture\n…(truncated)",
+      "files": [
+        "Cargo.lock (+1 -0)",
+        "pnpm/crates/cli/src/cli_args/dlx/cache/key.rs (+3 -0)",
+        "pnpm/crates/cli/src/cli_args/install/pnpr_pnpmfile.rs (+16 -1)",
+        "pnpm/crates/config/src/architecture_policy.rs (+38 -0)",
+        "pnpm/crates/config/src/lib.rs (+2 -0)",
+        "pnpm/crates/deps-restorer/src/create_virtual_store/pipeline.rs (+13 -1)",
+        "pnpm/crates/deps-restorer/src/create_virtual_store/pipeline/downloads.rs (+87 -1)",
+        "pnpm/crates/deps-restorer/src/current_lockfile/tests.rs (+1 -0)",
+        "pnpm/crates/deps-restorer/src/install_package_by_snapshot/fetch/sources.rs (+1 -1)",
+        "pnpm/crates/deps-restorer/src/install_package_by_snapshot/runtime.rs (+1 -1)"
+      ],
+      "filesTotal": 70
+    },
+    {
+      "number": 18601,
+      "title": "fix(runtime): apply minimumReleaseAge when selecting Node.js",
+      "url": "https://github.com/pnpm/pnpm/pull/18601",
+      "author": "zkochan",
+      "mergedAt": "2026-12-01T09:50:13Z",
+      "labels": [
+        "product: pacquet",
+        "reviewed: coderabbit"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nApply the release-age cutoff when selecting a Node.js runtime from its release index. Install, update, and outdated share the selection, including package and version exclusions. The Node.js index gives a calendar date, so pnpm counts from the end of that UTC day to cover releases published late in the day.\n\nIf every matching version is too new, install passes the fallback to the existing strict-mode and approval handling. Outdated omits that target. Exact versions can still skip the index when the age policy is disabled or exempts them.\n\nCloses pnpm/pnpm#18599.\n\n## Checklist\n\n- [x] Checked the issue and verified that no linked PR solves it.\n- [x] Added a changeset for pnpm.\n- [x] Added resolver and CLI regression tests.\n- [x] Updated the dependency resolution settings documentation.\n\n---\nWritten by an agent (Codex, GPT-6).\n\n---\n<sup><a href=\"https://app.blacksmith.sh/pnpm/codesmith/pnpm/pr/18601?autoLogin=true&ref=codesmith_pr_footer\">Open in [code]smith</a> · Need help on this PR? Tag <code>@codesmith-bot</code> with what you need.</sup>\n\n## Summary by CodeRabbit\n\n* **New Features**\n  * Node.js versions selected through `devEngines.runtime` now respect `minimumReleaseAge` during installation, updates, and outdated checks. Strict mode rejects versions that do not meet the age requirement; disabling strict mode allows those versions to be selected.\n  * Undated Node.js releases are handled according to the `minimumReleaseAgeIgnoreMissingTime` setting.\n* **Documenta\n…(truncated)",
+      "files": [
+        "Cargo.lock (+2 -0)",
+        "pnpm/crates/cli/src/cli_args/view/node.rs (+1 -1)",
+        "pnpm/crates/engine-runtime-node-resolver/Cargo.toml (+2 -0)",
+        "pnpm/crates/engine-runtime-node-resolver/src/lib.rs (+2 -0)",
+        "pnpm/crates/engine-runtime-node-resolver/src/node_resolver.rs (+68 -36)",
+        "pnpm/crates/engine-runtime-node-resolver/src/node_resolver/tests.rs (+101 -3)",
+        "pnpm/crates/engine-runtime-node-resolver/src/release_age.rs (+106 -0)",
+        "pnpm/crates/engine-runtime-node-resolver/src/resolve_node_version.rs (+47 -9)",
+        "pnpm/crates/package-manager/src/add/specifier.rs (+13 -12)",
+        "pnpm/crates/package-manager/src/install_with_fresh_lockfile/resolver_setup.rs (+1 -0)"
+      ],
+      "filesTotal": 23
+    },
+    {"number":18594,"title":"refactor(github-releases): share GitHub releases reader between aqua and Yarn resolvers","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 18598,
+      "title": "fix(cli): delete dotted config keys",
+      "url": "https://github.com/pnpm/pnpm/pull/18598",
+      "author": "BlueX888",
+      "mergedAt": "2026-12-01T10:21:19Z",
+      "labels": [
+        "product: pacquet",
+        "state: automerge",
+        "reviewed: coderabbit"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\n`pnpm config delete <dotted.key>` rejected a dotted key with `ERR_PNPM_CONFIG_SET_DEEP_KEY`, while `pnpm config set --json <dotted.key> null` already removed the same field through the nested YAML writer. That writer deletes a field when its input value is null, so dotted deletes now go through it for both global and project scope. The named field is removed, its siblings and comments are preserved, and a missing field, a null or scalar parent, or a missing file is a no-op. Single-segment keys are unchanged. `--json null` keeps its behavior for single keys and now follows the same dotted-delete cleanup path as `config delete`, so a refused project root is cleaned rather than rejected.\n\n## Checklist\n\n- [x] I checked the referenced issue and verified that none of the PRs already linked to it solves it. There is no linked issue; a search of open issues and PRs found no implementation of dotted deletes.\n- [x] Added a changeset (`pnpm: patch`).\n- [x] Added or updated tests: unit tests for the nested writer, refused project roots, and null or scalar parents, plus CLI tests for global, project, include-file, missing field, and repeated delete.\n- [x] Updated the documentation if needed: `pnpm/docs/cli/config.md` documents dotted delete.\n\nWritten by an agent (Claude Code, deepseek-v4.1-flash-mb).\n\n## Summary by CodeRabbit\n\n- **Bug Fixes**\n  - `pnpm config delete` removes a field specified with a dotted key from global or project configuration while preserving sibling field\n…(truncated)",
+      "files": [
+        "pnpm/crates/cli/src/cli_args/config.rs (+2 -4)",
+        "pnpm/crates/cli/src/cli_args/config/nested.rs (+15 -1)",
+        "pnpm/crates/workspace-manifest-writer/src/nested_setting.rs (+2 -2)",
+        ".changeset/config-delete-dotted-field.md (+5 -0)",
+        "pnpm/crates/cli/src/cli_args/config/tests/nested.rs (+149 -0)",
+        "pnpm/crates/cli/tests/suite/config_get_set.rs (+50 -0)",
+        "pnpm/docs/cli/config.md (+7 -1)"
+      ],
+      "filesTotal": 7
+    },
+    {"number":18600,"title":"chore: update dependencies and GitHub Actions","hint":"other","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 18602,
+      "title": "fix(cli): strip control characters from view output",
+      "url": "https://github.com/pnpm/pnpm/pull/18602",
+      "author": "BlueX888",
+      "mergedAt": "2026-12-01T12:47:58Z",
+      "labels": [
+        "product: pacquet",
+        "state: automerge",
+        "reviewed: coderabbit"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\n`pnpm view` printed registry-derived strings raw. A malicious or compromised registry could inject ANSI/control characters and invisible formatting characters through the package name, description, homepage, deprecated message, keywords, dependencies, maintainers, dist-tags, dist fields and publisher, spoofing or rewriting terminal output. The sanitize crate already documents that such strings are filtered before printing, and sibling commands do it; `view` was missed.\n\nEvery rendered summary string, and each value when several fields are selected, has its line breaks and tabs turned into spaces and then goes through `sanitize_inline`. Single-field text goes through `sanitize`, so its newlines and tabs stay. The `--json` path is unchanged and byte-exact. Object and array field values are covered by the same render boundary.\n\n## Checklist\n\n- [x] I checked the referenced issue and verified that none of the PRs already linked to it solves it. There is no linked issue; searches of open issues and PRs found no view sanitization work.\n- [x] Added a changeset (`pnpm: patch`).\n- [x] Added or updated tests: unit tests with control/format payloads in every rendered field, including object/array fields, and a CLI e2e with a hostile mock packument plus `--json` byte-exactness.\n- [x] Updated the documentation if needed: no documentation page describes terminal sanitization; the changeset records the user-facing change.\n\n---\nWritten by an agent (Claude Code, deepseek-v4.1-flash\n…(truncated)",
+      "files": [
+        "pnpm/crates/cli/src/cli_args/view/render.rs (+50 -18)",
+        "pnpm/crates/cli/src/cli_args/view/tests.rs (+167 -0)",
+        ".changeset/view-strips-registry-control-characters.md (+5 -0)",
+        "pnpm/crates/cli/tests/suite/view.rs (+79 -0)"
+      ],
+      "filesTotal": 4
+    },
+    {
+      "number": 18603,
+      "title": "fix(tarball): end the archive at zero blocks around an undecodable header",
+      "url": "https://github.com/pnpm/pnpm/pull/18603",
+      "author": "zkochan",
+      "mergedAt": "2026-12-01T13:12:32Z",
+      "labels": [
+        "product: pacquet",
+        "reviewed: coderabbit"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nWhen the tar reader reads like node-tar, it now ends the archive at a zero block, a block node-tar cannot decode, and another zero block. Before, it read the entries that follow.\n\nnode-tar builds a header inside a `try`. If a number field does not decode, for example a base-256 marker other than `0x80` or `0xff`, the `Header` constructor throws. node-tar then skips the block before it reaches the zero-block branch, so `SAW_NULL_BLOCK` is still set, and the next zero block sets `SAW_EOF`. The reader here cleared `saw_null_block` on every non-zero block before deciding to skip it. It then read the entries after node-tar's end of the archive, so one tarball installed a different `package.json` and `index.js` under pnpm than under npm.\n\n`agreement::read_header` now returns a `HeaderRead`:\n\n- `Header`: node-tar reads the block as a header.\n- `ChecksumFailure`: node-tar builds the header, then skips it with \"checksum failure\". This clears the zero-block state, as in node-tar.\n- `Undecodable`: the constructor throws. The zero-block state is kept.\n\nThe two new tests in `node_tar_agreement.rs` cover both skip kinds between two zero blocks. I built both layouts by hand and ran them through node-tar 7.5.22's `Parser`. For the undecodable block it lists only the first `index.js`, and for the bad checksum it lists both. The undecodable-block test fails without the fix.\n\n## Checklist\n\n- [x] Added a changeset (`pnpm changeset`) if this PR changes any published\n  package. Keep it\n…(truncated)",
+      "files": [
+        "vendor/tar/src/agreement.rs (+25 -7)",
+        "vendor/tar/src/archive.rs (+12 -11)",
+        ".changeset/tar-end-marker-undecodable-block.md (+5 -0)",
+        "pnpm/crates/tarball/src/tests/node_tar_agreement.rs (+21 -0)",
+        "vendor/tar/PNPM_PATCH.md (+2 -0)"
+      ],
+      "filesTotal": 5
+    },
+    {"number":18595,"title":"perf(package-manager): reuse aqua tool resolution and downloads across add and install","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":18604,"title":"docs: remove the \"experimental Rust port\" bullet from the README","hint":"other","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 18611,
+      "title": "fix: reject single-character wildcards in versioned policy rules",
+      "url": "https://github.com/pnpm/pnpm/pull/18611",
+      "author": "zkochan",
+      "mergedAt": "2026-12-01T17:06:14Z",
+      "labels": [
+        "product: pacquet",
+        "reviewed: coderabbit"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nThe version-policy parser rejects a package name containing `*` when an entry specifies one or more exact versions. Apply the same check to `?`, which the name matcher treats as a single-character wildcard. This preserves the existing restriction on versioned patterns. Projects using a versioned `?` entry can list the matching package names explicitly.\n\nThe regression test covers a scoped name with one version and an unscoped name with a version union. The settings documentation explains the restriction for both release-age and trust exclusions.\n\nRelated to pnpm/pnpm#18609. This resolves the inconsistent validation. Support for versioned package-name patterns remains a separate design question.\n\n## Checklist\n\n- [x] Checked the issue and linked PRs for an existing fix.\n- [x] Added a changeset.\n- [x] Updated the regression tests.\n- [x] Updated the settings documentation.\n\n---\nWritten by an agent (Codex, GPT-6).",
+      "files": [
+        "pnpm/crates/version-policy/src/lib.rs (+3 -3)",
+        "pnpm/crates/version-policy/src/tests.rs (+7 -2)",
+        ".changeset/reject-versioned-question-wildcards.md (+5 -0)",
+        "pnpm/docs/settings/dependency-resolution.md (+2 -2)"
+      ],
+      "filesTotal": 4
+    },
+    {
+      "number": 18605,
+      "title": "fix: refresh locked tool variants on platform drift during add",
+      "url": "https://github.com/pnpm/pnpm/pull/18605",
+      "author": "zkochan",
+      "mergedAt": "2026-12-01T17:14:57Z",
+      "labels": [
+        "product: pacquet",
+        "reviewed: coderabbit"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Follow-up to pnpm/pnpm#18595 addressing the post-merge review comments:\n\n1. Apply `with_variant_refresh(refresh_variants)` to the shared `ToolRegistryResolver` in `runtime_resolvers` so existing locked `aqua:` tools refresh their platform variants when platform settings expand before `pnpm add`.\n2. Replace the `(bool, bool)` tuple in `hash_downloads` with a named `DistinctDownload` struct.\n3. Add a regression test `add_aqua_tool_refreshes_existing_tool_variants_on_platform_drift`.\n\n---\n<sup><a href=\"https://app.blacksmith.sh/pnpm/codesmith/pnpm/pr/18605?autoLogin=true&ref=codesmith_pr_footer\">Open in [code]smith</a> · Need help on this PR? Tag <code>@codesmith-bot</code> with what you need.</sup>\n\n## Summary by CodeRabbit\n\n* **Bug Fixes**\n  * When adding tools after expanding supported platforms, existing tools’ lockfile entries are refreshed to include variants for newly supported platforms. This keeps existing tool entries aligned with the updated platform requirements during resolution, while downloads continue to follow the configured fetch platforms.",
+      "files": [
+        "pnpm/crates/package-manager/src/add.rs (+2 -9)",
+        "pnpm/crates/package-manager/src/add/install.rs (+2 -5)",
+        "pnpm/crates/package-manager/src/add/manifest.rs (+2 -2)",
+        "pnpm/crates/package-manager/src/install/materialize.rs (+1 -1)",
+        "pnpm/crates/package-manager/src/install/run.rs (+5 -5)",
+        "pnpm/crates/package-manager/src/install/run/owned.rs (+1 -1)",
+        "pnpm/crates/package-manager/src/install_with_fresh_lockfile.rs (+1 -1)",
+        "pnpm/crates/package-manager/src/install_with_fresh_lockfile/resolution_inputs.rs (+1 -1)",
+        "pnpm/crates/package-manager/src/install_with_fresh_lockfile/resolver_setup/runtime_resolvers.rs (+27 -24)",
+        "pnpm/crates/package-manager/src/lib.rs (+6 -0)"
+      ],
+      "filesTotal": 12
+    },
+    {
+      "number": 18606,
+      "title": "fix(executor): run scripts with an absolute /bin/sh by default",
+      "url": "https://github.com/pnpm/pnpm/pull/18606",
+      "author": "zkochan",
+      "mergedAt": "2026-12-01T18:09:24Z",
+      "labels": [
+        "product: pacquet",
+        "product: pnpr",
+        "reviewed: coderabbit"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nWithout a configured `scriptShell`, lifecycle and run scripts were started through a bare `sh`, and the spawn resolved it against the script's own `PATH`. That `PATH` starts with dependency `.bin` directories (the package's own, its ancestors', the privately hoisted one), so any installed package that ships a bin named `sh` received every script, including the builds of dependencies approved through `allowBuilds`.\n\nThe default is now `/bin/sh` (`/system/bin/sh` on Android). That is the shell Node.js's `shell: true` and npm's `script-shell` default use, so this matches the rest of the ecosystem. A configured `scriptShell` is unchanged, and so is Windows, which already uses `ComSpec`.\n\nThis is hardening. It does not try to stop a dependency's bins from shadowing other tools a script calls (`node`, `make`, ...). A package in the dependency graph is already trusted to run its code.\n\nTests: a lifecycle regression test plants an executable `sh` in `node_modules/.bin` and checks that the script runs without it. The test fails without the fix. Locally ran `pnpm-executor` and `pnpm-deps-restorer` (958 passed) and the `lifecycle_scripts`, `doctor`, `exec`, `run`, `install_runtimes` and `dlx` CLI modules (444 passed). Windows was not run locally.\n\n## Checklist\n\n- [x] Added a changeset (`pnpm changeset`) if this PR changes any published\n  package. Keep it short and written for pnpm users — it becomes a release note.\n- [x] Added or updated tests.\n- [x] Updated the documentatio\n…(truncated)",
+      "files": [
+        "pnpm/crates/executor/src/lifecycle/tests.rs (+54 -0)",
+        "pnpm/crates/executor/src/script_options.rs (+2 -2)",
+        "pnpm/crates/executor/src/shell.rs (+7 -1)",
+        "pnpm/crates/executor/src/shell/tests.rs (+2 -2)",
+        ".changeset/absolute-default-script-shell.md (+5 -0)",
+        "pnpm/docs/cli/doctor.md (+1 -1)",
+        "pnpm/docs/settings/_scriptShell.mdx (+2 -0)"
+      ],
+      "filesTotal": 7
+    },
+    {
+      "number": 18608,
+      "title": "fix(tarball): accept binary PAX attributes and verify extraction against npm",
+      "url": "https://github.com/pnpm/pnpm/pull/18608",
+      "author": "zkochan",
+      "mergedAt": "2026-12-01T18:09:46Z",
+      "labels": [
+        "product: pacquet",
+        "reviewed: coderabbit"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nFix package installs that encounter single-line binary filesystem attributes in PAX metadata. The archive reader validates each record boundary and resolves duplicate keys before applying the retained values. Entry names, sizes, ownership fields, and the public record iterator now use that same parsed header. Raw iteration still exposes the original extension records.\n\nAdd a synthetic compatibility corpus produced by npm pack, GNU tar, and a PAX writer. Linux CI installs each archive with npm 10.9.9 offline with scripts disabled and verifies the committed file paths and SHA-512 hashes. Rust tests check eager and streaming extraction against those snapshots on each platform. One case explicitly expects pnpm to reject multiline metadata that npm accepts.\n\nCloses pnpm/pnpm#18607.\n\n## Checklist\n\n- [x] Checked the issue and related pull requests for an existing fix.\n- [x] Added a patch changeset.\n- [x] Verified the pinned npm reference, reproducible fixture generation, and all 251 tarball tests locally.\n\n---\nWritten by an agent (Codex, GPT-6).\n\n## Summary by CodeRabbit\n\n* **Bug Fixes**\n  * Fixed package installation failures for tarballs containing binary extended file attributes.\n  * Improved compatibility when extracting packages with repeated archive metadata, while continuing to reject malformed PAX headers and unsupported non-UTF-8 values.\n\n* **Tests**\n  * Added checks comparing package extraction results with npm across a range of archive formats.",
+      "files": [
+        "pnpm/crates/tarball/src/tests.rs (+1 -0)",
+        "vendor/tar/src/agreement.rs (+4 -154)",
+        "vendor/tar/src/agreement/pax.rs (+174 -0)",
+        "vendor/tar/src/archive.rs (+32 -51)",
+        "vendor/tar/src/entry.rs (+47 -19)",
+        "vendor/tar/src/pax.rs (+12 -31)",
+        ".changeset/binary-tar-attributes.md (+5 -0)",
+        ".github/workflows/pacquet-ci.yml (+5 -0)",
+        "pnpm/crates/tarball/fixtures/npm-compat/README.md (+15 -0)",
+        "pnpm/crates/tarball/fixtures/npm-compat/binary-xattr.tgz (+0 -0)"
+      ],
+      "filesTotal": 20
+    },
+    {
+      "number": 18613,
+      "title": "feat: allow scoped package patterns in versioned exclusions",
+      "url": "https://github.com/pnpm/pnpm/pull/18613",
+      "author": "zkochan",
+      "mergedAt": "2026-12-01T18:46:33Z",
+      "labels": [
+        "product: pacquet",
+        "product: pnpr",
+        "reviewed: coderabbit"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nAllow an exact version or a union of exact versions to qualify a package-name pattern in a literal scope. A project can exempt the platform binaries for a single release while keeping later releases subject to its age and trust checks. Matching includes any package published under that scope whose name and version satisfy the rule.\n\nThe existing matcher evaluates the name and versions together. The parser now distinguishes exclusions from literal build and skill approvals. Delegated resolution uses the exclusion syntax when comparing the requested rules with the rules recorded during install. Merging combines versions for identical patterns, and pruning preserves the pattern across platforms. The documented shared syntax also applies to `sideEffectsCache.exclude`.\n\nImplements [discussion 18612](https://github.com/orgs/pnpm/discussions/18612).\n\n## Checklist\n\n- [x] Checked the discussion and existing PRs for a matching implementation.\n- [x] Updated the pending pnpm changeset for versioned wildcards and added a registry changeset.\n- [x] Added regression and CLI tests.\n- [x] Updated the settings documentation.\n\n---\nWritten by an agent (Codex, GPT-6).\n\n## Summary by CodeRabbit\n\n* **New Features**\n  * Versioned exclusions now support package-name patterns containing `*` or `?` after a literal scope, such as `@myorg/tool-*@1.2.3`. Matches are limited to packages matching the pattern and the specified exact version.\n  * This support applies to minimum release age, trust p\n…(truncated)",
+      "files": [
+        "pnpm/crates/version-policy/src/lib.rs (+82 -33)",
+        "pnpm/crates/version-policy/src/tests.rs (+39 -1)",
+        "pnpr/crates/pnpr/src/resolver/resolve.rs (+6 -5)",
+        "pnpr/crates/pnpr/src/resolver/resolve/tests.rs (+7 -2)",
+        ".changeset/delegated-scoped-exclusions.md (+5 -0)",
+        ".changeset/reject-versioned-question-wildcards.md (+2 -2)",
+        "pnpm/crates/cli/tests/suite/config_dependencies/release_age.rs (+26 -0)",
+        "pnpm/crates/cli/tests/suite/pnpr_install/resolution.rs (+16 -2)",
+        "pnpm/crates/deps-restorer/src/build_modules/tests/build_policy.rs (+3 -0)",
+        "pnpm/crates/package-manager/src/install/tests/fresh_outputs.rs (+1 -4)"
+      ],
+      "filesTotal": 13
+    },
+    {"number":18614,"title":"chore(release): pnpm 12.26.0","hint":"other","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 18618,
+      "title": "fix(deps): patch minimatch 10 for GHSA-c859-jr93-m5j4",
+      "url": "https://github.com/pnpm/pnpm/pull/18618",
+      "author": "zkochan",
+      "mergedAt": "2026-12-01T21:41:27Z",
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nThe Audit check fails on every branch since GHSA-c859-jr93-m5j4 (minimatch, moderate) was published. `minimatch.escape()` left a leading `!` or `#` unescaped, and brace expansion turned an escaped backslash back into a live escape, so an \"escaped\" pattern could match more or less than its literal input. The fix ships only in minimatch 11.0.8, which glob 11 cannot use. The vulnerable copy, minimatch 10.2.6, comes in through dev tooling: `@pnpm/meta-updater` → … → `node-gyp` → `cacache` → `glob@11.1.0`.\n\nThis backports the two upstream hunks from 11.0.8 into the existing `minimatch@10.2.6` patch, in both the CommonJS and ESM builds:\n\n- `escape()`: a leading `#` or `!` is escaped (`[#]` / `@(!)` in `windowsPathsNoEscape` mode). This file is taken verbatim from 11.0.8. 10.2.6's `escape.js` is identical to 11.0.7's.\n- `braceExpand()`: escaped backslashes are doubled before brace expansion, and the `[{]` / `[}]` classes are escaped in `windowsPathsNoEscape` mode. 10.2.6 has no `AWE_KEY` constant, so the check reads `options.allowWindowsEscape` directly.\n\nThe rest of 11.0.8 (cache weight limits, an extglob cap) is unrelated hardening and is not included.\n\n`pnpm audit` does not see patches, so the advisory is also ignored in `.config/pnpm/policies.yaml`, with a comment pointing at the patch, as the other patched advisories are. minimatch 3.1.5 and 5.1.9 predate the affected range (7.4.0 and later). 11.0.9 is already fixed.\n\nVerification: the advisory's four cases (leading\n…(truncated)",
+      "files": [
+        ".config/pnpm/patches/minimatch@10.2.6.patch (+145 -8)",
+        ".config/pnpm/policies.yaml (+6 -0)",
+        "pnpm-lock.yaml (+1 -1)"
+      ],
+      "filesTotal": 3
+    },
+    {
+      "number": 18619,
+      "title": "fix(deps): patch tar 7 for GHSA-25mm-r35j-6hgm",
+      "url": "https://github.com/pnpm/pnpm/pull/18619",
+      "author": "zkochan",
+      "mergedAt": "2026-12-01T22:00:13Z",
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nAudit fails on `main` and every branch since GHSA-25mm-r35j-6hgm (tar, high) reached the audit feed. It reached the feed after GHSA-c859-jr93-m5j4, which pnpm/pnpm#18618 fixed. tar's synchronous stream extraction (`x({ sync: true })` without `file`, or `new UnpackSync()`) never emits `end`, `finish` or `close` after an entry fails or is skipped.\n\nThe cause: `UnpackSync` never calls `[PEND]()`, but the `[ONERROR]` and `[SKIP]` handlers it inherits from `Unpack` call `[UNPEND]()`. A single failing or skipped entry drives the pending counter below zero, so `[MAYBECLOSE]` never fires.\n\nThe fix ships only in tar 8.0.0, a rewrite that cacache 19 and node-gyp 11/12 cannot use. tar 7.5.24 comes in through dev tooling (`@pnpm/meta-updater` → … → `node-gyp` → `cacache`), and through `node-gyp@12.3.0`, a dependency of the published `pnpm` package.\n\nThis patches `tar@7.5.24` in both the CommonJS and ESM builds:\n\n- `UnpackSync` makes `[PEND]` a no-op and `[UNPEND]` only check for close. Every sync entry settles before the next one is read, so there is nothing pending to wait for.\n- The directory-replacement branch of `UnpackSync[CHECKFS]` returns after its `[MAKEFS]` call instead of falling through to a second one (the advisory's `PENDING = -2` case).\n\n`pnpm audit` does not see patches, so the advisory is also ignored in `.config/pnpm/policies.yaml`, with a comment pointing at the patch.\n\nThe published `pnpm` package's users install an unpatched tar, but node-gyp only extracts\n…(truncated)",
+      "files": [
+        ".config/pnpm/patches/patches.yaml (+1 -0)",
+        ".config/pnpm/patches/tar@7.5.24.patch (+58 -0)",
+        ".config/pnpm/policies.yaml (+5 -0)",
+        "pnpm-lock.yaml (+1 -0)"
+      ],
+      "filesTotal": 4
+    },
+    {
+      "number": 18617,
+      "title": "fix: honor supportedArchitectures.resolve for runtimes and config dependencies",
+      "url": "https://github.com/pnpm/pnpm/pull/18617",
+      "author": "zkochan",
+      "mergedAt": "2026-12-01T23:04:10Z",
+      "labels": [
+        "product: pacquet",
+        "reviewed: coderabbit"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\n`supportedArchitectures.resolve` (pnpm/pnpm#18593) limited the lockfile coverage of optional dependencies, aqua tools and Python. The Node.js, Bun and Deno runtimes and the optional subdependencies of config dependencies still recorded every platform. This PR makes them honor the setting. The setting is unreleased, so there is no changeset.\n\n### Runtimes\n\n- `pnpm_lockfile::retain_platform_variants` keeps the targets a `resolve` platform installs, and the variants left with one. The aqua tool resolver uses it too.\n- The Node.js, Bun and Deno resolvers take a `VariantPlatforms` (`resolve` plus a `refresh` flag) and trim the variants they read.\n- A runtime locked in a lockfile resolved for other platforms (`platform_drift`) keeps its locked version and has its downloads read again, as aqua tools already do. Widening the list adds platforms without upgrading the runtime. Node.js reads them from the locked version's release channel. Offline, the refresh fails with `ERR_PNPM_NO_OFFLINE_RUNTIME_RESOLUTION` before any request.\n- Node.js matches `resolve` platforms in nodejs.org's archive names, so `linux-arm` and `win32-ia32` keep the `armv7l` and `x86` archives.\n- The standalone chain (`pnpm store add`, NAPI resolve) is unchanged. It does not write a lockfile.\n- `NodeResolver`'s three mirror fields are grouped into `NodeMirrors` to stay within the struct-field limit.\n\n### Config dependencies\n\n- A config dependency's optional subdependency is recorded only when it runs on\n…(truncated)",
+      "files": [
+        "Cargo.lock (+1 -0)",
+        "pnpm/crates/cli/src/config_deps/env_installer_context.rs (+3 -0)",
+        "pnpm/crates/config/src/architecture_policy.rs (+5 -0)",
+        "pnpm/crates/engine-runtime-bun-resolver/Cargo.toml (+1 -0)",
+        "pnpm/crates/engine-runtime-bun-resolver/src/bun_resolver.rs (+28 -5)",
+        "pnpm/crates/engine-runtime-bun-resolver/src/bun_resolver/tests.rs (+81 -0)",
+        "pnpm/crates/engine-runtime-deno-resolver/src/deno_resolver.rs (+27 -4)",
+        "pnpm/crates/engine-runtime-node-resolver/src/get_node_mirror.rs (+24 -0)",
+        "pnpm/crates/engine-runtime-node-resolver/src/lib.rs (+5 -1)",
+        "pnpm/crates/engine-runtime-node-resolver/src/node_resolver.rs (+14 -38)"
+      ],
+      "filesTotal": 42
+    },
+    {"number":18621,"title":"ci: wait for the shell prompt between NetBSD VM setup commands","hint":"other","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 18625,
+      "title": "feat(tool-registry): install aqua tools released as .gz programs or .tar.xz archives",
+      "url": "https://github.com/pnpm/pnpm/pull/18625",
+      "author": "zkochan",
+      "mergedAt": "2026-12-02T06:53:52Z",
+      "labels": [
+        "product: pacquet",
+        "reviewed: coderabbit"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\n`pnpm add aqua:tamasfe/taplo` failed with `the gz archive format is not supported`, and `pnpm add aqua:watchexec/cargo-watch` with `the tar.xz archive format is not supported`. taplo ships each platform's program as one gzip-compressed file (`format: gz`). cargo-watch ships only `.tar.xz` archives on Linux and macOS. The repo wants both in `.config/tools` (related to pnpm/pnpm#18624).\n\nResolver (`tool-registry-resolver`):\n\n- `format: gz` and a `.gz` name that is not `.tar.gz` map to a new `Format::Gz`. The command is stored under its own name, as a `raw` download is.\n- `format: tar.xz`/`txz` and the `.tar.xz`/`.txz` suffixes map to `Format::TarXz`. Command paths lose the top-level directory, as with `tar.gz`.\n- The other formats in `UNSUPPORTED_SUFFIXES` stay unsupported.\n\nLockfile: `BinaryArchive` gains `gz` and `tar.xz`, written as `archive: gz` and `archive: tar.xz`.\n\nFetcher (`tarball`):\n\n- `IngestFileToStore` becomes `IngestDownloadToStore` and takes a `DownloadLayout`: `File`, `GzFile`, or `TarXz`. All three share the buffered request, integrity check (on the compressed bytes), retry, and store publication of the ZIP path.\n- `GzFile` decodes with flate2's `MultiGzDecoder`, so a program split across several gzip members is stored whole. It streams through `BoundedReader`, capped at the payload limit, into the store with `write_cas_file_from_reader`. The decoded program is never held in memory.\n- `TarXz` decodes with `lzma-rust2`, a new workspace dependency. I\n…(truncated)",
+      "files": [
+        ".config/cspell.json (+4 -1)",
+        "Cargo.lock (+10 -0)",
+        "Cargo.toml (+1 -0)",
+        "pnpm/crates/deps-restorer/src/install_package_by_snapshot/runtime.rs (+13 -4)",
+        "pnpm/crates/deps-restorer/src/install_package_by_snapshot/runtime/download.rs (+24 -15)",
+        "pnpm/crates/lockfile/src/resolution.rs (+7 -0)",
+        "pnpm/crates/lockfile/src/resolution/tests.rs (+14 -0)",
+        "pnpm/crates/tarball/Cargo.toml (+2 -0)",
+        "pnpm/crates/tarball/src/archive_retry.rs (+1 -0)",
+        "pnpm/crates/tarball/src/bounded_reader.rs (+3 -1)"
+      ],
+      "filesTotal": 26
+    },
+    {"number":18624,"title":"chore: install dev tools through pnpm's aqua protocol","hint":"other","release":"⏳ 未リリース","brief":true},
+    {"number":18623,"title":"ci: fix the ecosystem E2E build artifact download","hint":"other","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 18620,
+      "title": "fix(node-resolver): keep the linux-ppc64le archive for supportedArchitectures.resolve",
+      "url": "https://github.com/pnpm/pnpm/pull/18620",
+      "author": "zkochan",
+      "mergedAt": "2026-12-02T11:02:30Z",
+      "labels": [
+        "product: pacquet",
+        "reviewed: coderabbit"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nFollow-up to pnpm/pnpm#18617, which merged before this fix was pushed. Copilot reported it in its review summary there.\n\nWith `supportedArchitectures.resolve: [linux-ppc64le]`, the platform's selector CPU is `ppc64`, Node's `process.arch` name. nodejs.org names the archive `node-v<version>-linux-ppc64le`, so the runtime filter dropped it, and the lockfile recorded no Node.js download for that platform.\n\nThe Node.js resolver already spells `resolve` platforms as nodejs.org names its archives before filtering (`armv7l`, and `x86` on Windows). Linux `ppc64` now maps to `ppc64le` there too. nodejs.org publishes no big-endian Linux build, and AIX keeps `ppc64`. Targets and URLs are unchanged.\n\nThe setting is unreleased, so there is no changeset.\n\n## Checklist\n\n- [x] Added or updated tests.\n\n`arm_ia32_and_ppc64le_keep_the_archives_nodejs_names` adds a `linux-ppc64le` archive and selector next to the `armv7l` and `x86` cases, with an x64 archive as the control.\n\n---\nWritten by an agent (Claude Code, claude-opus-5-5).\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n---\n<sup><a href=\"https://app.blacksmith.sh/pnpm/codesmith/pnpm/pr/18620?autoLogin=true&ref=codesmith_pr_footer\">Open in [code]smith</a> · Need help on this PR? Tag <code>@codesmith-bot</code> with what you need.</sup>\n\n## Summary by CodeRabbit\n\n* **Bug Fixes**\n  * Improved platform resolution for Linux ppc64 systems so compatible ppc64le Node.js archives are selected. This helps installations\n…(truncated)",
+      "files": [
+        "pnpm/crates/engine-runtime-node-resolver/src/node_resolver/locked.rs (+12 -2)",
+        "pnpm/crates/engine-runtime-node-resolver/src/node_resolver/tests.rs (+12 -3)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 18627,
+      "title": "fix(deps): move node-gyp to tar 8 for the tar advisories",
+      "url": "https://github.com/pnpm/pnpm/pull/18627",
+      "author": "zkochan",
+      "mergedAt": "2026-12-02T11:15:57Z",
+      "labels": [
+        "reviewed: coderabbit"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\n`pnpm audit` fails on `main` with 16 tar advisories (15 high, 1 moderate). Only tar 8.0.0 fixes them, or 8.0.2 for GHSA-7c32-79xj-j3jp. tar 7.5.24 reaches the tree two ways. One is node-gyp 12.3.0, which the published `pnpm` package bundles in `dist/node_modules`. The other is node-gyp 11 and cacache 19 under `@pnpm/meta-updater` in dev tooling. None of them has a release that depends on tar 8. Patching 16 fixes into tar 7 the way pnpm/pnpm#18619 patched one isn't realistic.\n\nChanges:\n\n- **Override `tar@<8.0.2` to `^8.0.4`.** cacache declares tar but never imports it, so node-gyp's `lib/install.js` is the only code that calls tar. 8.0.5 is under `minimumReleaseAge`.\n- **Patch node-gyp 12.3.0 for the tar 8 API.** In tar 8, `extract()` without `file` returns a promise, not a writable stream, so `pipeline(res.body, shaSum, tar.extract(...))` fails with `ERR_MISSING_ARGS`. The patch passes tar an async iterator that hashes each chunk of the download. tar 8 stops reading at the end of the archive, so the patch then hashes the rest of the download, the padding after the archive. Without that step, padding arriving in a later chunk aborts the download. The `--tarball` path (`extract({ file })`) works unchanged. `filter`, `strip`, `onwarn`, and `cwd` keep their tar 7 meaning.\n- **Route `@pnpm/npm-lifecycle>node-gyp` to the catalog's node-gyp 12.** That leaves one node-gyp to patch. npm-lifecycle only resolves `node-gyp/bin/node-gyp`. This also drops glob 11 from the tree.\n…(truncated)",
+      "files": [
+        ".config/pnpm/patches/glob@11.1.0.patch (+0 -98)",
+        ".config/pnpm/patches/node-gyp@12.3.0.patch (+50 -0)",
+        ".config/pnpm/patches/patches.yaml (+0 -2)",
+        ".config/pnpm/patches/tar@7.5.24.patch (+0 -58)",
+        ".config/pnpm/policies.yaml (+6 -11)",
+        "pnpm-lock.yaml (+8 -397)",
+        ".changeset/node-gyp-tar-8.md (+5 -0)",
+        ".github/workflows/release.yml (+41 -11)"
+      ],
+      "filesTotal": 8
+    },
+    {"number":18626,"title":"chore: update dependencies, pnpm, and GitHub Actions","hint":"other","release":"⏳ 未リリース","brief":true},
+    {"number":18610,"title":"fix(global): read alternate package manifests","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":18622,"title":"fix(rust-toolchain): bound download time","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":18615,"title":"chore(lint): widen bare identifier reference scope","hint":"other","release":"⏳ 未リリース","brief":true},
+    {"number":18616,"title":"fix(pnpr): stop parsing the packument on every cached tarball request","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":18629,"title":"fix(git-fetcher): show a usable build approval key for SSH remotes","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 18630,
+      "title": "feat: install tools from GitHub release assets with gh-release:",
+      "url": "https://github.com/pnpm/pnpm/pull/18630",
+      "author": "zkochan",
+      "mergedAt": "2026-12-02T15:57:37Z",
+      "labels": [
+        "product: pacquet",
+        "reviewed: coderabbit"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nAdds `gh-release:<owner>/<repo>@<selector>`, which installs a command-line tool from a repository's GitHub release assets without an aqua registry entry. Examples are cargo-insta, wasm-pack, and cargo-udeps, which publish binaries but have no registry entry. The prefix is `gh-release:` because `github:` (git dependencies) and `gh:` (the GitHub Packages named registry) are already taken. purl has no release-specific type; its `github` type is the one pnpm already uses for git dependencies.\n\nHow it fits:\n\n- **Protocol and lockfile.** `RegistryToolRequest` now carries a `ToolSource` (aqua or GitHub release). The lockfile gets a `gh-release:` key prefix, such as `cargo-insta@gh-release:mitsuhiko/insta@1.49.0`, and the reserved version prefixes list it. The package is named after its alias, because the alias picks the command: two aliases of one release lock two packages. After resolution, everything is shared with `aqua:`: binary variants per platform, a frozen install with no API calls, the dev-only rule, and lockfile reuse. Reuse now also compares the source.\n- **Version selection.** A `gh-release:` tool gets a synthetic entry that reads every release of the repository. Paging, `minimumReleaseAge`, and tag lookup are the aqua code.\n- **Asset matching** (`release_assets.rs`). An asset is matched to a platform by the system, architecture, and libc tokens in its name, after the repository and command names are removed as whole words. Without that step, `wasm-pack` woul\n…(truncated)",
+      "files": [
+        ".config/crate-layers.toml (+1 -1)",
+        "Cargo.lock (+4 -0)",
+        "pnpm/crates/cli/src/cli_args/global.rs (+1 -1)",
+        "pnpm/crates/deps-path/src/registry_qualified.rs (+1 -0)",
+        "pnpm/crates/lockfile/src/pkg_ver_peer.rs (+10 -4)",
+        "pnpm/crates/lockfile/src/pkg_ver_peer/tests.rs (+10 -0)",
+        "pnpm/crates/network/src/auth/transport.rs (+3 -1)",
+        "pnpm/crates/package-manager/src/add.rs (+2 -2)",
+        "pnpm/crates/package-manager/src/add/tool.rs (+3 -2)",
+        "pnpm/crates/resolving-default-resolver/src/unavailable_tool.rs (+6 -5)"
+      ],
+      "filesTotal": 36
+    }
+  ],
+  "errors": []
+}

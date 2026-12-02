@@ -1,0 +1,67 @@
+{
+  "kind": "repo",
+  "repo": "whatwg/html",
+  "branch": "main",
+  "collectedAt": "2026-12-02T16:50:41Z",
+  "range": {
+    "from": "2026-11-27T11:00:37Z",
+    "to": "2026-12-02T16:50:41Z"
+  },
+  "maxPrs": 60,
+  "latest": {
+    "stable": null,
+    "prerelease": null
+  },
+  "releasesInRange": [],
+  "prs": [
+    {
+      "number": 13305,
+      "title": "Convert getContext() options before consulting the context mode",
+      "url": "https://github.com/whatwg/html/pull/13305",
+      "author": "annevk",
+      "mergedAt": "2026-12-01T10:08:03Z",
+      "labels": [
+        "topic: canvas"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Converting the options argument of getContext() can run script. Previously that happened after the context mode had been consulted, so script could call getContext() again (or transfer the canvas) and end up with two rendering contexts for a single canvas. Now options are converted first and the context mode is consulted afterwards.\n\nAlso store the rendering context on the canvas element and OffscreenCanvas object and return it from getContext(), so that mismatched \"webgl\" and \"webgl2\" calls return null.\n\nAlso modernize the prose of the affected algorithms.\n\nFixes #9320.\n\n---\n\nThe WebGL specification needs to accept the converted `WebGLContextAttributes` dictionary: KhronosGroup/WebGL#3807.\n\n- [x] At least two implementers are interested (and none opposed):\n   * Chromium: matches, as it converts the options dictionary before `getContext()` runs (#3395).\n   * Gecko: matches as of [bug 2082349](https://bugzilla.mozilla.org/show_bug.cgi?id=2082349) (Firefox 160), except for `\"bitmaprenderer\"`, as it doesn't support `ImageBitmapRenderingContextSettings`.\n   * WebKit: no longer creates a second rendering context as of https://commits.webkit.org/316107@main, but doesn't convert options yet when the canvas already has a rendering context, is a placeholder, or is detached.\n- [x] [Tests](https://github.com/web-platform-tests/wpt) are written and can be reviewed and commented upon at:\n   * https://github.com/web-platform-tests/wpt/pull/65525\n- [x] [Implementation bugs](https://github.c\n…(truncated)",
+      "files": [
+        "source (+147 -98)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 12430,
+      "title": "Support `<selectedcontent>` in `<select multiple>`",
+      "url": "https://github.com/whatwg/html/pull/12430",
+      "author": "josepharhar",
+      "mergedAt": "2026-12-02T07:25:30Z",
+      "labels": [
+        "topic: select"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "This PR adds support for the selectedcontent element in a select element\nwith the multiple attribute. Every option in the select's list of options\nis cloned into selectedcontent, and each clone has the same selectedness\nas the option it was cloned from. A new UA style rule hides the clones\nwhich aren't selected:\n\n```css\nselect selectedcontent > option:not(:checked) {\n  display: none;\n}\n```\n\nHere is what the markup would look like after the selectedcontent element\nperforms its cloning:\n\n```html\n<select multiple size=1>\n  <button>\n    <selectedcontent>\n      <option>one</option>\n      <option>two</option>\n      <option>three</option>\n    </selectedcontent>\n  </button>\n  <option>one</option>\n  <option>two</option>\n  <option>three</option>\n</select>\n```\n\nThe clones are not options of the select: selectedcontent now ends the\nsearch for an option's nearest ancestor select, and the list of options\nskips selectedcontent descendants. This also changes select without the\nmultiple attribute, so that an option inside a selectedcontent is no\nlonger one of its options. The UA style rules which give options their\nsize, spacing, layout, and interactive styles exclude the clones with\n`:not(selectedcontent option)`.\n\nOnly selectedness is kept in sync. Changing an option's selectedness\nupdates the selectedness of its existing clones without cloning again.\nChanges to an option's attributes or children are not reflected until the\noptions are cloned again. Each clone keeps its option's `id`, so\n`g\n…(truncated)",
+      "files": [
+        "source (+301 -53)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 13210,
+      "title": "Track current pixel density and EXIF dimensions per image request",
+      "url": "https://github.com/whatwg/html/pull/13210",
+      "author": "noamr",
+      "mergedAt": "2026-12-02T14:11:24Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Track current pixel density and EXIF dimensions per image request\n\n`current pixel density` and `preferred density-corrected dimensions` describe a fetched image, but they are stored on the `img` element. Once an `img` has both a `current request` on screen and a `pending request` loading, one per-element slot can't serve both:\n\n- A new `pending request` overwrites the density of the image still being shown, changing `naturalWidth`/`naturalHeight` before the new image is available (#5607).\n- Re-selecting a `partially available` URL at a new density returns early without updating it, so the image loads with the stale density; browsers already update it (#13049).\n- `density-corrected natural width and height` mutates the stored EXIF dimensions on every read, and they are never cleared, so a later non-EXIF image inherits them.\n- `last selected source` is only recorded without `srcset`/`picture`, so in responsive mode every environment change re-fetches the same source (#5060).\n\nThis moves both fields onto `image request` and keeps them in sync in the selection algorithms:\n\n- Set `current pixel density` when an `image request` is created or taken from the `list of available images`; update it on the `current request` (clearing any `pending request`) or `pending request` when their URL is re-selected at a new density.\n- Make `density-corrected natural width and height` return a fresh width/height pair, and reset the stored dimensions when a request is aborted or prepared for presen\n…(truncated)",
+      "files": [
+        "source (+99 -59)"
+      ],
+      "filesTotal": 1
+    }
+  ],
+  "errors": []
+}

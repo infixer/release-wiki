@@ -1,0 +1,98 @@
+{
+  "kind": "repo",
+  "repo": "react/react",
+  "branch": "main",
+  "collectedAt": "2026-12-02T16:50:41Z",
+  "range": {
+    "from": "2026-11-25T17:50:01Z",
+    "to": "2026-12-02T16:50:41Z"
+  },
+  "maxPrs": 60,
+  "latest": {
+    "stable": {
+      "tag": "v19.3.1",
+      "publishedAt": "2026-10-14T17:06:15Z",
+      "url": "https://github.com/react/react/releases/tag/v19.3.1"
+    },
+    "prerelease": null
+  },
+  "releasesInRange": [],
+  "prs": [
+    {
+      "number": 38310,
+      "title": "[Flight] Factor the client's row and element building out of the parser",
+      "url": "https://github.com/react/react/pull/38310",
+      "author": "acdlite",
+      "mergedAt": "2026-11-30T15:32:13Z",
+      "labels": [
+        "CLA Signed",
+        "React Core Team"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Refactors the Flight client so that code outside the parser can do what `reviveModel` does. These are internal functions of `react-client`, not public API; nothing is added to any package entry point. No change to the wire path's behavior.\n\nLater in this stack, the server builds the SSR value during the same walk that produces the bytes, instead of SSR parsing them. To be sure SSR sees what the browser sees, that value has to be built by the client's own code: the same reference resolution, chunk states and element creation. A second reader that reimplements those semantics, as #37930's Result does, would have to be kept in sync with the client forever, and any divergence between the two is a hydration bug.\n\nThe new internal functions:\n\n- `beginRow` / `endRow` initialize a model row from a value the caller builds.\n- `beginElement` / `completeElement` create an element from its parts. The wire tuple path calls the same code.\n- `decodeModelString` decodes a `$` string against a parent object the caller supplies.\n\nReference patching used to recognize an element only by its wire tuple. It now also accepts a frozen stand-in for an element's fields, so an element built from its parts doesn't need a tuple. Only builds used with SSR check for the stand-in, so browser builds don't carry it.",
+      "files": [
+        "packages/react-client/src/ReactFlightClient.js (+299 -127)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 38401,
+      "title": "[Flight] Stop adding rows once a render's last task completes",
+      "url": "https://github.com/react/react/pull/38401",
+      "author": "acdlite",
+      "mergedAt": "2026-12-01T15:01:43Z",
+      "labels": [
+        "CLA Signed",
+        "React Core Team"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Work outside a task can still add rows to a Flight render: a weak thenable that settles, a hint from `preload()`, a DEV console log, or a Ledger write from an async continuation that outlives the render. Until now these were accepted until the destination was closed, so whether they reached the bytes depended on how fast the destination drained and when it was attached. A render that wasn't piped yet, or a prerender whose prelude hadn't been read, could pick up rows long after its last task had completed.\n\nNow they're accepted only while the render has a task pending. Once the last task completes, the render's rows are fixed, and writing them only drains what's already queued. Writes made while a render is aborting are still accepted, since the tasks being aborted are still pending.\n\nThis is the contract weak thenables were meant to have: a weak thenable doesn't hold the stream open, so it gets in only while something else does. A thenable that notifies its listeners synchronously is still guaranteed delivery of any value it settles with before the last task completes.\n\nIt also keeps a tee in step with the bytes. A tee closes once every row has been emitted, without waiting for the rows to be written, so a row added after that point reached the bytes but not the tee. SSR then left a weak reference pending forever where the browser resolved it, which could cause a hydration mismatch.",
+      "files": [
+        "packages/react-server/src/ReactFlightServer.js (+29 -15)",
+        "packages/react-server-dom-turbopack/src/__tests__/ReactFlightTurbopackDOMTee-test.js (+158 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 38242,
+      "title": "[Flight] Keep unpaired surrogates out of UTF-8 text chunks",
+      "url": "https://github.com/react/react/pull/38242",
+      "author": "zhoubiao188",
+      "mergedAt": "2026-12-01T22:30:53Z",
+      "labels": [
+        "CLA Signed"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nA string is written to the Flight stream as a text chunk in three places, and text chunks are encoded as UTF-8. That encoding can't represent an unpaired surrogate — it replaces it with U+FFFD — so the client silently receives a different string than the server sent:\n\n| model | what the client gets |\n| --- | --- |\n| `{text: 'a\\uD800b'}` (short) | `'a\\uD800b'` |\n| `{text: 'a'.repeat(1024) + '\\uD800' + 'b'.repeat(1024)}` | the surrogate becomes `\\uFFFD` |\n| a `ReadableStream` that enqueues `'a\\uD800b'` | the surrogate becomes `\\uFFFD` |\n\nThe JSON payload doesn't have this problem, because `JSON.stringify` escapes unpaired surrogates as `\\ud800`-style sequences and `JSON.parse` restores them. So strings that contain an unpaired surrogate have to stay in the JSON payload, in all three places that write a text chunk:\n\n1. `renderModelDestructive` — a large string in the model (`>= 1024`).\n2. `renderDebugModel` — a large string in DEV debug data.\n3. `emitChunk` — a string that is emitted as its own row, like a `ReadableStream` chunk.\n\nValid surrogate pairs (astral characters) keep using text chunks, so nothing changes for well-formed strings.\n\nThis is reachable without doing anything unusual: truncating at a code unit boundary (`text.slice(0, 1024)`) can split a surrogate pair and leave a lone one, and it was then mangled on the wire instead of round-tripping.\n\n## Test plan\n\nAdded `describe('unpaired surrogates')` to `ReactFlightDOM-test.js` with five cases: a string mod\n…(truncated)",
+      "files": [
+        "packages/react-server/src/ReactFlightServer.js (+57 -7)",
+        "packages/react-server-dom-webpack/src/__tests__/ReactFlightDOM-test.js (+118 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 38475,
+      "title": "[RN] Add flushSync to the Fabric renderer",
+      "url": "https://github.com/react/react/pull/38475",
+      "author": "rubennorte",
+      "mergedAt": "2026-12-02T10:51:33Z",
+      "labels": [
+        "CLA Signed"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nAdds `flushSync` to the Fabric renderer (`ReactFabric.flushSync`) so React Native can export it from the `react-native` package. It's needed for cases like reading layout right after an update, or applying updates from a `ResizeObserver` callback on the same frame as the size change.\n\nThe implementation is a port of `flushSync` from `react-dom` (`ReactDOMFlushSync.js`), with the same semantics:\n\n- It runs the callback with no transition and at discrete priority, then restores both.\n- It flushes pending sync work in a `finally`, so updates are flushed even if the callback throws.\n- It returns the callback's value, or `undefined` if no callback is passed.\n- In DEV, it logs the same error as `react-dom` when called while React is already rendering.\n\n`ReactFabricType` declares the two overloads as an intersection (`(<R>(fn: () => R) => R) & ((fn: void) => void)`), because two entries with the same name in a Flow object type collapse to the last one.\n\nOn the React Native side, the export will be gated behind a canary-only feature flag (`enableFlushSync`).\n\n## How did you test this change?\n\nNew tests in `ReactFabric-test.internal.js` cover:\n\n- flushing before returning;\n- the return value;\n- opting out of transitions and restoring the transition context;\n- restoring priority when the callback throws;\n- the DEV error when called during commit;\n- flushing pending discrete work with no callback.\n\nI deleted each part of the implementation in turn, and every deletion made at\n…(truncated)",
+      "files": [
+        "packages/react-native-renderer/src/ReactFabric.js (+2 -0)",
+        "packages/react-native-renderer/src/ReactFabricFlushSync.js (+49 -0)",
+        "packages/react-native-renderer/src/ReactNativeTypes.js (+1 -0)",
+        "packages/react-native-renderer/src/__tests__/ReactFabric-test.internal.js (+173 -0)"
+      ],
+      "filesTotal": 4
+    }
+  ],
+  "errors": []
+}

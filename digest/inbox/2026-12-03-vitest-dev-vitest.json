@@ -1,0 +1,345 @@
+{
+  "kind": "repo",
+  "repo": "vitest-dev/vitest",
+  "branch": "main",
+  "collectedAt": "2026-12-02T16:50:41Z",
+  "range": {
+    "from": "2026-11-27T08:25:19Z",
+    "to": "2026-12-02T16:50:41Z"
+  },
+  "maxPrs": 60,
+  "latest": {
+    "stable": {
+      "tag": "v5.1.2",
+      "publishedAt": "2026-11-25T11:42:58Z",
+      "url": "https://github.com/vitest-dev/vitest/releases/tag/v5.1.2"
+    },
+    "prerelease": {
+      "tag": "v5.2.0-beta.1",
+      "publishedAt": "2026-11-30T18:01:55Z",
+      "url": "https://github.com/vitest-dev/vitest/releases/tag/v5.2.0-beta.1"
+    }
+  },
+  "releasesInRange": [
+    {
+      "tag": "v5.2.0-beta.1",
+      "name": "v5.2.0-beta.1",
+      "publishedAt": "2026-11-30T18:01:55Z",
+      "url": "https://github.com/vitest-dev/vitest/releases/tag/v5.2.0-beta.1",
+      "prerelease": true
+    }
+  ],
+  "prs": [
+    {
+      "number": 12134,
+      "title": "fix(jsdom): restore `Request` and `URL` on teardown",
+      "url": "https://github.com/vitest-dev/vitest/pull/12134",
+      "author": "magurotuna",
+      "mergedAt": "2026-11-30T07:47:45Z",
+      "hint": "fix",
+      "release": "📦 v5.2.0-beta.1",
+      "body": "This PR fixes a `RangeError` from `instanceof Request` when user code calls `jsdom.setup` again after its teardown.\n\n```js\nimport { test } from 'vitest'\nimport { builtinEnvironments } from 'vitest/runtime'\n\ntest('repro', async () => {\n  const env = await builtinEnvironments.jsdom.setup(globalThis, {})\n  await env.teardown(globalThis)\n  await builtinEnvironments.jsdom.setup(globalThis, {})\n  new Request('http://localhost/') instanceof Request // RangeError: Maximum call stack size exceeded\n})\n```\n\nThe jsdom environment replaces `globalThis.Request` with a compat class. That class checks `instanceof` against the Node.js `Request` that `setup` saved. Teardown did not restore `Request` (or `URL`), so the next `setup` saved the leftover compat class as the Node.js one, and the check called itself until the stack overflowed.\n\nThe fix restores `Request` and `URL` on teardown, as the happy-dom environment already does.",
+      "files": [
+        "packages/vitest/src/integrations/env/jsdom.ts (+9 -0)",
+        "test/unit/test/environments/jsdom-teardown.test.ts (+17 -0)",
+        "test/unit/test/environments/jsdom.spec.ts (+1 -0)"
+      ],
+      "filesTotal": 3
+    },
+    {
+      "number": 11887,
+      "title": "feat: track the current task with AsyncLocalStorage",
+      "url": "https://github.com/vitest-dev/vitest/pull/11887",
+      "author": "hi-ogawa",
+      "mergedAt": "2026-11-30T08:58:05Z",
+      "labels": [
+        "p2-nice-to-have"
+      ],
+      "hint": "feature",
+      "release": "📦 v5.2.0-beta.1",
+      "body": "- closes https://github.com/vitest-dev/vitest/issues/11875\n- closes https://github.com/vitest-dev/vitest/issues/5665\n\n## Summary\n\nThis PR runs each test and suite in an `AsyncLocalStorage` context on Node 24 and later. It's off on Node 22 (see the performance caveat below) and in browser mode, where the behavior is unchanged except for the breaking change below.\n\nThe features that previously relied only on the runner's global singleton state improve as follows (see also illustrative examples in https://gisthost.github.io/?368c854ef0c7943554874302a65fcf4c/async-task-context-before-after.html):\n\n- APIs with no test context equivalent now work in concurrent tests:\n\n| API | Before | After |\n| --- | --- | --- |\n| `console.log` after an `await` | another test or the file | its own test |\n| `console.log` in `beforeAll`/`afterAll` of concurrent sibling suites | another suite, a test, or the file | its own suite |\n| `vi.waitFor`, `vi.waitUntil` trace steps | skipped | recorded |\n| test name on an unhandled error | the last started test | the test that caused it |\n| `TestRunner.getCurrentTest()` | the last started test | the test it's called from |\n\n- The global APIs now behave like the ones from the test context:\n\n| API | Before | After |\n| --- | --- | --- |\n| `.resolves`, `.rejects`, `expect.soft` | failure can land on another test | its own test |\n| snapshot matchers | names and counters from another test | its own test |\n| `this.task` in custom matchers | another test | its own tes\n…(truncated)",
+      "files": [
+        "packages/expect/src/constants.ts (+1 -0)",
+        "packages/expect/src/index.ts (+2 -1)",
+        "packages/expect/src/state.ts (+34 -2)",
+        "packages/ui/client/components/dashboard/ErrorEntry.vue (+14 -1)",
+        "packages/ui/client/shim.d.ts (+2 -0)",
+        "packages/vitest/src/integrations/chai/index.ts (+15 -4)",
+        "packages/vitest/src/integrations/chai/poll.ts (+2 -3)",
+        "packages/vitest/src/node/printError.ts (+17 -1)",
+        "packages/vitest/src/runtime/console.ts (+3 -2)",
+        "packages/vitest/src/runtime/current-context.ts (+16 -0)"
+      ],
+      "filesTotal": 39
+    },
+    {
+      "number": 12111,
+      "title": "feat(fakeTimers): support `tickMode` option",
+      "url": "https://github.com/vitest-dev/vitest/pull/12111",
+      "author": "sheremet-va",
+      "mergedAt": "2026-11-30T08:58:56Z",
+      "hint": "feature",
+      "release": "📦 v5.2.0-beta.1",
+      "body": "Adds the `tickMode` option to the `fakeTimers` config and `vi.useFakeTimers()`.",
+      "files": [
+        "packages/vitest/src/integrations/mock/timers.ts (+15 -1)",
+        "docs/api/vi.md (+9 -0)",
+        "docs/config/faketimers.md (+10 -1)",
+        "docs/guide/mocking/timers.md (+1 -1)",
+        "test/e2e/test/fake-timers-tick-mode.test.ts (+44 -0)",
+        "test/unit/test/fixtures/timers.suite.ts (+43 -0)"
+      ],
+      "filesTotal": 6
+    },
+    {
+      "number": 11930,
+      "title": "feat(experimental): add `seed` option and `context.random`",
+      "url": "https://github.com/vitest-dev/vitest/pull/11930",
+      "author": "sheremet-va",
+      "mergedAt": "2026-11-30T11:11:13Z",
+      "hint": "feature",
+      "release": "📦 v5.2.0-beta.1",
+      "body": "Tests that use random input today call `Math.random()` or seed a library by hand. When such a test fails, the input is lost unless the test logs its own seed, and a shared seed gives other values as soon as tests are added, filtered or shuffled. This is the first part of deterministic simulation testing support.\n\n- [Random API](https://deploy-preview-11930--vitest-dev.netlify.app/api/random) documentation\n- `context.random` is a seeded `RandomSource` (`int`, `pick`, `shuffle`, `uuid`, `fork`, ...). Each test gets its own seed from the run seed, the project, the file and the names of the test and its suites, so other tests do not change its values, and each retry starts again from the same values.\n- `int` and `float` return an edge case in about 1 of 16 calls: `min`, `max`, 0, 1 or -1 for `int`, and `min`, 0 or the largest float below `max` for `float`. `{ uniform: true }` turns this off, for example for IDs.\n- The top-level `seed` option (`--seed`) sets these values and the order of shuffled files and tests, so one seed repeats a run. Any string is a seed, for example a commit hash. Without it, each run gets a new random seed, printed in the banner and the summary. `--last-failed` and a watch restart reuse the last seed.\n- `sequence.seed` is deprecated: it is used as `seed` only if `seed` is not set, and prints a warning.\n- `vitest.getSeed()` returns a `string` (was `number | null`).\n- Each suite gets its own shuffle order, so suites of the same size no longer share one order\n…(truncated)",
+      "files": [
+        "packages/utils/package.json (+5 -0)",
+        "packages/utils/random-source.d.ts (+1 -0)",
+        "packages/utils/rollup.config.js (+1 -0)",
+        "packages/utils/src/helpers.ts (+0 -1)",
+        "packages/utils/src/random-source.ts (+634 -0)",
+        "packages/utils/src/random.ts (+0 -21)",
+        "packages/vitest/src/integrations/vi.ts (+16 -0)",
+        "packages/vitest/src/node/cache/index.ts (+4 -3)",
+        "packages/vitest/src/node/cache/results.ts (+55 -5)",
+        "packages/vitest/src/node/cli/cac.ts (+1 -0)"
+      ],
+      "filesTotal": 72
+    },
+    {
+      "number": 11933,
+      "title": "feat(experimental): add `vi.useFakeRandom` and `restoreRandom`",
+      "url": "https://github.com/vitest-dev/vitest/pull/11933",
+      "author": "sheremet-va",
+      "mergedAt": "2026-11-30T11:31:10Z",
+      "hint": "feature",
+      "release": "📦 v5.2.0-beta.1",
+      "body": "Stacked on #11930. Contains the commit of #11956 until it merges.\n\nAdds experimental `vi.useFakeRandom()`, `vi.useRealRandom()` and `vi.isFakeRandom()`. They replace `Math.random`, `crypto.getRandomValues`, `crypto.randomUUID` and, in Node.js, `randomBytes`, `randomFill`, `randomFillSync`, `randomInt` and `randomUUID` of `node:crypto` (also named imports) with functions that return values from the `seed` option.\n\n- In a test, its hooks and its test fixtures, the values are those of `context.random.fork('vitest:globals')`, so a test keeps its values when tests are filtered or shuffled, and each retry starts again. `beforeAll`, `afterAll` and `aroundAll` use a seed of the suite, fixtures of file or worker scope use a seed of the fixture, and other code uses a seed of the file.\n- The fakes throw an error in concurrent tests and suites, and in hooks that run at the same time (`sequence.hooks: 'parallel'`).\n- The fakes call the real functions first, so invalid arguments and unbound calls throw the errors of Node.js and callbacks run at the same time. The values are taken when the function is called, not in the callback.\n- `fakeRandom: { enableGlobally: true }` calls `vi.useFakeRandom()` before the setup files and the test file load, and again before each test if a test restored the functions. Libraries that keep a reference when they load need it (lodash keeps `Math.random`, `uuid` keeps `randomUUID`).\n- `restoreRandom: true` calls `vi.useRealRandom()` before each test, like `rest\n…(truncated)",
+      "files": [
+        "packages/browser/src/client/tester/runner.ts (+1 -0)",
+        "packages/browser/src/client/tester/state.ts (+3 -1)",
+        "packages/browser/src/client/tester/trace.ts (+4 -1)",
+        "packages/vitest/src/defaults.ts (+4 -0)",
+        "packages/vitest/src/integrations/mock/random.ts (+316 -0)",
+        "packages/vitest/src/integrations/vi.ts (+146 -0)",
+        "packages/vitest/src/node/cli/cli-config.ts (+2 -0)",
+        "packages/vitest/src/node/config/resolveConfig.ts (+4 -0)",
+        "packages/vitest/src/node/config/serializeConfig.ts (+2 -0)",
+        "packages/vitest/src/node/reporters/reported-tasks.ts (+2 -1)"
+      ],
+      "filesTotal": 34
+    },
+    {
+      "number": 11940,
+      "title": "feat(experimental): seed repeats and add `--replay-seed`",
+      "url": "https://github.com/vitest-dev/vitest/pull/11940",
+      "author": "sheremet-va",
+      "mergedAt": "2026-11-30T11:52:36Z",
+      "hint": "feature",
+      "release": "📦 v5.2.0-beta.1",
+      "body": "Stacked on #11933. Contains the commit of #11955 until it merges.\n\nEach repeat of a test gets its own seed for `context.random` and `vi.useFakeRandom`, so `repeats` searches for the values that make a test fail. When a repeat fails, Vitest runs its seed 1 more time to check that the failure reproduces, and prints the seed with a command that replays it.\n\n- `--replay-seed <seed>` runs the selected tests 1 time with this seed.\n- The `seeds` test option runs known seeds before the repeats. Each seed adds 1 run, so the `repeats` of a tag or of `--repeats` still apply.\n- Seeds that fail at the same place share 1 error block and 1 replay command.\n- Annotations have the `retryIndex` and `repeatIndex` of their attempt.\n- The replay command has the `--seed` of the run and drops `--reporter`, `--outputFile`, `--ui`, `--open`, `--api`, `--coverage` and `--update`.\n- In a merged report, the replay command has the flags and the seed of the blob that tested the file.\n- New guide: Seeded Tests.\n\n```ts\nimport { expect, test } from 'vitest'\n\ntest('one leader per term', { repeats: 199 }, async ({ random }) => {\n  const network = new SimulatedNetwork(random.fork('network'))\n  const cluster = new Cluster({ nodes: 5, network })\n\n  await cluster.run({ steps: 1_000 })\n\n  expect(cluster.leadersPerTerm()).toBe(1)\n})\n```\n\n```\n FAIL  src/raft.test.ts > one leader per term\nAssertionError: expected 2 to be 1 // Object.is equality\n ❯ src/raft.test.ts:9:36\n\n     Failed  136th repeat\n       Seed  3fa2c9e1b0\n…(truncated)",
+      "files": [
+        "packages/browser/src/client/tester/runner.ts (+3 -2)",
+        "packages/ui/client/components/trace/TraceViewPane.vue (+4 -2)",
+        "packages/ui/client/composables/trace-view.ts (+4 -2)",
+        "packages/utils/src/random-source.ts (+9 -0)",
+        "packages/vitest/src/node/cli/cac.ts (+2 -0)",
+        "packages/vitest/src/node/cli/cli-api.ts (+6 -0)",
+        "packages/vitest/src/node/cli/cli-config.ts (+6 -0)",
+        "packages/vitest/src/node/config/resolveConfig.ts (+26 -0)",
+        "packages/vitest/src/node/config/serializeConfig.ts (+1 -0)",
+        "packages/vitest/src/node/core.ts (+6 -0)"
+      ],
+      "filesTotal": 52
+    },
+    {
+      "number": 11943,
+      "title": "feat(experimental): show seeds in reports and the UI",
+      "url": "https://github.com/vitest-dev/vitest/pull/11943",
+      "author": "sheremet-va",
+      "mergedAt": "2026-11-30T12:11:04Z",
+      "hint": "feature",
+      "release": "📦 v5.2.0-beta.1",
+      "body": "Stacked on #11940.\n\nThe reports and the UI show the same seeds and replay commands as the terminal.\n\n- JSON: `failedSeeds` with the replay command of each seed, and the run `seed`.\n- JUnit: a `vitest.seed` property for each failed seed, a `vitest.runSeed` property, and the seed details in the first `<failure>`.\n- TAP: `# seeds`, `# reproduced` and `# replay` comments.\n- GitHub Actions: 1 annotation for each failure, and a \"Failed Seeds\" section in the job summary.\n- UI and HTML report: the run seed on the dashboard, and the errors in the groups of the terminal, with the seed details and a button that copies the replay command. The trace view shows the seed of each attempt, and it uses the attempt labels of the terminal.\n\nJSON:\n\n```json\n\"failedSeeds\": [\n  {\n    \"seed\": \"20812fe987dfbf02\",\n    \"runs\": 2,\n    \"reproduced\": 2,\n    \"command\": \"vitest run raft.test.js -t '^one leader per term$' --seed 3 --replay-seed 20812fe987dfbf02\"\n  }\n]\n```\n\nGitHub Actions job summary:\n\n````md\n### Failed Seeds\n\n- `raft.test.js > one leader per term` (reproduced 2 of 2 seeds)\n\n  ```sh\n  vitest run raft.test.js -t '^one leader per term$' --seed 3 --replay-seed 20812fe987dfbf02\n  ```\n````\n\nUI:",
+      "files": [
+        "packages/ui/client/components/dashboard/TestFilesEntry.vue (+10 -2)",
+        "packages/ui/client/components/trace/TraceViewPane.vue (+27 -0)",
+        "packages/ui/client/components/views/ViewReport.vue (+26 -6)",
+        "packages/ui/client/components/views/ViewTestFailures.vue (+66 -0)",
+        "packages/ui/client/components/views/ViewTestReport.vue (+18 -6)",
+        "packages/ui/client/composables/client/index.ts (+7 -2)",
+        "packages/ui/client/composables/client/state.ts (+1 -0)",
+        "packages/ui/client/composables/client/static.ts (+18 -1)",
+        "packages/ui/client/composables/failures.ts (+31 -0)",
+        "packages/ui/client/composables/trace-view.ts (+26 -9)"
+      ],
+      "filesTotal": 41
+    },
+    {
+      "number": 12155,
+      "title": "fix(ui): upgrade vue-virtual-scroller to fix flaky tests",
+      "url": "https://github.com/vitest-dev/vitest/pull/12155",
+      "author": "magurotuna",
+      "mergedAt": "2026-12-01T08:53:41Z",
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "About 500 ms after the UI opens, `endRun()` publishes a new `uiEntries` array with the same rows. `vue-virtual-scroller` 2.0.1 then gives every row DOM node a different row, in reverse order. 3.0.5 keeps the row nodes when the keys do not change.\n\nThis causes the flaky \"annotations in the report tab\" tests in `test/ui`. Playwright resolves the row, the same DOM node then shows another test, and the click opens that test, which has no annotations. These tests failed on `main` after the 2 CI retries:\n\n- \"ui › annotations in the report tab\" (2026-11-30): https://github.com/vitest-dev/vitest/actions/runs/46413306954/job/141829602809\n- \"html report › annotations in the report tab\" (2026-11-18): https://github.com/vitest-dev/vitest/actions/runs/44286931925/job/134742106588\n\nFailed runs of the two \"annotations in the report tab\" tests (30 runs of each test per cell), measured on 2026-12-01 at `1f950e463`:\n\n| Machine | 2.0.1 | 3.0.5 |\n| --- | --- | --- |\n| macOS 26.7, M3 Pro | 24 of 60 | 0 of 60 |\n| Linux VM, Debian 13, 4 vCPU (AMD EPYC) | 16 of 60 | 0 of 60 |\n\nBoth machines used Playwright 1.65.1 (Chromium 1255) and ran this command in `test/ui` 3 times for each version, alternating the versions:\n\n```sh\npnpm exec playwright test test/ui.spec.ts -g \"annotations in the report tab\" --repeat-each 10 --retries 0 --workers 1\n```",
+      "files": [
+        "packages/ui/package.json (+1 -1)",
+        "pnpm-lock.yaml (+5 -11)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 12153,
+      "title": "fix: break shard ties by project, file, and pool",
+      "url": "https://github.com/vitest-dev/vitest/pull/12153",
+      "author": "magurotuna",
+      "mergedAt": "2026-12-01T09:48:59Z",
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "This PR fixes `--shard` for a test file that runs in more than one project.\n\nBefore this PR, the file could run on two shards for one project and on no shard for the other project. Vitest does not report the skipped spec. With this PR, every machine sorts the specs in the same deterministic order, guaranteeing that each spec runs on exactly one shard.\n\n### Example\n\n`a.test.ts` runs in the projects `chromium` and `firefox`. Both specs have the same path hash, so they are next to each other after the sort. If the shard boundary falls between them, the result depends on the order in which each machine globbed the projects:\n\n```txt\n                          shard 1 | shard 2\nmachine 1: ... chromium:a.test.ts | firefox:a.test.ts ...\nmachine 2: ... firefox:a.test.ts  | chromium:a.test.ts ...\n```\n\nMachine 1 runs shard 1, and machine 2 runs shard 2. Both machines run `chromium:a.test.ts`, and no machine runs `firefox:a.test.ts`.\n\n### Cause and fix\n\n`BaseSequencer.shard()` sorts specs only by the hash of their path. For specs with the same hash, the sort keeps the input order. The input order follows the order in which the project globs finish. Glob results depend on file system timing, as #11340 showed for the files of one project, so this order can be different on each machine.\n\nThis PR sorts specs with the same hash by project name, module ID, and pool, the same order that `RandomSequencer.sort()` uses (#11926). Specs of different projects no longer compare equal, so the shards do \n…(truncated)",
+      "files": [
+        "packages/vitest/src/node/sequencers/BaseSequencer.ts (+14 -1)",
+        "packages/vitest/src/node/sequencers/RandomSequencer.ts (+1 -14)",
+        "test/unit/test/sequencers.test.ts (+37 -0)"
+      ],
+      "filesTotal": 3
+    },
+    {
+      "number": 12152,
+      "title": "refactor: classify bare bun module as a bun builtin",
+      "url": "https://github.com/vitest-dev/vitest/pull/12152",
+      "author": "btea",
+      "mergedAt": "2026-12-01T09:50:05Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "align https://github.com/vitejs/vite/pull/24228",
+      "files": [
+        "packages/vitest/src/utils/modules.ts (+3 -3)",
+        "test/unit/test/modules.test.ts (+37 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 12144,
+      "title": "feat: show module cache usage in the summary",
+      "url": "https://github.com/vitest-dev/vitest/pull/12144",
+      "author": "sheremet-va",
+      "mergedAt": "2026-12-01T09:50:42Z",
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "Adds a `Cache` row to the summary with the number of modules read from `fsModuleCache` and transformed in the run:\n\n```\n Test Files  4 passed (4)\n      Tests  312 passed (312)\n      Cache  209 from disk, 5 transformed\n   Start at  11:37:00\n   Duration  1.84s\n```\n\nThe first run also prints where the cache is saved. The row is not printed when the cache is disabled.",
+      "files": [
+        "packages/vitest/src/node/cache/fsModuleCache.ts (+30 -0)",
+        "packages/vitest/src/node/core.ts (+1 -0)",
+        "packages/vitest/src/node/environments/transformService.ts (+5 -0)",
+        "packages/vitest/src/node/reporters/base.ts (+19 -0)",
+        "docs/config/fsmodulecache.md (+12 -0)",
+        "test/e2e/test/annotations.test.ts (+1 -1)",
+        "test/e2e/test/artifacts.test.ts (+4 -0)",
+        "test/e2e/test/fs-module-cache-summary.test.ts (+86 -0)",
+        "test/e2e/test/no-unexpected-logging.test.ts (+2 -0)",
+        "test/e2e/test/reporters/merge-reports.test.ts (+2 -0)"
+      ],
+      "filesTotal": 11
+    },
+    {
+      "number": 12135,
+      "title": "perf: share compile cache across forks on linux",
+      "url": "https://github.com/vitest-dev/vitest/pull/12135",
+      "author": "magurotuna",
+      "mergedAt": "2026-12-01T09:58:37Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "This PR turns on Node's compile cache by default for `forks` workers on Linux, for the duration of one run.\n\n### Before this PR\n\nWith `isolate: true`, each test file runs in a new Node process, and each process compiles Vitest and its dependencies again. Vitest uses the compile cache only if you set `NODE_COMPILE_CACHE` yourself (#10742).\n\n### After this PR\n\nVitest sets `NODE_COMPILE_CACHE` to a temporary directory for the workers, so later workers reuse the code that earlier workers compiled. Vitest deletes the directory when it closes, and tests do not see the variable.\n\nVitest does this only when a project runs at least 10 times as many test files as `maxWorkers`, because #10742 found that an empty cache can make small suites slower.\n\nWall time vs `main` on a Linux VM with Node 26:\n\n| Project | Test files | `maxWorkers: 3` | `maxWorkers: 11` |\n| --- | ---: | --- | --- |\n| [formbricks](https://github.com/formbricks/formbricks/tree/6fa661f909cd415a33710fdefb5af78097fd0672) | 1,483 | −7.6% | −11.9% |\n| [Vuetify](https://github.com/vuetifyjs/vuetify/tree/f607e153ab06201e2f856c64e5413737bef9aba6) | 81 | −15.1% | not enabled (fewer than 110 files) |\n| [kliveide](https://github.com/dotneteer/kliveide/tree/3296ae2a79c20d0ffe3600243bb013bce8745cc7) | 1,108 | −3.8% | no clear difference |\n| [js-test-runner-competition](https://github.com/ubugeeei-reproductions/js-test-runner-competition/tree/fb868f3754aecfa995d252e78992f6331d6617e5) (`fixture/tests/nomock`) | 500 | not measured | −3\n…(truncated)",
+      "files": [
+        "packages/vitest/src/node/pool.ts (+35 -1)",
+        "packages/vitest/src/runtime/workers/init-forks.ts (+6 -0)",
+        "docs/guide/improving-performance.md (+3 -1)",
+        "test/e2e/test/compile-cache.test.ts (+101 -2)"
+      ],
+      "filesTotal": 4
+    },
+    {
+      "number": 12045,
+      "title": "fix: clear stale imports when resetting modules (fix #12044)",
+      "url": "https://github.com/vitest-dev/vitest/pull/12045",
+      "author": "maschwenk",
+      "mergedAt": "2026-12-01T10:49:31Z",
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "fixes #12044\n\n`resetModules` kept `node.imports` from a module's previous evaluation. the module runner's circular-import check walks them, so after `vi.resetModules()` an import the module no longer made could still count as a cycle and hand its unfinished exports to an importer, and `experimental.recordDependencies` credited a file with modules an earlier file in the same fork had reached. it now clears `imports` too, like vite's `invalidateModule`, and still keeps the fetched `meta` and `map` as before\n\nthe new test makes a module stop importing its importer after `vi.resetModules()` and checks the importer waits for it. it fails on main in threads, forks and vmThreads and passes 10/10 repeats with this. `utils.spec.ts` also checks `imports` is cleared only for modules that get reset\n\n2,334 isolated test files from our app, run in reused forks by a custom pool: records 46% larger than V8 coverage of the same run and different every run on main, 0.0% larger and identical with this\n\ndrafted with an AI agent, reviewed by me",
+      "files": [
+        "packages/vitest/src/runtime/utils.ts (+1 -0)",
+        "test/unit/test/fixtures/reset-modules-cycle/x.ts (+16 -0)",
+        "test/unit/test/fixtures/reset-modules-cycle/y.ts (+3 -0)",
+        "test/unit/test/reset-modules-imports.test.ts (+45 -0)",
+        "test/unit/test/utils.spec.ts (+3 -1)"
+      ],
+      "filesTotal": 5
+    },
+    {
+      "number": 12157,
+      "title": "docs: add `UserConsoleLog` type",
+      "url": "https://github.com/vitest-dev/vitest/pull/12157",
+      "author": "hi-ogawa",
+      "mergedAt": "2026-12-01T10:51:40Z",
+      "hint": "other",
+      "release": "⏳ 未リリース",
+      "filesTotal": 4
+    },
+    {
+      "number": 12162,
+      "title": "chore(deps): update es-module-lexer to v3",
+      "url": "https://github.com/vitest-dev/vitest/pull/12162",
+      "author": "sheremet-va",
+      "mergedAt": "2026-12-01T12:39:48Z",
+      "hint": "other",
+      "release": "⏳ 未リリース",
+      "filesTotal": 8
+    },
+    {
+      "number": 12161,
+      "title": "fix(mocker): keep importOriginal() exports on parallel imports",
+      "url": "https://github.com/vitest-dev/vitest/pull/12161",
+      "author": "sheremet-va",
+      "mergedAt": "2026-12-01T13:09:18Z",
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "The placeholder of a manual or redirect mock shared one module node with the original module, and each fetch replaces the `meta` of its node. A plain import of the mocked module could replace the original `meta` after `importOriginal()` fetched it, so the original evaluated as an empty module. The placeholder now has its own node, and the paths that load the original go through `cachedRequest(..., true)`, so `isWaitingForFactory` still sees factory cycles.\n\nFixes #12006\nCloses #12007",
+      "files": [
+        "packages/vitest/src/runtime/moduleRunner/moduleMocker.ts (+1 -1)",
+        "packages/vitest/src/runtime/moduleRunner/moduleRunner.ts (+6 -5)",
+        "packages/vitest/src/runtime/moduleRunner/startVitestModuleRunner.ts (+5 -3)",
+        "test/e2e/test/mocking.test.ts (+38 -0)"
+      ],
+      "filesTotal": 4
+    },
+    {
+      "number": 12183,
+      "title": "docs: `renderAriaTree` typo",
+      "url": "https://github.com/vitest-dev/vitest/pull/12183",
+      "author": "AriPerkkio",
+      "mergedAt": "2026-12-02T08:57:33Z",
+      "hint": "other",
+      "release": "⏳ 未リリース",
+      "filesTotal": 1
+    }
+  ],
+  "errors": [],
+  "excluded": {
+    "bots": {
+      "renovate[bot]": 3,
+      "vitest-release-bot[bot]": 1
+    }
+  }
+}

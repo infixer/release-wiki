@@ -1,0 +1,403 @@
+{
+  "kind": "repo",
+  "repo": "vuejs/core",
+  "branch": "main",
+  "collectedAt": "2026-12-02T16:50:41Z",
+  "range": {
+    "from": "2026-11-30T01:13:54Z",
+    "to": "2026-12-02T16:50:41Z"
+  },
+  "maxPrs": 60,
+  "latest": {
+    "stable": {
+      "tag": "v3.5.46",
+      "publishedAt": "2026-11-20T08:18:41Z",
+      "url": "https://github.com/vuejs/core/releases/tag/v3.5.46"
+    },
+    "prerelease": {
+      "tag": "v3.6.0-rc.17",
+      "publishedAt": "2026-11-27T09:08:43Z",
+      "url": "https://github.com/vuejs/core/releases/tag/v3.6.0-rc.17"
+    }
+  },
+  "releasesInRange": [],
+  "prs": [
+    {
+      "number": 16515,
+      "title": "chore: improve regexp performance with non-capturing group",
+      "url": "https://github.com/vuejs/core/pull/16515",
+      "author": "btea",
+      "mergedAt": "2026-12-02T02:56:22Z",
+      "hint": "other",
+      "release": "⏳ 未リリース",
+      "filesTotal": 1
+    },
+    {
+      "number": 15864,
+      "title": "fix(shared): keep the leading dash for vendor-prefixed keys in stringifyStyle",
+      "url": "https://github.com/vuejs/core/pull/15864",
+      "author": "NgoQuocViet2001",
+      "mergedAt": "2026-12-02T07:32:19Z",
+      "labels": [
+        "ready to merge",
+        ":cake: p2-nice-to-have"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "`hyphenate()` never adds a dash before the first character, so camelCase vendor-prefixed keys lose it in `stringifyStyle`. This affects SSR (`ssrRenderStyle`) and compiler-dom's static stringification of constant `:style` bindings:\n\n```js\nh('p', { style: { display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 3 } }, 'text')\n// renderToString before: style=\"display:-webkit-box;webkit-box-orient:vertical;webkit-line-clamp:3;\"\n// after:                 style=\"display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;\"\n```\n\nBrowsers drop `webkit-line-clamp`, so the server HTML isn't clamped. Hydration keeps the server attribute, and the dev mismatch check compares it against the same wrong string, so nothing warns. Client-only builds are affected too: `<p :style=\"{ WebkitLineClamp: 2 }\">` works through `patchStyle`, but once 5 such siblings get stringified into `createStaticVNode` the output is `style=\"webkit-line-clamp:2;\"`.\n\nThis adds the dash back for keys that hyphenate to `webkit-`, `moz-` or `ms-`, the same prefixes runtime-dom's `autoPrefix` tries. Kebab keys like `-webkit-line-clamp` and `--custom` properties are unchanged. `hyphenate()` itself is left alone because props and events use it.\n\n- Ran: `pnpm vitest run --project \"unit*\"`: 183 files / 3903 tests pass. Both new tests fail on main.\n- Checked: `pnpm lint`, `pnpm check` and prettier on the changed files, all clean.\n\n## Summary by CodeRabbit\n\n* **Bug Fixes**\n  * Fixed serialization of ven\n…(truncated)",
+      "files": [
+        "packages/shared/src/normalizeProp.ts (+8 -1)",
+        "packages/server-renderer/__tests__/ssrRenderAttrs.spec.ts (+12 -0)",
+        "packages/shared/__tests__/normalizeProp.spec.ts (+15 -0)"
+      ],
+      "filesTotal": 3
+    },
+    {
+      "number": 15891,
+      "title": "fix(compiler-ssr): allow keyed children in v-for slots without slot props",
+      "url": "https://github.com/vuejs/core/pull/15891",
+      "author": "ValentinYoushkevich",
+      "mergedAt": "2026-12-02T07:33:17Z",
+      "labels": [
+        "ready to merge",
+        "scope: ssr",
+        ":hammer: p3-minor-bug"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "A component whose dynamic slots are rendered with `v-for` fails to compile for SSR when the slot has no props and its child has a `key`:\n\n```vue\n<Comp>\n  <template v-for=\"(text, name) in slots\" #[name]>\n    <span :key=\"name\">{{ text }}</span>\n  </template>\n</Comp>\n```\n\nThe client compiler accepts this template, and so does the SSR compiler once the slot declares props. Without props, SSR reports `<template v-for> key should be placed on the <template> tag`. To build the vnode fallback branch, the SSR compiler wraps the slot children in a `<template>` that gets `v-slot` only when the slot has props, so the v-for transform treats the wrapper as a `<template v-for>` fragment. Real example: [vue3-ele-form `EleFormInput.vue`](https://www.npmjs.com/package/vue3-ele-form/v/0.4.0/lib/components/EleFormInput.vue).\n\n[Playground](https://play.vuejs.org/#__SSR__eNplUMtqwzAQ/JVhe1ALrnVoehGyIc1ndEtRggKm0QNJMSnG/16UOAW3t92ZnYc00TbGdjxbUqTzIQ2xINtyjj37wcWQCnbBRRxTcBCtrEs9F+zZH4LPBfkUSkaHCUZBbEWDvYJ4E5jZa3nz7Ou5LtbFkym2Zw/oanWdgF8G4/MxpI7psdhLaeCNs08Y/C2ECQ/vFfpYdIDO0XioL/vdMVWKqZ8mVDXmWctK30PkOl8uBVY4NXR/Yv2RtaKWuFbqmAwT5H94v8B/TT9Hm/IQPCl6aV/bzYbmHxbCe2s=)\n\n## Summary by CodeRabbit\n\n* **Bug Fixes**\n  * Fixed compilation of slots that use `v-for` without slot props, preventing keyed children from generating incorrect context references and ensuring valid compilation.",
+      "files": [
+        "packages/compiler-ssr/src/transforms/ssrTransformComponent.ts (+3 -1)",
+        "packages/compiler-ssr/__tests__/ssrComponent.spec.ts (+10 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 15894,
+      "title": "fix(compiler-core): keep svg, math and foreignObject as blocks in stable v-for",
+      "url": "https://github.com/vuejs/core/pull/15894",
+      "author": "ValentinYoushkevich",
+      "mergedAt": "2026-12-02T07:33:51Z",
+      "labels": [
+        "ready to merge",
+        "scope: compiler",
+        ":hammer: p3-minor-bug"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "When `<svg>`, `<math>` or `<foreignObject>` is the element of a `v-for` over a constant source (`n in 5`, an array literal, a `const` from `<script setup>`), its children are patched in the parent's namespace. A star rating like `<svg v-for=\"n in 5\"><path :class=\"{ on: n <= rating }\"/></svg>` throws `Cannot set property className of SVGElement` ([playground](https://play.vuejs.org/#eNpNUNFOg0AQ/JXJGlONCqXFFzyI+h2bGDwOeim9I3cHtSH8u0GK+ja7M7Mz2ZHeui4aekUZCS+d7gK8Cn1XsNGnzrqAEU7VmFA7e8Jm6NWGjbTGB7gyaNMgnwV3yT0bES8nCjZsRFCnri2DKtgA4rMPwRq8ylbLY870Z17ALfZ4QMJUuDIoES/6xVvp4QcAwg8NhqfaupzJQBvsmZAd1WWemXDWVTjkTLuUCQelm0NYp0Gr87v9ypm22GKXYt5e7wJCaidbBTkLkh0T5GVFc1iynYNkW3qfM42wJoOB+O0/MSFeW8Z+aJbq8dJdxP++wUb4cGlneA0dUeu2zXBTVdULpnUfWfNLNbZdKBGvZnqkj0E5r62hjPbRc5SmNH0DN5CUrQ==)), IDL attributes such as `offset` keep their old values, and children mounted later by `v-if` are created as HTML elements.\n\nThese tags are forced into blocks for the namespace (#639), but a stable `v-for` drops the block unless `isBlockRequired` is set, and it isn't for them. Real cases: the hover rating in [OrderView.vue](resources/js/Pages/ClientOrders/OrderView.vue#L510-L518) throws on mouseover, and the gradient stars in [AdminProduct.vue](front/front-food-shop/src/pages/admin/AdminProduct.vue#L222-L242) stay empty after the product loads.\n\nThese tags now always mark themselves as `isBlockRequired`.\n\n## Summary by CodeRabbit\n\n* **Bug Fixes**\n  * Fixed an issue where updating dynamic classes inside keyed SVG\n…(truncated)",
+      "files": [
+        "packages/compiler-core/src/transforms/transformElement.ts (+11 -8)",
+        "packages/vue/__tests__/index.spec.ts (+21 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 15973,
+      "title": "fix(ssr): align template checkbox model handling",
+      "url": "https://github.com/vuejs/core/pull/15973",
+      "author": "edison1105",
+      "mergedAt": "2026-12-02T07:35:47Z",
+      "labels": [
+        "ready to merge",
+        "scope: ssr"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Follow-up to #15964, addressing checkbox v-model handling in compiled SSR templates.\n\n## Summary by CodeRabbit\n\n- **Bug Fixes**\n  - Improved server-rendered checkbox `v-model` behavior for custom true/false values.\n  - Correctly handles checkbox models using arrays, sets, scalar values, and dynamically typed inputs.\n  - Preserves distinctions between omitted and explicitly undefined values.\n  - Ensures unchecked checkbox props consistently report `checked: false`.",
+      "files": [
+        "packages/compiler-ssr/src/transforms/ssrVModel.ts (+22 -35)",
+        "packages/server-renderer/src/helpers/ssrVModelHelpers.ts (+22 -6)",
+        "packages/compiler-ssr/__tests__/ssrVModel.spec.ts (+22 -13)",
+        "packages/server-renderer/__tests__/ssrDirectives.spec.ts (+111 -0)",
+        "packages/server-renderer/__tests__/ssrVModelHelpers.spec.ts (+16 -2)"
+      ],
+      "filesTotal": 5
+    },
+    {
+      "number": 15959,
+      "title": "fix(watch): apply numeric deep to each of multiple sources",
+      "url": "https://github.com/vuejs/core/pull/15959",
+      "author": "mkantautas",
+      "mergedAt": "2026-12-02T07:39:39Z",
+      "labels": [
+        "ready to merge",
+        ":hammer: p3-minor-bug"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "**Problem**\n\nA numeric `deep` on multiple sources tracks one level less than the same `deep` on a single source. `watch([state], cb, { deep: 1 })` with `state = reactive({ a: { b: 1 } })` never runs `cb` on `state.a = { b: 2 }`, while `watch(state, cb, { deep: 1 })` does. With a ref or getter source, `watch([r], cb, { deep: 1 })` only reacts to `r.value` being replaced, not to `r.value.a = ...`.\n\n**Fix**\n\nFor multiple sources the getter returns an array of the source values, and `traverse` spends the first level of `depth` on that array. When `isMultiSource`, the traversal now starts at `depth + 1`, so the depth applies to each source. `deep: true` stays `Infinity`; `deep: false`, `0` and unset are unchanged.\n\n**Tests**\n\nAdded `api: watch > watching multiple sources depth` with a reactive, a ref and a getter source at `deep: 1`. On main it fails with `expected \"vi.fn()\" to be called 1 times, but got 0 times` after `state.a = { b: 3 }`. It passes with the fix.\n\n## Summary by CodeRabbit\n\n* **Bug Fixes**\n  * Corrected depth-limited deep watching for multiple sources so configured depth applies independently to each source.\n  * Nested changes beyond the configured depth no longer trigger watchers unexpectedly, while first-level replacements continue to trigger updates.\n\n* **Tests**\n  * Added coverage for depth-limited watching across reactive objects, refs, and getter sources.",
+      "files": [
+        "packages/reactivity/src/watch.ts (+3 -1)",
+        "packages/runtime-core/__tests__/apiWatch.spec.ts (+26 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 15958,
+      "title": "fix(hydration): continue from the node after a static vnode mismatch",
+      "url": "https://github.com/vuejs/core/pull/15958",
+      "author": "mkantautas",
+      "mergedAt": "2026-12-02T07:40:38Z",
+      "labels": [
+        ":cake: p2-nice-to-have",
+        "scope:hydration"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "**Problem**\n\nWhen a static vnode does not match the server DOM, the next sibling is mounted a second time. Server HTML `<div><span>bar</span></div>`, client `h('div', [createStaticVNode('<p>foo</p>', 1), h('span', 'bar')])`: after hydration the DOM is `<div><p>foo</p><span>bar</span><span>bar</span></div>` and an extra \"Hydration children mismatch\" warning is logged. The right result is `<div><p>foo</p><span>bar</span></div>` with a single node mismatch warning.\n\n**Fix**\n\nThe `Static` case in `hydrateNode` called `onMismatch()` without assigning its return value, so `hydrateNode` returned `null` and `hydrateChildren` treated the existing `<span>` as missing. It now assigns `nextNode = onMismatch()`, like the `Text`, `Comment` and `Fragment` cases.\n\n**Tests**\n\nAdded `SSR hydration > mismatch handling > static mismatch`. On main it fails with `expected '<div><p>foo</p><span>bar</span><span>bar</span></div>' to be '<div><p>foo</p><span>bar</span></div>'` and the unexpected \"Hydration children mismatch\" warning. It passes with the fix.\n\n## Summary by CodeRabbit\n\n- **Bug Fixes**\n  - Improved hydration handling when server-rendered content does not match expected static content.\n  - Preserved subsequent page elements during hydration after mismatched content is replaced.\n  - Added coverage to verify the mismatch warning and resulting rendered content.",
+      "files": [
+        "packages/runtime-core/src/hydration.ts (+1 -1)",
+        "packages/runtime-core/__tests__/hydration.spec.ts (+9 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 15987,
+      "title": "fix(teleport): mount missing hydration children within target anchors",
+      "url": "https://github.com/vuejs/core/pull/15987",
+      "author": "edison1105",
+      "mergedAt": "2026-12-02T07:56:39Z",
+      "labels": [
+        "ready to merge",
+        "scope: teleport",
+        "scope:hydration"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "close https://github.com/vuejs/core/issues/15937\n\n## Summary by CodeRabbit\n\n* **Bug Fixes**\n  * Improved hydration of Teleport content when server-rendered target anchors are missing, while preserving the app root and existing target content.\n  * Corrected child ordering and placement of empty text nodes and missing children during hydration, including within fragments.\n  * Preserved target anchors and trailing nodes when hydrating longer fragment lists, and corrected the warning shown for fragment child mismatches.",
+      "files": [
+        "packages/runtime-core/src/components/Teleport.ts (+6 -2)",
+        "packages/runtime-core/src/hydration.ts (+8 -3)",
+        "packages/runtime-core/__tests__/hydration.spec.ts (+249 -1)"
+      ],
+      "filesTotal": 3
+    },
+    {
+      "number": 15986,
+      "title": "fix(compiler-ssr): preserve SVG attribute casing",
+      "url": "https://github.com/vuejs/core/pull/15986",
+      "author": "edison1105",
+      "mergedAt": "2026-12-02T07:57:05Z",
+      "labels": [
+        "ready to merge",
+        "scope: ssr"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "## Summary by CodeRabbit\n\n* **Bug Fixes**\n  * Corrected server-rendered SVG attribute casing, including on SVG roots and child-component roots with inherited attributes.\n  * Fixed attribute handling for SVG `<title>` elements and prevented a bound `itemScope: false` attribute from appearing in rendered HTML.\n  * Improved rendering of SVG attributes when elements are parsed in the HTML namespace, preserving the expected casing for both merged and dynamically bound attributes.",
+      "files": [
+        "packages/compiler-ssr/src/transforms/ssrTransformElement.ts (+8 -2)",
+        "packages/compiler-ssr/__tests__/ssrElement.spec.ts (+39 -0)",
+        "packages/server-renderer/__tests__/ssrAttrFallthrough.spec.ts (+33 -0)"
+      ],
+      "filesTotal": 3
+    },
+    {
+      "number": 16056,
+      "title": "fix(transition): clean up in-out delayLeave hooks",
+      "url": "https://github.com/vuejs/core/pull/16056",
+      "author": "edison1105",
+      "mergedAt": "2026-12-02T08:03:11Z",
+      "labels": [
+        "ready to merge",
+        "scope: transition",
+        ":hammer: p3-minor-bug"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "## Summary by CodeRabbit\n\n* **Bug Fixes**\n  * Fixed cleanup of components using `in-out` transitions with `KeepAlive`, so switched or unmounted components are properly removed.\n  * Fixed cached components being pruned correctly when the `include` list changes, whether pruning occurs before or after the entering transition finishes. These fixes ensure component lifecycle behavior and the final rendered content remain consistent across transition timing and cache updates.",
+      "files": [
+        "packages/runtime-core/src/components/BaseTransition.ts (+2 -0)",
+        "packages/runtime-core/__tests__/components/BaseTransition.spec.ts (+97 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 16063,
+      "title": "fix(compiler-sfc): preserve full base URLs in srcset",
+      "url": "https://github.com/vuejs/core/pull/16063",
+      "author": "shuvroroy",
+      "mergedAt": "2026-12-02T08:04:45Z",
+      "labels": [
+        "ready to merge",
+        "scope: sfc",
+        ":hammer: p3-minor-bug"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "When `transformAssetUrls.base` is a full URL, the srcset transform passes it through `path.join`, which collapses `https://` to `https:/`. Protocol-relative bases likewise lose a leading slash. The generated image URLs can then resolve against the application's host instead of the CDN. In mixed srcset lists with `includeAbsolute: true`, the corrupted URL can also become an incorrect local asset import.\n\nReproduction:\n\n```js\nimport { compileTemplate } from '@vue/compiler-sfc'\n\nconst { code } = compileTemplate({\n  source: '',\n  filename: 'App.vue',\n  id: 'test',\n  transformAssetUrls: {\n    base: 'https://cdn.example.com/assets/',\n  },\n})\n\nconsole.log(code)\n```\n\nBefore:\n\n```js\nsrcset: \"https:/cdn.example.com/assets/small.png 1x, https:/cdn.example.com/assets/large.png 2x\"\n```\n\nAfter:\n\n```js\nsrcset: \"https://cdn.example.com/assets/small.png 1x, https://cdn.example.com/assets/large.png 2x\"\n```\n\nParse the base URL and keep its protocol and host separate while joining the path, following the existing asset URL transform. Bases without a host retain their existing path-joining behavior.\n\nAdd coverage for HTTP/HTTPS and protocol-relative bases, hosts with ports, bases with and without paths, `img` and `source`, density and width descriptors, mixed imported/external candidates, and parent paths with queries and fragments. Eight new regression cases fail before the fix; two path-only controls pass both before and after.\n\nValidation:\n\n- `pnpm exec vitest run --project 'unit*'` — 3,942 pa\n…(truncated)",
+      "files": [
+        "packages/compiler-sfc/src/template/templateUtils.ts (+17 -0)",
+        "packages/compiler-sfc/src/template/transformAssetUrl.ts (+2 -11)",
+        "packages/compiler-sfc/src/template/transformSrcset.ts (+6 -3)",
+        "packages/compiler-sfc/__tests__/templateTransformAssetUrl.spec.ts (+36 -0)",
+        "packages/compiler-sfc/__tests__/templateTransformSrcset.spec.ts (+112 -0)"
+      ],
+      "filesTotal": 5
+    },
+    {
+      "number": 16195,
+      "title": "fix(compiler-sfc): respect named expression scopes in props destructure",
+      "url": "https://github.com/vuejs/core/pull/16195",
+      "author": "edison1105",
+      "mergedAt": "2026-12-02T08:05:35Z",
+      "labels": [
+        "ready to merge",
+        "scope: sfc",
+        ":hammer: p3-minor-bug"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "fix https://github.com/vuejs/core/issues/16186\n\n## Summary by CodeRabbit\n\n* **Bug Fixes**\n  * Improved handling of destructured prop references in named class expressions. References within class names, superclass expressions, and class bodies now resolve correctly, while prop references in surrounding scopes continue to work as expected.",
+      "files": [
+        "packages/compiler-sfc/src/script/definePropsDestructure.ts (+22 -0)",
+        "packages/compiler-sfc/__tests__/compileScript/definePropsDestructure.spec.ts (+93 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 16397,
+      "title": "perf(reactivity): track reactive arrays once in traverse",
+      "url": "https://github.com/vuejs/core/pull/16397",
+      "author": "iammerlijn",
+      "mergedAt": "2026-12-02T08:06:14Z",
+      "labels": [
+        "ready to merge",
+        "scope: reactivity"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "`traverse()` reads `length` and every index of a reactive array through the proxy, so each item goes through the `get` trap and `track()`. One array gives a deep watcher N+1 deps.\n\nThis also runs on every render for each `deep: true` directive (`directives.ts:154-155`), and `vModelCheckbox` and `vModelSelect` are deep. So 100 checkboxes bound to an array of 20 selected items do 2,000 proxy reads and `track()` calls per re-render.\n\nNow a reactive, non-readonly, non-shallow array tracks `ARRAY_ITERATE_KEY` once, and `traverse()` reads the items from the raw array with `toReactive`. Refs stay refs, like in the `get` trap. `trigger()` already runs the `ARRAY_ITERATE_KEY` dep for every index SET/ADD/DELETE and every `length` change, so the watcher fires on the same changes. Readonly, shallow and plain arrays keep the old loop.\n\nThis is the same `ARRAY_ITERATE_KEY` that https://github.com/vuejs/core/pull/9511 added for the array methods, and the same pattern it suggested for `v-for`: read the raw array, track it once, and call `toReactive` in the loop.\n\nFor objects, the symbol keys now come from the raw object. Before, `getOwnPropertySymbols` hit the `ownKeys` trap a second time, right after `for...in`.\n\nProd builds, before and after in one process, 15 interleaved rounds, median µs per op (Node 24, M3 Pro, empty watch callback):\n\n| scenario | before | after | |\n|---|---|---|---|\n| `watch(reactive(100 numbers))`, change one item | 26.8 | 2.11 | -92 % |\n| `watch(reactive(100 objects)\n…(truncated)",
+      "files": [
+        "packages/reactivity/__benchmarks__/reactiveArray.bench.ts (+27 -0)",
+        "packages/reactivity/src/watch.ts (+25 -6)",
+        "packages/reactivity/__tests__/watch.spec.ts (+124 -0)"
+      ],
+      "filesTotal": 3
+    },
+    {
+      "number": 16436,
+      "title": "fix(runtime-core): release the unmounted owner of a watcher in a longer-lived scope",
+      "url": "https://github.com/vuejs/core/pull/16436",
+      "author": "edison1105",
+      "mergedAt": "2026-12-02T08:08:29Z",
+      "labels": [
+        "ready to merge",
+        ":hammer: p3-minor-bug"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "fix #16393\n\n## Summary by CodeRabbit\n\n* **New Features**\n  * Watch options now support an `onStop` callback, invoked after watcher cleanup when the watcher stops.\n* **Bug Fixes**\n  * Watchers created outside a component’s effect scope now release their component references when the component is disposed, helping prevent unnecessary retention.\n  * Improved error reporting for watcher cleanup and for watchers that outlive their owner.",
+      "files": [
+        "packages/reactivity/src/watch.ts (+11 -1)",
+        "packages/runtime-core/src/apiWatch.ts (+24 -1)",
+        "vitest.config.ts (+2 -0)",
+        "packages/runtime-core/__tests__/apiWatch.spec.ts (+250 -0)"
+      ],
+      "filesTotal": 4
+    },
+    {
+      "number": 16416,
+      "title": "fix(suspense): invalidate the discarded pending cycle on toggle back",
+      "url": "https://github.com/vuejs/core/pull/16416",
+      "author": "ondrhn",
+      "mergedAt": "2026-12-02T08:09:15Z",
+      "labels": [
+        "ready to merge",
+        "scope: suspense",
+        ":hammer: p3-minor-bug"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "When a `<Suspense>` boundary is pending on branch B and the user toggles back to the still-active branch A before B settles, and that same update mounts a new async child in A, the child renders but the boundary then calls `resolve()` with no pending branch: dev throws `suspense.resolve() is called without a pending branch.`, prod reads `transition` off `null`. Either way it surfaces as an unhandled rejection. A second symptom from the same leftover state: if the root is switched to a third sync branch while that child is still pending, the boundary never resolves and the new branch is never shown.\n\nIn `patchSuspense` (`packages/runtime-core/src/components/Suspense.ts`), the \"toggled back to current active branch\" path patches the active branch with the boundary as its parent suspense. `pendingBranch` is already set to the new branch at that point, so an async component first mounted in that patch goes through `registerDep` with `isInPendingSuspense === true`: `deps` becomes 1 and the instance records the current `pendingId`. The following `suspense.resolve(true)` clears `pendingBranch` but leaves both `deps` and `pendingId` as they were, so when the child settles `isPendingDep` is still true and `--deps === 0` resolves a boundary that no longer has a pending branch. This bumps `pendingId` and resets `deps` right after the forced resolve, the same way the \"toggled before pending tree is resolved\" path above it already invalidates a discarded cycle; the child then takes the pl\n…(truncated)",
+      "files": [
+        "packages/runtime-core/src/components/Suspense.ts (+7 -0)",
+        "packages/runtime-core/__tests__/components/Suspense.spec.ts (+79 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 16452,
+      "title": "fix(compiler-sfc): keep defineModel type for custom elements in prod",
+      "url": "https://github.com/vuejs/core/pull/16452",
+      "author": "ValentinYoushkevich",
+      "mergedAt": "2026-12-02T08:10:08Z",
+      "labels": [
+        "ready to merge",
+        "scope: sfc",
+        ":hammer: p3-minor-bug"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "In production, a typed `defineModel()` drops its runtime `type` unless the type includes `Boolean` (or `Function` with options). For a custom element this turns off number casting: `defineModel<number>()` in a `.ce.vue` gets `\"5\"` from `model-value=\"5\"`, while `defineProps<{ step: number }>()` in the same component gets `2`. Real example: [upmind-ui's number field](src/ui/number-field/NumberField.ce.vue#L62) is exported via `defineCustomElement`, so used from HTML its model receives a string after `vite build`. [Playground](https://play.vuejs.org/#__PROD__eNp9kN1KxDAQhV9lyIXdxd0Uf9aLmgZE9E7xAQKytlMtND82SUFK312S1jWu4lVmMifnfJmR3BhDB4+kIMxWfWscWHTecKFaaXTvYIQam1bhrbdOy7sOJSoHEzS9lpANHrOD9NHLF+zvW+zqZUzz5I5WSGe9UFXqZukcscpUVG+bIM82fyWvEsP1WiiWz9g8uDKH0nR7h1woAFa3AwzbNye7UpCMpeYgdY3ddth3HsuTd6/d9W4+wDo0y9X5fHCWp295JgjkPGQneWRDfv/1eK3Q7dVrKYizgnChKq2sgwgB5fLbhwC2sPLV+ktkem3sQfQUOjZG1gJmMUxR/t9CDE8yChhHcB8GdbMgTNNmqU7hDMow/26nieXmp02kSG0iJA1Q0SsWB6tkmPodL/F5wN62WpGCXNAdvbwi0yd2qu1d) (PROD mode).\n\n#8989 fixed the same thing for `defineProps` by keeping the inferred type when compiling a custom element. I added the same `ctx.isCE` check to `genModelProps`. Output for regular components and for dev builds doesn't change.\n\n## Summary by CodeRabbit\n\n* **Bug Fixes**\n  * Production builds of custom elements now preserve inferred types for model props, including numeric props with default values. This applies to both the default model and named models, keeping their prop options consistent\n…(truncated)",
+      "files": [
+        "packages/compiler-sfc/src/script/defineModel.ts (+3 -2)",
+        "packages/compiler-sfc/__tests__/compileScript/__snapshots__/defineModel.spec.ts.snap (+24 -0)",
+        "packages/compiler-sfc/__tests__/compileScript/defineModel.spec.ts (+16 -0)"
+      ],
+      "filesTotal": 3
+    },
+    {
+      "number": 16185,
+      "title": "fix(ssr): render attributes with bigint values",
+      "url": "https://github.com/vuejs/core/pull/16185",
+      "author": "ondrhn",
+      "mergedAt": "2026-12-02T08:11:17Z",
+      "labels": [
+        "ready to merge",
+        "scope: ssr",
+        ":hammer: p3-minor-bug"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "An attribute whose value is a BigInt is silently dropped from the server output. `h('div', { 'data-id': 10n, title: 10n }, 'x')` gives `<div data-id=\"10\" title=\"10\">x</div>` on the client but `<div>x</div>` from `renderToString`, and the same happens for `:data-id`, `:title`, `v-bind=\"obj\"` and `:[key]` in compiled templates. Hydration doesn't warn either, because the check goes through the same helper, so with `v-bind` or a dynamic key the attribute just stays missing after hydration until the value changes.\n\n`isRenderableAttrValue` in `packages/shared/src/domAttrConfig.ts` only accepted `string`, `number` and `boolean`, so `ssrRenderAttr` and `ssrRenderDynamicAttr` returned an empty string for bigint and never emitted the attribute, while on the client `setAttribute` and the dom property setter coerce it to `\"10\"`. Accepting `bigint` in that helper covers both SSR call sites and lines the hydration check in `hydration.ts` up with what the client renders; `escapeHtml` already handles bigint via its `'' + value` coercion. Boolean attributes are unaffected since `includeBooleanAttr` only tests truthiness, so `disabled: 0n` stays unset the same way it does on the client.\n\nThe helper was factored out for SSR and hydration to share in 81d307a1e, where bigint wasn't considered.\n\nfix #16184\n\n## Summary by CodeRabbit\n\n* **Bug Fixes**\n  * BigInt values now render correctly in HTML attributes, including decimal output for regular attributes and truthiness-based handling for boolean at\n…(truncated)",
+      "files": [
+        "packages/shared/src/domAttrConfig.ts (+8 -1)",
+        "packages/runtime-core/__tests__/hydration.spec.ts (+12 -0)",
+        "packages/server-renderer/__tests__/ssrRenderAttrs.spec.ts (+16 -0)"
+      ],
+      "filesTotal": 3
+    },
+    {
+      "number": 16079,
+      "title": "fix(ssr): treat webkitdirectory as a boolean attribute",
+      "url": "https://github.com/vuejs/core/pull/16079",
+      "author": "b84330808",
+      "mergedAt": "2026-12-02T08:11:54Z",
+      "labels": [
+        "ready to merge",
+        "scope: ssr"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "`webkitdirectory` is a boolean attribute (presence means \"pick a directory\"), but it is not in `isBooleanAttr`, so SSR renders a falsy binding as a string attribute:\n\n```vue\n<input type=\"file\" :webkitdirectory=\"allowFolders\" />\n\n```\n\nSSR output on `main`, both for compiled templates (`ssrRenderAttr`) and render functions (`ssrRenderAttrs`):\n\n```html\n<input type=\"file\" webkitdirectory=\"false\">\n```\n\nBrowsers only check whether the attribute is present, so this input becomes a directory picker (`input.webkitdirectory === true` in Chromium). Hydration doesn't patch this prop, so the attribute stays on the element after hydration. It is only corrected once the bound value changes.\n\nClient-only rendering is not affected: `webkitdirectory` is also the DOM property name, so `patchProp` sets it as a prop.\n\nThis adds `webkitdirectory` to `isBooleanAttr`, the same kind of change as #15627 (`playsinline`) and #15952 (`disablepictureinpicture` / `disableremoteplayback`). With it, SSR renders ` webkitdirectory` for truthy / `''` values and omits it for falsy ones. The dev hydration mismatch check now also covers this attribute.\n\nI used Claude Code to write this change.\n\n## Summary by CodeRabbit\n\n* **Bug Fixes**\n  * The `webkitdirectory` attribute now renders correctly: it is omitted when false and included when true or empty.",
+      "files": [
+        "packages/shared/src/domAttrConfig.ts (+1 -1)",
+        "packages/server-renderer/__tests__/ssrRenderAttrs.spec.ts (+6 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 16400,
+      "title": "perf(reactivity): read array flags once per instrumented method call",
+      "url": "https://github.com/vuejs/core/pull/16400",
+      "author": "iammerlijn",
+      "mergedAt": "2026-12-02T11:53:30Z",
+      "labels": [
+        "ready to merge",
+        "scope: reactivity"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "`toWrapped` called `isReadonly(target)` (a proxy get trap) for every element, and `isReactive(target)` too for `readonly(reactive(arr))`. The flags cannot change during one method call, so this reads them once per call and reuses the wrapper. Same idea as 03bdf56a in #15469 for `reactiveReadArray`.\n\n`find` and `findLast` wrap only the found item, so they still read the flags lazily.\n\nNo behavior change. Before/after builds gave identical output over 7 array kinds × 22 operations (sparse arrays, holes, lazy iterators after push, reduce with and without initial value, proxy identity, computed tracking). Added tests for readonly(reactive) and readonly element access through map, find, findLast, forEach, some, reduce, reduceRight and the iterators, plus two bench cases.\n\nInterleaved benchmark, computed re-evaluation, gain from two runs:\n\n| scenario | n=10 | n=100 | n=1,000 | n=10,000 |\n|---|---|---|---|---|\n| filter(x => x.done).length | 15 / 14 % | 19 / 18 % | 15 / 16 % | 15 / 20 % |\n| map(x => x.id) | 13 / 14 % | 12 / 18 % | 13 / 11 % | 18 / 6 % |\n| for...of sum | 17 / 16 % | 16 / 20 % | 16 / 11 % | 10 / 9 % |\n| find by id | 15 / 14 % | 16 / 15 % | 16 / 13 % | 16 / 17 % |\n| readonly(reactive).map | 52 / 51 % | 64 / 61 % | 63 / 61 % | 63 / 58 % |\n\nAt n=100, filter goes from 12.26 to 9.93 µs, and readonly(reactive).map goes from 39.1 to 14.1 µs.\n\nWhole component update (todo list of 100, `computed(() => todos.filter(t => !t.done))`, toggle one + nextTick, jsdom): 44.5 → 39.7 µs (\n…(truncated)",
+      "files": [
+        "packages/reactivity/__benchmarks__/reactiveArray.bench.ts (+33 -0)",
+        "packages/reactivity/src/arrayInstrumentations.ts (+22 -13)",
+        "packages/reactivity/__tests__/readonly.spec.ts (+63 -0)"
+      ],
+      "filesTotal": 3
+    }
+  ],
+  "errors": []
+}

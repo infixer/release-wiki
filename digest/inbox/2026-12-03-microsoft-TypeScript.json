@@ -1,0 +1,463 @@
+{
+  "kind": "repo",
+  "repo": "microsoft/TypeScript",
+  "branch": "main",
+  "collectedAt": "2026-12-02T16:50:41Z",
+  "range": {
+    "from": "2026-11-26T20:54:51Z",
+    "to": "2026-12-02T16:50:41Z"
+  },
+  "maxPrs": 60,
+  "latest": {
+    "stable": {
+      "tag": "v7.0.2",
+      "publishedAt": "2026-08-20T18:09:49Z",
+      "url": "https://github.com/microsoft/TypeScript/releases/tag/v7.0.2"
+    },
+    "prerelease": {
+      "tag": "v7.1-beta",
+      "publishedAt": "2026-10-20T17:38:20Z",
+      "url": "https://github.com/microsoft/TypeScript/releases/tag/v7.1-beta"
+    }
+  },
+  "releasesInRange": [],
+  "prs": [
+    {
+      "number": 65676,
+      "title": "Check public API for export completeness, fix missing exports",
+      "url": "https://github.com/microsoft/TypeScript/pull/65676",
+      "author": "andrewbranch",
+      "mergedAt": "2026-11-30T17:15:56Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Fixes #65625\n\nWe might expand this at some point, but for now the rules are\n\n- Every type transitively reachable from any public export of any public entrypoint must be directly reachable from _some_ public entrypoint.\n- Additionally, types transitively reachable from `CompilerOptions` must be exported from `\"typescript/async\"` (and sync is generated from async). This is the rule that catches #65625.\n\nI was initially going to write this as an eslint rule (and did, in https://github.com/microsoft/TypeScript/pull/65676/commits/d87dd7cdd5c0014c0c4029db493521cc7c0a4071), but that requires us to directly depend on functions from TS 6, since typescript-eslint wraps the TS 7 objects into TS 6-shaped wrappers. It's also much faster to use the native API directly and take advantage of request batching.",
+      "files": [
+        "Herebyfile.mjs (+17 -1)",
+        "eslint.config.mjs (+0 -1)",
+        "packages/typescript/scripts/checkPublicApi.ts (+529 -0)",
+        "packages/typescript/scripts/tsconfig.json (+9 -1)",
+        "packages/typescript/src/api/async/api.ts (+106 -37)",
+        "packages/typescript/src/api/async/types.ts (+1 -5)",
+        "packages/typescript/src/api/options.ts (+1 -1)",
+        "packages/typescript/src/api/printer.ts (+1 -2)",
+        "packages/typescript/src/api/proto.ts (+2 -1)",
+        "packages/typescript/src/api/sync/api.ts (+112 -43)"
+      ],
+      "filesTotal": 19
+    },
+    {
+      "number": 65716,
+      "title": "Fix enum exponentiation folding at the int64 boundary",
+      "url": "https://github.com/microsoft/TypeScript/pull/65716",
+      "author": "ahejlsberg",
+      "mergedAt": "2026-11-30T19:11:14Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "TypeScript 7 can fold `(2 ** 63) ** 3` in an enum to a negative value because the positive base is converted to an out-of-range `int64`.\n\n- **Fix:** Exclude `2 ** 63` from the exact-integer exponentiation path; preserve `-2 ** 63` as a valid endpoint.\n- **Coverage:** Add boundary cases for odd and even exponents, negative bases, and enum JavaScript and declaration emit.\n\n- Fixes #65703",
+      "files": [
+        "tsc/internal/jsnum/jsnum.go (+3 -2)",
+        "tsc/internal/jsnum/jsnum_test.go (+7 -0)",
+        "tsc/testdata/baselines/reference/compiler/enumExponentiationInt64Boundary.js (+32 -0)",
+        "tsc/testdata/baselines/reference/compiler/enumExponentiationInt64Boundary.symbols (+22 -0)",
+        "tsc/testdata/baselines/reference/compiler/enumExponentiationInt64Boundary.types (+56 -0)",
+        "tsc/testdata/tests/cases/compiler/enumExponentiationInt64Boundary.ts (+9 -0)"
+      ],
+      "filesTotal": 6
+    },
+    {
+      "number": 65737,
+      "title": "Fix module resolution fallback to declaration files of content mapper extensions outside their `include` patterns so `allowArbitraryExtensions` can still work",
+      "url": "https://github.com/microsoft/TypeScript/pull/65737",
+      "author": "andrewbranch",
+      "mergedAt": "2026-11-30T19:57:20Z",
+      "labels": [
+        "Author: Team",
+        "For Milestone Bug"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Fixes #65697\n\nWhen an import resolves to a file with an extension registered by a content mapper:\n\n- previously: use the source file as a resolution result, then later, check that the content mapper registration's `include` allows it to be included in the program.\n- with this PR: check content mapper `include` status during module resolution and fall back to declaration file resolution (if `allowArbitraryExtensions` is enabled) if the source file doesn't match a content mapper `include`.",
+      "files": [
+        "tsc/internal/api/module_resolution.go (+1 -0)",
+        "tsc/internal/api/session_module_resolution_test.go (+11 -6)",
+        "tsc/internal/checker/checker.go (+2 -0)",
+        "tsc/internal/compiler/contentmapper_test.go (+55 -17)",
+        "tsc/internal/compiler/fileloader.go (+6 -5)",
+        "tsc/internal/contentmapper/filematcher.go (+8 -3)",
+        "tsc/internal/ls/sourcedefinition.go (+5 -4)",
+        "tsc/internal/module/cache.go (+18 -14)",
+        "tsc/internal/module/resolver.go (+48 -10)",
+        "tsc/internal/module/resolver_test.go (+42 -0)"
+      ],
+      "filesTotal": 30
+    },
+    {
+      "number": 65740,
+      "title": "[API] Union origin and unique symbols",
+      "url": "https://github.com/microsoft/TypeScript/pull/65740",
+      "author": "andrewbranch",
+      "mergedAt": "2026-11-30T20:08:16Z",
+      "labels": [
+        "Author: Team",
+        "For Milestone Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Fixes #64533",
+      "files": [
+        "packages/typescript/src/api/async/api.ts (+18 -0)",
+        "packages/typescript/src/api/async/types.ts (+11 -0)",
+        "packages/typescript/src/api/proto.generated.ts (+7 -0)",
+        "packages/typescript/src/api/sync/api.ts (+31 -0)",
+        "packages/typescript/src/api/sync/types.ts (+14 -0)",
+        "tsc/internal/api/proto.go (+15 -0)",
+        "tsc/internal/api/session.go (+7 -0)",
+        "tsc/internal/checker/types.go (+4 -0)",
+        "packages/typescript/test/async/api.test.ts (+100 -0)",
+        "packages/typescript/test/sync/api-generators.test.ts (+4 -0)"
+      ],
+      "filesTotal": 11
+    },
+    {
+      "number": 65720,
+      "title": "Preserve nested CommonJS bindings in declaration emit",
+      "url": "https://github.com/microsoft/TypeScript/pull/65720",
+      "author": "ecryptoguru",
+      "mergedAt": "2026-11-30T20:15:19Z",
+      "labels": [
+        "For Backlog Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Fixes #65628.\n\nIn CommonJS JavaScript, destructuring `require()` into a nested object or array could emit an export with no declaration. Only direct bindings can become named imports. The existing fallback now emits typed declarations for the other bindings and keeps the direct imports.\n\nThe regression case covers nested objects and arrays alongside a direct binding, plus a declaration with only a nested binding. With a compiler built from `main`, a separate consumer of the emitted declarations reported TS2304 for the dropped names. The consumer type checks after this change. Focused declaration baselines, `hereby tidy`, and `hereby check:format` passed.\n\nThe full `hereby validate --all` run passed on macOS with `TMPDIR` set to its resolved path under `/private/tmp`. This included the compiler, extension, native and WebAssembly API, code generation, smoke, lint, and formatting checks. `hereby tidy` left the branch clean.\n\nPrepared with Codex assistance.",
+      "files": [
+        "tsc/internal/transformers/declarations/transform.go (+2 -3)",
+        "tsc/testdata/baselines/reference/compiler/declarationEmitCommonjsRequireNestedBinding.js (+32 -0)",
+        "tsc/testdata/baselines/reference/compiler/declarationEmitCommonjsRequireNestedBinding.symbols (+60 -0)",
+        "tsc/testdata/baselines/reference/compiler/declarationEmitCommonjsRequireNestedBinding.types (+74 -0)",
+        "tsc/testdata/tests/cases/compiler/declarationEmitCommonjsRequireNestedBinding.ts (+20 -0)"
+      ],
+      "filesTotal": 5
+    },
+    {
+      "number": 65681,
+      "title": "Match document highlights by file path",
+      "url": "https://github.com/microsoft/TypeScript/pull/65681",
+      "author": "mhmdazkanfl",
+      "mergedAt": "2026-11-30T20:26:07Z",
+      "labels": [
+        "For Backlog Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Fixes #64758\n\n## Analysis\n\n`textDocument/documentHighlight` filters results by comparing URI strings. A client can send `file:///tmp/a@b/proj/x.ts` while the server generates `file:///tmp/a%40b/proj/x.ts` for the same file. The strings differ, so the filter drops all three highlights. Windows drive URIs can have the same problem when the drive letter case or colon encoding differs.\n\n## Fix\n\nCompare the `DocumentUri.PathKey` values for the request and result URIs. Use the language service's case sensitivity so the filter follows the same path rules as project lookup.\n\nThe LSP regression test covers a literal `@` in a directory name, a percent-encoded filename, and a Windows drive URI. Each case checks the three expected highlight ranges in any order.\n\n## Validation\n\n* [x] `npx hereby validate -all`\n* [x] `npx hereby test`\n* [x] `npx hereby tidy`\n* [x] `npx hereby lint`\n* [x] `npx hereby check:format`\n* [x] `git diff --exit-code`",
+      "files": [
+        "tsc/internal/ls/documenthighlights.go (+3 -1)",
+        "tsc/internal/lsp/server_documenthighlight_test.go (+82 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 65685,
+      "title": "Limit --generateTrace display text to anonymous and literal types",
+      "url": "https://github.com/microsoft/TypeScript/pull/65685",
+      "author": "MartinFerret",
+      "mergedAt": "2026-11-30T20:26:07Z",
+      "labels": [
+        "For Backlog Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Fixes #65568\n\nComputing display text for unions, intersections and template literal types makes the checker resolve types that checking never needed. On type-fest's merge-deep.d.ts, printing one template literal type over a deferred conditional type creates types until memory runs out.\n\nMatch the TypeScript 5.9 rule and only compute display text for anonymous object types and literal types.\n\nThe trace format is unchanged: unions, intersections and template literal types no longer get the optional `display` field, as in 5.9.\n\n| Run (repro from #65568, macOS arm64) | Peak RSS | Result |\n|---|---|---|\n| main, --generateTrace | 4,228 MB | killed at the 4 GB cap |\n| this PR, --generateTrace | 513–560 MB | completes in 1 s |\n| 5.9.3, --generateTrace | 549 MB | completes |\n\nThis reverts the intended extension of `display` to unions, intersections and template literals. Keeping it for unions and intersections only still completes, but peaks at about 1.45 GB on this repro.\nI can go another way if you'd rather keep that extension.\n\n`TypeToString` on this type blows up outside tracing too, this PR only avoids triggering it from the trace dump.\n\nI added a TestGenerateTrace scenario based on the shape of type-fest's `_Absolute`, the existing generateTrace baselines only lose `display` on unions (43) and template literals (5). `npx hereby validate` passes.",
+      "files": [
+        "tsc/internal/checker/tracer.go (+6 -6)",
+        "tsc/internal/execute/tsctests/tsc_test.go (+26 -0)",
+        "tsc/testdata/baselines/reference/tsc/generateTrace/generateTrace-computes-display-text-only-for-anonymous-and-literal-types.js (+224 -0)",
+        "tsc/testdata/baselines/reference/tsc/generateTrace/generateTrace-creates-index-signature-sibling-types-in-a-stable-order.js (+10 -10)",
+        "tsc/testdata/baselines/reference/tsc/generateTrace/generateTrace-creates-static-index-signature-sibling-types-in-a-stable-order.js (+8 -8)",
+        "tsc/testdata/baselines/reference/tsc/generateTrace/generateTrace-creates-types-in-a-stable-order.js (+10 -10)",
+        "tsc/testdata/baselines/reference/tsc/generateTrace/generateTrace-generates-types-file.js (+9 -9)",
+        "tsc/testdata/baselines/reference/tsc/generateTrace/generateTrace-with-multiple-files-and-complex-types.js (+11 -11)"
+      ],
+      "filesTotal": 8
+    },
+    {
+      "number": 64952,
+      "title": "Fix declaration emit crash on inaccessible heritage types",
+      "url": "https://github.com/microsoft/TypeScript/pull/64952",
+      "author": "chengchuu",
+      "mergedAt": "2026-11-30T20:34:12Z",
+      "labels": [
+        "For Backlog Bug"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nFixes #64666\n\nReport inaccessible heritage types instead of crashing during declaration emit. Recognize heritage type references as diagnostic contexts, preserve the enclosing context for class expressions, and use TS4082 for unnamed default-exported implementing classes to avoid malformed TS4019 messages.\n\nAdded regression coverage for interface `extends`, class `implements`, an inaccessible type argument, named and anonymous class expressions, and an unnamed default-exported class declaration.\n\n### Reproduction\n\nThe [standalone reproduction](https://github.com/chengchuu/reproductions/tree/main/typescript/declaration-emit-missing-diagnostic-context) prints `panic: Diagnostic emitted without context` and exits 2. The compiler should report diagnostics for the invalid input without crashing.\n\n## Validation\n\nThe change has two commits:\n\n1. `491a67023d` — Add regression coverage for inaccessible heritage types. The focused test reproduces `Diagnostic emitted without context` on the unfixed compiler. It intentionally fails before baselines can be generated.\n2. `4d8271988e` — Report inaccessible heritage types instead of crashing. This commit applies the fix and adds the corrected diagnostic, emit, type, and symbol baselines. The focused test passes.\n\nI manually ran these checks from the repository root on macOS ARM64. All passed:\n\n```bash\ngo -C ./tsc test \\\n  -run='TestLocal/(declarationEmitInaccessibleHeritageType|declarationEmitExpressionInExtends|declarationEmitFor\n…(truncated)",
+      "files": [
+        "tsc/internal/transformers/declarations/diagnostics.go (+9 -2)",
+        "tsc/internal/transformers/declarations/util.go (+3 -0)",
+        "tsc/testdata/baselines/reference/compiler/declarationEmitInaccessibleHeritageType.errors.txt (+63 -0)",
+        "tsc/testdata/baselines/reference/compiler/declarationEmitInaccessibleHeritageType.js (+50 -0)",
+        "tsc/testdata/baselines/reference/compiler/declarationEmitInaccessibleHeritageType.symbols (+53 -0)",
+        "tsc/testdata/baselines/reference/compiler/declarationEmitInaccessibleHeritageType.types (+45 -0)",
+        "tsc/testdata/tests/cases/compiler/declarationEmitInaccessibleHeritageType.ts (+26 -0)"
+      ],
+      "filesTotal": 7
+    },
+    {
+      "number": 65732,
+      "title": "Report tsconfig errors and exit non-zero for `tsc --showConfig`",
+      "url": "https://github.com/microsoft/TypeScript/pull/65732",
+      "author": "RyanCavanaugh",
+      "mergedAt": "2026-11-30T21:03:17Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "When `tsconfig.json` had option errors, `tsc --showConfig` dropped them. It printed the options that did parse and exited 0. In 6.0, the same command reports the errors, prints nothing else, and exits 1.\n\n```jsonc\n// tsconfig.json\n{ \"compilerOptions\": { \"strict\": true, \"nonsense\": true } }\n```\n\n```\n$ tsc -p tsconfig.json --showConfig\n# before: {\"compilerOptions\": {\"strict\": true}, \"files\": [\"./a.ts\"]}   exit 0\n# after:  tsconfig.json(4,5): error TS5023: Unknown compiler option 'nonsense'.   exit 1\n```\n\n### Changes\n\n- **`tsc/internal/execute/tsc.go`**: In the `--showConfig` branch of `tscCompilation`, if the parsed config has `Errors`, report them and return `ExitStatusDiagnosticsPresent_OutputsSkipped` without printing the config. This is the same as 6.0's `configParseResult.errors` check.\n  - The check is on `Errors`, not `GetConfigFileParsingDiagnostics()`. 6.0 doesn't fail `--showConfig` on JSON syntax errors either, so a tsconfig with a syntax error still prints and exits 0.\n  - Errors now caught include TS5023, TS6046, TS5024, TS5083 and TS18003 (\"No inputs were found\").\n- **Tests**: New `TestShowConfig` cases for an unknown option, an invalid enum value, a wrong value type, and a missing `extends`.\n\n### Not in this PR\n\n`\"pretty\"` set in tsconfig is ignored when diagnostics are reported, for normal compiles as well as `--showConfig`. The reporter is rebuilt from the command-line options rather than the parsed config's (`tsc.go`, the reporter update after config parsing).\n…(truncated)",
+      "files": [
+        "tsc/internal/execute/tsc.go (+6 -0)",
+        "tsc/internal/execute/tsctests/showconfig_test.go (+54 -0)",
+        "tsc/testdata/baselines/reference/tsc/showConfig/Show-TSConfig-with-incorrect-compiler-option-type-in-config.js (+21 -0)",
+        "tsc/testdata/baselines/reference/tsc/showConfig/Show-TSConfig-with-incorrect-compiler-option-value-in-config.js (+21 -0)",
+        "tsc/testdata/baselines/reference/tsc/showConfig/Show-TSConfig-with-missing-extended-config.js (+18 -0)",
+        "tsc/testdata/baselines/reference/tsc/showConfig/Show-TSConfig-with-unknown-compiler-option-in-config.js (+22 -0)"
+      ],
+      "filesTotal": 6
+    },
+    {
+      "number": 65736,
+      "title": "Update PGO file",
+      "url": "https://github.com/microsoft/TypeScript/pull/65736",
+      "author": "jakebailey",
+      "mergedAt": "2026-11-30T21:31:06Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Latest file out of https://github.com/microsoft/typescript-benchmarking/actions/runs/46479177836",
+      "files": [
+        "tsc/cmd/tsc/default.pgo (+0 -0)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 65739,
+      "title": "Add ConditionalTypeRoot to API",
+      "url": "https://github.com/microsoft/TypeScript/pull/65739",
+      "author": "andrewbranch",
+      "mergedAt": "2026-11-30T21:37:39Z",
+      "labels": [
+        "Author: Team",
+        "For Milestone Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Fixes #64740",
+      "files": [
+        "packages/typescript/src/api/async/api.ts (+56 -0)",
+        "packages/typescript/src/api/async/types.ts (+20 -0)",
+        "packages/typescript/src/api/proto.generated.ts (+18 -0)",
+        "packages/typescript/src/api/sync/api.ts (+97 -0)",
+        "packages/typescript/src/api/sync/types.ts (+23 -0)",
+        "tsc/internal/api/proto.go (+21 -2)",
+        "tsc/internal/api/session.go (+43 -3)",
+        "tsc/internal/checker/types.go (+11 -2)",
+        "packages/typescript/test/async/api.test.ts (+34 -0)",
+        "packages/typescript/test/sync/api-generators.test.ts (+15 -0)"
+      ],
+      "filesTotal": 11
+    },
+    {
+      "number": 65734,
+      "title": "Fast-reject string/template literals against template literal targets",
+      "url": "https://github.com/microsoft/TypeScript/pull/65734",
+      "author": "jakebailey",
+      "mergedAt": "2026-11-30T23:37:49Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Checking whether a string literal or concrete template literal is related to a template literal target currently normalizes both types, probes the relation cache, runs template literal inference (creating intermediate literal types and instantiations), and caches the negative result. On codebases with many template literal targets such as sentry, most of these checks fail on literal prefix, suffix, or middle spans and bloat the relation cache with negative entries.\n\nSo, short-circuit definitely unrelated string literals and concrete template literals against template literal targets using their literal text spans, avoiding relation cache probes, intermediate type creation, and negative cache growth.\n\nSome benchmarks:\n\n- sentry: -6.15% cycles, -6.24% instructions, -7.67% total time (26.86s -> 24.80s), -8.86% check time (23.17s -> 21.12s), -11.9% instantiations (6.19M -> 5.46M), -53 MB memory (-2.6%), -15.7% allocs (41.55M -> 35.02M)\n- mui-docs: neutral cycles/instructions/total time, -2.24% check time\n- vscode: neutral cycles/instructions/total/check time\n\nWith 4 checkers on sentry: -23.4% instantiations (11.47M -> 8.78M), -212 MB memory (-7.8%), -33.5% allocs (73.70M -> 49.00M), and -18.4% total time (10.89s -> 8.89s).",
+      "files": [
+        "tsc/internal/checker/relater.go (+56 -0)",
+        "tsc/testdata/baselines/reference/compiler/templateLiteralFastReject.errors.txt (+165 -0)",
+        "tsc/testdata/baselines/reference/compiler/templateLiteralFastReject.js (+154 -0)",
+        "tsc/testdata/baselines/reference/compiler/templateLiteralFastReject.symbols (+276 -0)",
+        "tsc/testdata/baselines/reference/compiler/templateLiteralFastReject.types (+273 -0)",
+        "tsc/testdata/tests/cases/compiler/templateLiteralFastReject.ts (+95 -0)"
+      ],
+      "filesTotal": 6
+    },
+    {
+      "number": 65038,
+      "title": "Inline the common fast-fail of isSimpleTypeRelatedTo",
+      "url": "https://github.com/microsoft/TypeScript/pull/65038",
+      "author": "jakebailey",
+      "mergedAt": "2026-12-01T00:43:06Z",
+      "labels": [
+        "Domain: Performance",
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "isSimpleTypeRelatedTo is called up to twice for nearly every relation check, and in the overwhelmingly common case (relating two structured or instantiable types where the target is not a union) it walks a long list of primitive flag tests only to return false. The function was far too large to inline, so each of those checks also paid for a call.\n\nSplit it into a small wrapper that fits the inlining budget and rejects that case directly, and a worker holding the full logic. The worker additionally short-circuits two cases whose outcome is already decided by a couple of flag tests: two enum members of the same kind, and two structured or instantiable types (where only the unknown-like union check can apply). Results are unchanged.\n\nThanks @teamchong for finding this!",
+      "files": [
+        "tsc/internal/checker/relater.go (+18 -0)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 65745,
+      "title": "Fix issue in `getNarrowedTypeWorker`",
+      "url": "https://github.com/microsoft/TypeScript/pull/65745",
+      "author": "ahejlsberg",
+      "mergedAt": "2026-12-01T00:58:20Z",
+      "labels": [
+        "Author: Team",
+        "For Milestone Bug"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "This PR fixes a small behavioral difference in `getNarrowedTypeWorker` between TS 6.0 and 7.0.\n\nFixes #65735.",
+      "files": [
+        "tsc/internal/checker/flow.go (+2 -2)",
+        "tsc/testdata/baselines/reference/compiler/unionInstanceofClass.errors.txt (+20 -0)",
+        "tsc/testdata/baselines/reference/compiler/unionInstanceofClass.symbols (+33 -0)",
+        "tsc/testdata/baselines/reference/compiler/unionInstanceofClass.types (+30 -0)",
+        "tsc/testdata/tests/cases/compiler/unionInstanceofClass.ts (+13 -0)"
+      ],
+      "filesTotal": 5
+    },
+    {
+      "number": 65699,
+      "title": "Fix language service crash on super type arguments before a template literal",
+      "url": "https://github.com/microsoft/TypeScript/pull/65699",
+      "author": "jakebailey",
+      "mergedAt": "2026-12-01T05:27:56Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "This was found by fuzzing language service queries over `taggedTemplatesWithTypeArguments2.ts` as part of #65064.\n\nWhen `super<T>` is followed by a template literal, the parser drops the type arguments and builds the missing `super.` name after them, so the property access spans `<T>` without a node for that text. Document highlights or find-all-references on a type parameter named in that list then crash with \"did not expect KindPropertyAccessExpression to have KindIdentifier in its trivia\". TypeScript 6.0 builds the same tree and fails the same assertion.\n\nThe parser now ends the property access at `super` and keeps the type arguments as nodes on the tagged template, so references inside them resolve. The existing test now reports only TS1034 for these lines, and its emit is unchanged.",
+      "files": [
+        "tsc/internal/parser/parser.go (+17 -4)",
+        "tsc/testdata/baselines/reference/conformance/taggedTemplatesWithTypeArguments2.errors.txt (+15 -4)",
+        "tsc/testdata/baselines/reference/conformance/taggedTemplatesWithTypeArguments2.js (+4 -0)",
+        "tsc/testdata/baselines/reference/conformance/taggedTemplatesWithTypeArguments2.symbols (+9 -0)",
+        "tsc/testdata/baselines/reference/conformance/taggedTemplatesWithTypeArguments2.types (+19 -1)",
+        "tsc/testdata/baselines/reference/fourslash/documentHighlights/superTaggedTemplateTypeArgumentsNoCrash.baseline.jsonc (+36 -0)",
+        "tsc/testdata/baselines/reference/fourslash/findAllReferences/superTaggedTemplateTypeArgumentsNoCrash.baseline.jsonc (+36 -0)",
+        "tsc/internal/fourslash/tests/superTaggedTemplateTypeArgumentsNoCrash_test.go (+26 -0)",
+        "tsc/testdata/tests/cases/conformance/es6/templates/taggedTemplatesWithTypeArguments2.ts (+2 -0)"
+      ],
+      "filesTotal": 9
+    },
+    {
+      "number": 65619,
+      "title": "Build set instead of binary searching for denormalized origins",
+      "url": "https://github.com/microsoft/TypeScript/pull/65619",
+      "author": "jakebailey",
+      "mergedAt": "2026-12-01T19:36:19Z",
+      "labels": [
+        "Domain: Performance",
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "`CompareTypes` is designed in such a way that `CompareTypes(a, b) == 0` implies `a == b`, which means that anywhere we binary search a sorted array, it would also be valid to create a set of types and then search those.\n\nNormally that's not very helpful, since binary searching is typically faster. But when `getUnionTypeWorker` builds a denormalized origin type, it looks up each member of the new union in every named union it was built from. This can actually dominate check time, for example,  `crossProductUnionIntersectionRepeatedPropDeclarationsNoOOM1.ts`.\n\nSo in this case, we can build the set, then check membership. This makes this test drop from about 5.7s to 2.1s.\n\n(Note that this only works because `CompareTypes` ends with basically `a.id - b.id`, so two types of different IDs obviously cannot be the same by pointer, but this ordering is nondeterministic, something I am nearly done fixing in #65064. Thankfully, ordering does not matter for this one trick!)",
+      "files": [
+        "tsc/internal/checker/checker.go (+8 -1)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 65750,
+      "title": "Append decoded AST children into reserved list storage",
+      "url": "https://github.com/microsoft/TypeScript/pull/65750",
+      "author": "jakebailey",
+      "mergedAt": "2026-12-01T19:36:19Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "`allocNodeSlice` returns an empty slice with the requested cap, so needs to be appended to, not assigned to.",
+      "files": [
+        "tools/scripts/tsc/generate-encoder.ts (+2 -2)",
+        "tsc/internal/api/encoder/decoder_generated.go (+4 -4)",
+        "tsc/internal/api/encoder/decoder_test.go (+47 -0)"
+      ],
+      "filesTotal": 3
+    },
+    {
+      "number": 65555,
+      "title": "Also track increasing type IDs for base constraint walks",
+      "url": "https://github.com/microsoft/TypeScript/pull/65555",
+      "author": "jakebailey",
+      "mergedAt": "2026-12-01T21:22:20Z",
+      "labels": [
+        "Author: Team",
+        "For Backlog Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "This fix was pulled out of #65064 and reworked to work on main without the \"type generation\" thing.\n\n#65520 sort of fixes this but not really, it just hides the one specific case and not the root cause.\n\n---\n\nWhen the checker computes a base constraint, it walks the chain of nested constraints with a stack of the recursion identities it has passed through. Past ten levels, it stops as soon as a type's recursion identity is already on the stack, since an expanding instantiation like `Foo<T>` → `Foo<Foo<T>>` → … could otherwise go on forever.\n\nThis goes wrong for a chain of indexed accesses like `T[\"a\"][\"a\"]…[\"a\"]`. Each level's object type has the recursion identity of `T`, so a chain of ten or more stops the walk, even though it is finite. The base constraint is lost, and property accesses on the chain, and even on `T` itself, report false TS2339 errors. Base constraints already resolved aren't walked again, so whether the walk hits the limit depends on which declaration happens to be checked first.\n\nTo fix this, each stack frame also records the type's id, and a type only counts as a repeat if its id is at least that of the matching frame. Type ids are assigned in creation order, as `isDeeplyNestedType` already assumes. Each step of an expanding instantiation is created from the step before it, so it always has a higher id and still stops the walk. The object type of an indexed access is part of the access and was created before it, so its id is lower, and walking into it ne\n…(truncated)",
+      "files": [
+        "tsc/internal/checker/checker.go (+27 -5)",
+        "tsc/testdata/baselines/reference/compiler/deepIndexedAccessChainConstraint.symbols (+63 -0)",
+        "tsc/testdata/baselines/reference/compiler/deepIndexedAccessChainConstraint.types (+53 -0)",
+        "tsc/testdata/baselines/reference/compiler/deepIndexedAccessChainConstraintCheckOrder(checkorder=default).errors.txt (+0 -29)",
+        "tsc/testdata/baselines/reference/compiler/deepIndexedAccessChainConstraintCheckOrder(checkorder=default).symbols (+4 -0)",
+        "tsc/testdata/baselines/reference/compiler/deepIndexedAccessChainConstraintCheckOrder(checkorder=default).types (+5 -5)",
+        "tsc/testdata/baselines/reference/compiler/deepIndexedAccessChainConstraintCheckOrder(checkorder=isolated).errors.txt (+0 -29)",
+        "tsc/testdata/baselines/reference/compiler/deepIndexedAccessChainConstraintCheckOrder(checkorder=reverse).errors.txt (+0 -29)",
+        "tsc/testdata/baselines/reference/compiler/deepIndexedAccessChainConstraintCheckOrder(checkorder=reverse).symbols (+4 -0)",
+        "tsc/testdata/baselines/reference/compiler/deepIndexedAccessChainConstraintCheckOrder(checkorder=reverse).types (+5 -5)"
+      ],
+      "filesTotal": 14
+    },
+    {
+      "number": 65669,
+      "title": "Parse readonly.Something and keyof.Other",
+      "url": "https://github.com/microsoft/TypeScript/pull/65669",
+      "author": "weswigham",
+      "mergedAt": "2026-12-01T22:18:48Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Fixes an issue I noticed in the negated types PR where after adding `not` as a type operator, `not.Option` would fail to parse. These keywords (`keyof`, `readonly`, `unique`, `infer`, and later `not`) are all valid type names because they're all only contextual keywords, so generally we strive to parse them as types where they don't successfully parse as the keyword type operator.",
+      "files": [
+        "tsc/internal/parser/parser.go (+13 -0)",
+        "tsc/testdata/baselines/reference/compiler/typeOperatorNamespaceReferences.js (+61 -0)",
+        "tsc/testdata/baselines/reference/compiler/typeOperatorNamespaceReferences.symbols (+76 -0)",
+        "tsc/testdata/baselines/reference/compiler/typeOperatorNamespaceReferences.types (+56 -0)",
+        "tsc/testdata/tests/cases/compiler/typeOperatorNamespaceReferences.ts (+30 -0)"
+      ],
+      "filesTotal": 5
+    }
+  ],
+  "errors": []
+}

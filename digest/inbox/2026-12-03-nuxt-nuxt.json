@@ -1,0 +1,146 @@
+{
+  "kind": "repo",
+  "repo": "nuxt/nuxt",
+  "branch": "main",
+  "collectedAt": "2026-12-02T16:50:41Z",
+  "range": {
+    "from": "2026-11-29T23:49:26Z",
+    "to": "2026-12-02T16:50:41Z"
+  },
+  "maxPrs": 60,
+  "latest": {
+    "stable": {
+      "tag": "v4.7.1",
+      "publishedAt": "2026-11-30T15:57:07Z",
+      "url": "https://github.com/nuxt/nuxt/releases/tag/v4.7.1"
+    },
+    "prerelease": null
+  },
+  "releasesInRange": [
+    {
+      "tag": "v4.7.1",
+      "name": "v4.7.1",
+      "publishedAt": "2026-11-30T15:57:07Z",
+      "url": "https://github.com/nuxt/nuxt/releases/tag/v4.7.1",
+      "prerelease": false,
+      "body": "> v4.7.1 is the next patch release.\n\n## 👉 Changelog\n\n[compare changes](https://github.com/nuxt/nuxt/compare/v4.7.0...v4.7.1)\n\n### 🔥 Performance\n\n- **nuxt:** look up island client teleports once (#37300)\n- **nuxt:** reuse precomputed static app head across requests (#37274)\n- **vite-server,vite,kit:** build vite environments concurrently (#37265)\n- **nuxt:** drop identity map from `vforToArray` (#37273)\n\n### 🩹 Fixes\n\n- **kit,nuxt,nitro:** match trailing slashes in speculation rules (#37314)\n- **nuxt:** share `useCookie` refs created outside components (#37318)\n- **vite:** shim `require` calls left in the server build (#37319)\n- **nitro:** copy public assets before prerendering (#37312)\n- **nuxt,vite:** reference the `vite/client` and `rollup` types (#37310)\n- **nitro:** mount v2 middleware on `/` for every path (#37296)\n- **nitro:** keep nitro v2 `swr` default for compat cached functions (#37298)\n- **nitro:** give the in-process `event.node.res` `write` and `end` (#37263)\n- **nitro:** don't report route-less v2 handlers with `middleware: true` (#37247)\n- **nuxt:** keep the unset keys on the resolved options ([`4204a2a58`](https://github.com/nuxt/nuxt/commit/4204a2a58))\n- **nuxt:** prerender `generate.routes` with the Nitro v3 builder ([`cbc600324`](https://github.com/nuxt/nuxt/commit/cbc600324))\n- **nuxt:** keep the build directory name out of virtual module ids (#37308)\n- **nuxt:** preserve empty string `statusText` instead of falling through (#37302)\n- **vite:** ignore empty CSS sources when dropping stylesheet links (#37309)\n- **nuxt:** restore the entry script modulepreload (#37299)\n- **nuxt:** don't throw when `useAsyncData` and `useFetch` addons wrap promise methods on webkit 26 (#37250)\n- **vite-server:** match route rules a module declares a key for (#37297)\n- **vite:** resolve public assets from layer directories without nitro (#37293)\n- **kit:** count queued prerender routes when prerendering starts (#37290)\n- **nitro:** skip the spa index fallback when `/` is prerendered (#37289)\n- **nitro:** drain the previous dev worker on reload (#37255)\n- **nitro:** preserve return type in compat `defineEventHandler` (#37259)\n- **rsbuild,rspack,webpack:** report missing `typescript` + tsconfig for type checking (#37257)\n- **nitro:** expose `matchedRoute.path` to legacy handlers (#37253)\n- **nitro:** drop removed style blocks from dev ssr css (#37248)\n- **nitro:** keep dev server log context alive during streamed renders ([`214107d1a`](https://github.com/nuxt/nuxt/commit/214107d1a))\n- **nuxt:** widen `rolldown` peer range to match `unctx` ([`89b2ec593`](https://github.com/nuxt/nuxt/commit/89b2ec593))\n- **nuxt:** keep array positions when tree-shaking destructured bindings (#37254)\n- **nuxt:** expose `NuxtError` fields on `<NuxtErrorBoundary>` error type (#37256)\n- **nuxt:** drain pending schema watcher writes on close ([`071edfd0e`](https://github.com/nuxt/nuxt/commit/071edfd0e))\n- **nitro:** avoid duplicate prerendering of the SPA index (#37279)\n\n…(truncated)"
+    }
+  ],
+  "prs": [
+    {
+      "number": 37332,
+      "title": "docs: pin `typescript@6` when installing `vue-tsc`",
+      "url": "https://github.com/nuxt/nuxt/pull/37332",
+      "author": "myselfshravan",
+      "mergedAt": "2026-11-30T20:25:46Z",
+      "labels": [
+        "📚 documentation",
+        "5.x"
+      ],
+      "hint": "other",
+      "release": "⏳ 未リリース",
+      "filesTotal": 3
+    },
+    {
+      "number": 37338,
+      "title": "refactor(kit,nuxt,schema,vite)!: derive vite options in the vite builder",
+      "url": "https://github.com/nuxt/nuxt/pull/37338",
+      "author": "danielroe",
+      "mergedAt": "2026-12-01T19:18:36Z",
+      "labels": [
+        "♻️ refactor",
+        "5.x"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "### 🔗 Linked issue\n\nbuilds on #37288\n\n### 📚 Description\n\nthis is one of several PRs moving builder and Nitro defaults out of `nuxt/config` and into the package that uses them.\n\nthis one moves the Vite defaults Nuxt previously computed at config load into the builder. `nuxt.options.vite` only holds what the user, a layer or a module set, plus the objects and arrays modules write into.\n\nthose always exist and are typed that way (so modules don't need to initialise them):\n\n```ts\nnuxt.options.vite.plugins.push(myPlugin())\nnuxt.options.vite.optimizeDeps.include.push('my-module')\nnuxt.options.vite.define.__MY_MODULE__ = 'true'\n```\n\nreading one of Nuxt's defaults from `nuxt.options.vite` in a module gives undefined. the final config is available in the `vite:extendConfig` hook (or, of course, `configResolved` in a vite plugin.\n\n<br>\n<p align=\"center\"><a href=\"https://prlens.dev/s/nuxt/nuxt/37338?utm_source=github&amp;utm_medium=pr_description#architecture&amp;s=1\"><picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://prlens.dev/comment/cta/read-pr-faster-outline-dark.svg\"></picture></a>&nbsp;&nbsp;&nbsp;&nbsp;<a href=\"https://prlens.dev/s/nuxt/nuxt/37338?utm_source=github&amp;utm_medium=pr_description#data-flow\"><picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://prlens.dev/comment/cta/data-flow-outline-dark.svg\"></picture></a></p>",
+      "files": [
+        "packages/kit/src/internal/allowed-hosts.ts (+28 -0)",
+        "packages/kit/src/internal/index.ts (+2 -0)",
+        "packages/nitro-server/src/index.ts (+4 -14)",
+        "packages/nitro-server/src/vite.ts (+0 -2)",
+        "packages/nuxt/src/components/module.ts (+2 -3)",
+        "packages/nuxt/src/config/resolve/builders.ts (+14 -78)",
+        "packages/nuxt/src/config/resolve/core.ts (+4 -8)",
+        "packages/nuxt/src/core/builder.ts (+0 -1)",
+        "packages/nuxt/src/core/nuxt.ts (+6 -1)",
+        "packages/nuxt/src/core/template-diagnostics.ts (+2 -2)"
+      ],
+      "filesTotal": 45
+    },
+    {
+      "number": 37345,
+      "title": "fix(nuxt): merge default asset url tags -> structured `transformAssetUrls`",
+      "url": "https://github.com/nuxt/nuxt/pull/37345",
+      "author": "danielroe",
+      "mergedAt": "2026-12-01T21:57:21Z",
+      "labels": [
+        "🐛 bug",
+        "5.x"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "### 🔗 Linked issue\n\nspotted in https://github.com/nuxt/nuxt/pull/37338\n\n### 📚 Description\n\ncurrently, setting `vue.transformAssetUrls` to the `{ base, includeAbsolute, tags }` form drops the `tags` at config load.\n\nnow, we tell the two forms apart the same way the vue compiler and the Vite builder's `isTagConfig` do\n\n<br>\n<p align=\"center\"><a href=\"https://prlens.dev/s/nuxt/nuxt/37345?utm_source=github&amp;utm_medium=pr_description#architecture&amp;s=1\"><picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://prlens.dev/comment/cta/read-pr-faster-outline-dark.svg\"></picture></a></p>",
+      "files": [
+        "packages/nuxt/src/config/resolve/app.ts (+30 -7)",
+        "docs/1.getting-started/20.upgrade.md (+2 -0)",
+        "packages/nuxt/test/__snapshots__/options-resolution.test.ts.snap (+35 -0)",
+        "packages/nuxt/test/config/resolve.test.ts (+43 -0)",
+        "packages/nuxt/test/options-resolution.test.ts (+1 -0)"
+      ],
+      "filesTotal": 5
+    },
+    {
+      "number": 37346,
+      "title": "fix(webpack): give each style rule its own css-loader options",
+      "url": "https://github.com/nuxt/nuxt/pull/37346",
+      "author": "danielroe",
+      "mergedAt": "2026-12-01T22:17:51Z",
+      "labels": [
+        "🐛 bug",
+        "5.x"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "### 🔗 Linked issue\n\n### 📚 Description\n\npreviously the webpack-based builders mutated options objects between environments & rules\n\nthis ensures that there's a fresh options copy for each one.",
+      "files": [
+        "packages/webpack/src/presets/style.ts (+10 -14)",
+        "packages/webpack/test/style.test.ts (+72 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 37349,
+      "title": "refactor(nitro,nuxt,schema)!: derive nitro-only options in nitro server",
+      "url": "https://github.com/nuxt/nuxt/pull/37349",
+      "author": "danielroe",
+      "mergedAt": "2026-12-02T01:41:51Z",
+      "labels": [
+        "♻️ refactor",
+        "5.x"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "### 🔗 Linked issue\n\n#37288\n\n### 📚 Description\n\nthis moves nitro-only config resolution into `@nuxt/nitro-server`.\n\nsome config is applied after the `nitro:config` hook, so modules can still set config that reaches Nitro.\n\n`routeRules`, `prerender` and `runtimeConfig` stay shared with the `nitro` namespace, because lots of modules (`nuxt-security`, `@nuxtjs/sitemap` etc) read and reassign `nuxt.options.nitro.*`.\n\ntwo small changes:\n1. `nitro.runtimeConfig` is now merged into `runtimeConfig` (it used to be ignored)\n2. `prerender.routes` and `prerender.ignore` set in both places are now combined\n\nchecking `nitro.options` after `createNitro` before/after this PR, they're identical apart from the extra prerender route from combining both lists.\n\nchecking the public modules that read the `nitro` namespace, none of them read the values that move, so hopefully this is low-impact.\n\n<details>\n<summary>fixtures compared</summary>\n\n| fixture | config | result |\n| - | - | - |\n| basic | dev | identical |\n| basic | build | identical |\n| basic | prerendered build | identical |\n| minimal | prerendered build with top-level and `nitro` route rules, prerender options, tracing channels and a relative base URL | `prerender.routes` also has the top-level `/a` |\n| minimal | dev with `nitroLegacy: { h3: false }` | identical |\n\nmodules checked: `nuxt-security`, `@nuxtjs/sitemap`, `@nuxtjs/robots`, `@nuxtjs/seo`, `nuxt-seo-utils`, `nuxt-link-checker`, `nuxt-ai-ready`, `mdream`, NuxtHub and `rstore`.\n\n…(truncated)",
+      "files": [
+        "packages/nitro-server/src/compat.ts (+13 -6)",
+        "packages/nitro-server/src/index.ts (+15 -5)",
+        "packages/nitro-server/src/options.ts (+35 -0)",
+        "packages/nuxt/src/config/diagnostics.ts (+5 -0)",
+        "packages/nuxt/src/config/resolve/app.ts (+1 -1)",
+        "packages/nuxt/src/config/resolve/nitro.ts (+75 -37)",
+        "packages/nuxt/src/core/nuxt.ts (+0 -1)",
+        "packages/nuxt/src/pages/route-rules.ts (+1 -1)",
+        "packages/schema/src/types/config.ts (+2 -0)",
+        "docs/1.getting-started/17.prerendering.md (+1 -1)"
+      ],
+      "filesTotal": 20
+    }
+  ],
+  "errors": [],
+  "excluded": {
+    "bots": {
+      "renovate[bot]": 1
+    }
+  }
+}
