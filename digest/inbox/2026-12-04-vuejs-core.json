@@ -1,0 +1,187 @@
+{
+  "kind": "repo",
+  "repo": "vuejs/core",
+  "branch": "main",
+  "collectedAt": "2026-12-04T10:41:09Z",
+  "range": {
+    "from": "2026-12-02T11:53:30Z",
+    "to": "2026-12-04T10:41:09Z"
+  },
+  "maxPrs": 60,
+  "latest": {
+    "stable": {
+      "tag": "v3.5.47",
+      "publishedAt": "2026-12-03T07:08:42Z",
+      "url": "https://github.com/vuejs/core/releases/tag/v3.5.47"
+    },
+    "prerelease": {
+      "tag": "v3.6.0-rc.18",
+      "publishedAt": "2026-12-04T07:55:46Z",
+      "url": "https://github.com/vuejs/core/releases/tag/v3.6.0-rc.18"
+    }
+  },
+  "releasesInRange": [
+    {
+      "tag": "v3.5.47",
+      "name": "v3.5.47",
+      "publishedAt": "2026-12-03T07:08:42Z",
+      "url": "https://github.com/vuejs/core/releases/tag/v3.5.47",
+      "prerelease": false,
+      "body": "For stable releases, please refer to [CHANGELOG.md](https://github.com/vuejs/core/blob/main/CHANGELOG.md) for details.\nFor pre-releases, please refer to [CHANGELOG.md](https://github.com/vuejs/core/blob/minor/CHANGELOG.md) of the `minor` branch."
+    },
+    {
+      "tag": "v3.6.0-rc.18",
+      "name": "v3.6.0-rc.18",
+      "publishedAt": "2026-12-04T07:55:46Z",
+      "url": "https://github.com/vuejs/core/releases/tag/v3.6.0-rc.18",
+      "prerelease": true
+    }
+  ],
+  "prs": [
+    {
+      "number": 16480,
+      "title": "fix(compiler-ssr): support v-model on custom elements",
+      "url": "https://github.com/vuejs/core/pull/16480",
+      "author": "ondrhn",
+      "mergedAt": "2026-12-02T23:40:55Z",
+      "labels": [
+        "has workaround",
+        ":hammer: p3-minor-bug",
+        "scope: custom elements"
+      ],
+      "hint": "fix",
+      "release": "📦 v3.5.47",
+      "body": "`v-model` on a custom element compiles fine for the client but throws `v-model can only be used on <input>, <textarea> and <select> elements.` when compiled for the server, even with `isCustomElement` configured. `compiler-dom`'s `transformModel` has treated custom elements like `<input>` since 71c3c6e2a, but the SSR transform never picked that up, so a component that works in a client-only app fails to render under SSR setups like Nuxt.\n\n`ssrTransformModel` in `packages/compiler-ssr/src/transforms/ssrVModel.ts` branched on `node.tag === 'input'` / `'textarea'` / `'select'` and reported `X_V_MODEL_ON_INVALID_ELEMENT` for everything else, without ever consulting `context.isCustomElement`. It now takes the `<input>` path for custom elements too, so the static/dynamic `type` handling (text, radio, checkbox, file, `:type`) carries over unchanged. The dynamic `v-bind` + `v-model` merge branch in `ssrTransformElement.ts` was also `<input>`-only, which would have let `<my-input v-bind=\"obj\" v-model=\"x\">` compile while silently dropping `value`; it now covers custom elements as well, but only when a `v-model` is actually present so that the `v-text`/`v-html`/directive content override from #8112 still applies.\n\nMirrors the client-side behaviour added in 71c3c6e2a (#1699) and 0b3b1cfa4; `X_V_MODEL_ON_INVALID_ELEMENT` is unchanged for other native elements.\n\nfix #16479\n\n## Summary by CodeRabbit\n\n* **Bug Fixes**\n  * Server-rendered custom elements now correctly handle `v-model` bindings\n…(truncated)",
+      "files": [
+        "packages/compiler-ssr/src/transforms/ssrTransformElement.ts (+27 -16)",
+        "packages/compiler-ssr/src/transforms/ssrVModel.ts (+3 -1)",
+        "packages/compiler-ssr/__tests__/ssrVModel.spec.ts (+99 -2)",
+        "packages/server-renderer/__tests__/ssrCompilerOptions.spec.ts (+51 -0)"
+      ],
+      "filesTotal": 4
+    },
+    {
+      "number": 16183,
+      "title": "fix(runtime-dom): support .left/.right modifiers on dynamic event names",
+      "url": "https://github.com/vuejs/core/pull/16183",
+      "author": "ondrhn",
+      "mergedAt": "2026-12-02T23:42:27Z",
+      "labels": [
+        "ready to merge",
+        ":hammer: p3-minor-bug"
+      ],
+      "hint": "fix",
+      "release": "📦 v3.5.47",
+      "body": "`@[evt].left` with `evt = 'click'` never fires the handler, while `@click.left` on the same element works. The same happens with `@[evt].right` and `contextmenu`, and for mousedown / mouseup / pointer events. Keyboard events are unaffected.\n\nFor a dynamic event name the compiler cannot tell whether `left`/`right` means the mouse button or the arrow key, so `resolveModifiers` in `compiler-dom/src/transforms/vOn.ts` puts the modifier in both lists and emits `withKeys(withModifiers(fn, [\"left\"]), [\"left\"])`. At runtime the outer `withKeys` starts with `if (!('key' in event)) return`, which is true for a `MouseEvent`, so the event is dropped before the button guard in `withModifiers` ever runs. `withKeys` now lets a keyless event through when the modifier list holds the ambiguous `left`/`right` and leaves the button check to the inner `withModifiers`, which is what the static `@click.left` path already does. Keyless events without those modifiers are still dropped, so `@[evt].enter` with `evt = 'click'` keeps its current behavior; relaxing that too would be a separate change.\n\nThe double listing in the compiler dates back to 6b63ba2f4, which fixed static `.left`/`.right` handling; the dynamic-name runtime path was never covered.\n\nfix #16182\n\n## Summary by CodeRabbit\n\n* **Bug Fixes**\n  * Fixed combined left/right modifiers to filter mouse clicks by button while matching corresponding keyboard keys. Mixed mouse and key modifiers now accept either configured input, while key-only mo\n…(truncated)",
+      "files": [
+        "packages/runtime-dom/src/directives/vOn.ts (+42 -35)",
+        "packages/runtime-dom/__tests__/directives/vOn.spec.ts (+70 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 16165,
+      "title": "fix(compiler-core): reset pre and v-pre state when parsing starts",
+      "url": "https://github.com/vuejs/core/pull/16165",
+      "author": "lazerg",
+      "mergedAt": "2026-12-02T23:43:42Z",
+      "labels": [
+        "ready to merge",
+        "scope: compiler",
+        ":hammer: p3-minor-bug"
+      ],
+      "hint": "fix",
+      "release": "📦 v3.5.47",
+      "body": "close #16163\n\nIf a parse throws while inside a `v-pre` or `<pre>` element, the closing tag never runs, so `inPre`, `inVPre` and `currentVPreBoundary` stay set and the next template in the same process gets parsed as if it were still inside them. `reset()` now clears them, along with the tokenizer's `inVPre`.\n\n## Summary by CodeRabbit\n\n* **Bug Fixes**\n  * Parsing now correctly handles directives, interpolations, and text whitespace after a previous parse fails, including failures involving duplicate attributes in preformatted content. This prevents stale parser state from affecting subsequent parses.",
+      "files": [
+        "packages/compiler-core/src/parser.ts (+3 -0)",
+        "packages/compiler-core/src/tokenizer.ts (+1 -0)",
+        "packages/compiler-core/__tests__/parse.spec.ts (+19 -0)"
+      ],
+      "filesTotal": 3
+    },
+    {
+      "number": 15983,
+      "title": "fix(KeepAlive): only reset the current child's flags when pruning its own key",
+      "url": "https://github.com/vuejs/core/pull/15983",
+      "author": "edison1105",
+      "mergedAt": "2026-12-02T23:47:57Z",
+      "labels": [
+        "scope: keep-alive",
+        ":hammer: p3-minor-bug"
+      ],
+      "hint": "fix",
+      "release": "📦 v3.5.47",
+      "body": "## Summary by CodeRabbit\n\n* **Bug Fixes**\n  * Fixed a caching issue where pruning a pending component could prevent another cached component from being reactivated.\n  * Added regression coverage for cache behavior with pending async components.",
+      "files": [
+        "packages/runtime-core/src/components/KeepAlive.ts (+4 -1)",
+        "packages/runtime-core/__tests__/components/KeepAlive.spec.ts (+45 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 16104,
+      "title": "fix(compiler-sfc): skip factory for destructured function defaults of union-typed props",
+      "url": "https://github.com/vuejs/core/pull/16104",
+      "author": "asssslay",
+      "mergedAt": "2026-12-03T00:15:49Z",
+      "labels": [
+        "ready to merge",
+        "scope: sfc",
+        ":hammer: p3-minor-bug"
+      ],
+      "hint": "fix",
+      "release": "📦 v3.5.47",
+      "body": "With reactive props destructure, a function default on a prop whose type is a union that includes a function gets called, and the prop receives the function's return value:\n\n```vue\n<script setup lang=\"ts\">\nconst { getCount = () => 1 } = defineProps<{\n  getCount?: (() => number) | string\n}>()\n// getCount is the number 1 here, not the function\n</script>\n```\n\nThis compiles to `getCount: { type: [Function, String], required: false, default: () => 1 }`. At runtime, `resolvePropValue` only uses a function default as-is when `type === Function` exactly or `skipFactory` is set. Otherwise it calls the default as a factory, passing the props. In dev mode it also warns: `Invalid prop: type check failed for prop \"getCount\". Expected Function | String, got Number with value 1.`\n\nThe same props declared at runtime, `defineProps({ getCount: [Function, String] })`, already keep the function through the skip marker. So destructure semantics are clearly intended here.\n\n### Root cause\n\nIn `genDestructuredDefaultValue`, `skipFactory` is only set when there is no inferred type. The factory wrap is skipped whenever the inferred type *includes* `Function`. So for a union such as `[Function, String]`, a function default is neither wrapped nor marked `skipFactory`, and the runtime calls it. A non-literal object default such as `{}` on a `Function | object` prop isn't wrapped either, so every component instance shares that one object.\n\n### Fix\n\nThe compiler now distinguishes a sole `Function` type fro\n…(truncated)",
+      "files": [
+        "packages/compiler-sfc/src/script/defineProps.ts (+11 -5)",
+        "packages/compiler-sfc/__tests__/compileScript/__snapshots__/definePropsDestructure.spec.ts.snap (+21 -0)",
+        "packages/compiler-sfc/__tests__/compileScript/definePropsDestructure.spec.ts (+21 -0)"
+      ],
+      "filesTotal": 3
+    },
+    {
+      "number": 16548,
+      "title": "fix(runtime-dom): restore v-show display after hydration",
+      "url": "https://github.com/vuejs/core/pull/16548",
+      "author": "edison1105",
+      "mergedAt": "2026-12-03T07:24:03Z",
+      "labels": [
+        ":hammer: p3-minor-bug",
+        "scope:hydration"
+      ],
+      "hint": "fix",
+      "release": "📦 v3.6.0-rc.18",
+      "body": "close #16544\n\n## Summary by CodeRabbit\n\n* **Bug Fixes**\n  * Fixed hydration behavior so elements controlled by `v-show` correctly restore their intended display style when shown, including styles provided as strings, objects, or arrays and values marked `!important`.\n  * Fixed elements hidden during hydration to return to their authored display style when shown, rather than retaining an incorrect display value.",
+      "files": [
+        "packages/runtime-dom/src/directives/vShow.ts (+20 -4)",
+        "packages/runtime-core/__tests__/hydration.spec.ts (+99 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 16562,
+      "title": "perf(compiler-core): hoist lowercase tag name out of close-tag stack scan",
+      "url": "https://github.com/vuejs/core/pull/16562",
+      "author": "btea",
+      "mergedAt": "2026-12-04T01:03:20Z",
+      "labels": [
+        "scope: compiler"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "- Avoid repeatedly calling the same result within a for loop.\n- Remove unnecessary backslashes from the square brackets in a regular expression.\n\n## Summary by CodeRabbit\n\n* **Bug Fixes**\n  * Updated template parsing for closing tags and `v-for` expressions. Existing case-insensitive closing-tag matching is preserved; no change to the matching structure for `v-for` expressions is noted.",
+      "files": [
+        "packages/compiler-core/src/parser.ts (+3 -2)"
+      ],
+      "filesTotal": 1
+    }
+  ],
+  "errors": [],
+  "excluded": {
+    "bots": {
+      "renovate[bot]": 5,
+      "dependabot[bot]": 3
+    }
+  }
+}

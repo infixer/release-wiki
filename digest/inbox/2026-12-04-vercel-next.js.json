@@ -1,0 +1,720 @@
+{
+  "kind": "repo",
+  "repo": "vercel/next.js",
+  "branch": "canary",
+  "collectedAt": "2026-12-04T10:41:09Z",
+  "range": {
+    "from": "2026-12-02T15:35:42Z",
+    "to": "2026-12-04T10:41:09Z"
+  },
+  "maxPrs": 60,
+  "latest": {
+    "stable": {
+      "tag": "v16.5.0",
+      "publishedAt": "2026-12-02T16:19:47Z",
+      "url": "https://github.com/vercel/next.js/releases/tag/v16.5.0"
+    },
+    "prerelease": {
+      "tag": "v16.6.0-canary.2",
+      "publishedAt": "2026-12-03T23:51:43Z",
+      "url": "https://github.com/vercel/next.js/releases/tag/v16.6.0-canary.2"
+    }
+  },
+  "releasesInRange": [
+    {
+      "tag": "v16.6.0-canary.1",
+      "name": "v16.6.0-canary.1",
+      "publishedAt": "2026-12-03T00:00:55Z",
+      "url": "https://github.com/vercel/next.js/releases/tag/v16.6.0-canary.1",
+      "prerelease": true
+    },
+    {
+      "tag": "v16.6.0-canary.2",
+      "name": "v16.6.0-canary.2",
+      "publishedAt": "2026-12-03T23:51:43Z",
+      "url": "https://github.com/vercel/next.js/releases/tag/v16.6.0-canary.2",
+      "prerelease": true
+    }
+  ],
+  "prs": [
+    {
+      "number": 102024,
+      "title": "Process Turbopack rule-selected JS and TS modules like .js and .ts files",
+      "url": "https://github.com/vercel/next.js/pull/102024",
+      "author": "jimmyhmiller",
+      "mergedAt": "2026-12-02T16:28:31Z",
+      "labels": [
+        "Turbopack",
+        "created-by: Turbopack team",
+        "tests"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.6.0-canary.2",
+      "body": "### What?\n\nFiles matched by a Turbopack rule with `type: 'ecmascript'` or `type: 'typescript'` are now processed exactly like ordinary `.js` and `.ts` files, even when they use a custom extension. They get TypeScript lowering and all Next.js framework transforms.\n\n### Why?\n\nA rule like `'*.customts': { type: 'typescript' }` selected the TypeScript parser but skipped the transforms that turn TypeScript into runnable JavaScript. That breaks a native migration path for projects using `swc-loader` just to transpile TypeScript on custom extensions.\n\nThe same rules also skipped every Next.js transform. Selecting a module type ends rule processing, and configured rules run before framework rules. As a result, a `'use server'` module with a configured type that was imported from a Client Component shipped its action bodies to the browser instead of server references, and the actions were never registered on the server. `'use client'` modules with a configured type were not treated as client references either. This already affected `type: 'ecmascript'` on canary.\n\n### How?\n\nInstead of selecting a module type directly, the configured `ecmascript` and `typescript` types now set a content type on the source (`text/javascript` or `application/typescript`) and let it be processed again. This is the same approach the `bytes`, `text`, and `json` types already use. The built-in `.js` rule and the Next.js transform rules already match `text/javascript`. The built-in `.ts` rule and the Next.js \n…(truncated)",
+      "files": [
+        "crates/next-core/src/next_shared/transforms/mod.rs (+1 -0)",
+        "turbopack/crates/turbopack-ecmascript/src/content_type_source_transform.rs (+47 -0)",
+        "turbopack/crates/turbopack-ecmascript/src/lib.rs (+1 -0)",
+        "turbopack/crates/turbopack/src/lib.rs (+2 -9)",
+        "turbopack/crates/turbopack/src/module_options/mod.rs (+4 -5)",
+        "turbopack/crates/turbopack/src/module_options/module_rule.rs (+15 -19)",
+        "test/e2e/app-dir/configured-module-server-action/app/actions.customjs (+7 -0)",
+        "test/e2e/app-dir/configured-module-server-action/app/actions.customts (+7 -0)",
+        "test/e2e/app-dir/configured-module-server-action/app/client.tsx (+20 -0)",
+        "test/e2e/app-dir/configured-module-server-action/app/counter.customts (+12 -0)"
+      ],
+      "filesTotal": 24
+    },
+    {
+      "number": 101972,
+      "title": "Invalidate Turbopack loader output when directory entries change",
+      "url": "https://github.com/vercel/next.js/pull/101972",
+      "author": "jimmyhmiller",
+      "mergedAt": "2026-12-02T16:36:58Z",
+      "labels": [
+        "Turbopack",
+        "created-by: Turbopack team",
+        "tests"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.6.0-canary.2",
+      "body": "### What?\n\nAdd `this.fs.readdir` to Turbopack's webpack loader context and track the directory as a dependency.\n\n### Why?\n\nLoaders can discover their inputs by listing a directory. Turbopack did not expose this method, and a cached listing needs to be invalidated when files are added or removed, even if the loader does not call `addContextDependency`.\n\n### How?\n\nTrack the directory read before handing it to Node's `fs.readdir`, which still provides the entries and errors.\n\n### Verification\n\n- The new dev regression fails on unpatched canary and passes with the fix. It checks that adding and removing a file updates the rendered listing without restarting.\n- The new test also passed with Cache Components enabled. Two existing stat assertions timed out in the first combined run but passed in both candidate reruns.",
+      "files": [
+        "turbopack/crates/turbopack-node/js/src/transforms/transforms.ts (+5 -0)",
+        "turbopack/crates/turbopack-node/js/src/transforms/webpack-loaders.ts (+28 -0)",
+        "turbopack/crates/turbopack-node/src/transforms/webpack.rs (+45 -1)",
+        "test/e2e/app-dir/webpack-loader-readdir/webpack-loader-readdir.test.ts (+81 -0)"
+      ],
+      "filesTotal": 4
+    },
+    {
+      "number": 102720,
+      "title": "Show source frames for Go route compiler errors",
+      "url": "https://github.com/vercel/next.js/pull/102720",
+      "author": "timneutkens",
+      "mergedAt": "2026-12-02T18:54:55Z",
+      "labels": [
+        "Turbopack",
+        "created-by: Turbopack team",
+        "tests"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.6.0-canary.2",
+      "body": "### What?\n\nShow Go Route Handler compiler errors with the original file, line, and column and a code frame in the dev overlay and in `next build`. Add coverage for fixing a syntax error in dev and for reporting type errors in two routes during a build.\n\n### Why?\n\nCompiler output could point into a temporary Go overlay directory. In production, the same output could also be repeated for unrelated routes.\n\n### How?\n\nMap temporary Go compiler paths back to their source files and emit a Turbopack issue for each diagnostic with a usable source location. Keep the compiler text for diagnostics without a source location.\n\n### Verification\n\n- `cargo test -p turbopack-go --locked --lib`\n- Verified the existing recovery after a first Go compilation failure and the invalid handler signature diagnostic with the focused Turbopack dev and build suites.\n- Confirmed in Chromium that the dev overlay shows a Go error with a code frame, and ran `next build --turbopack` on a broken Go route to confirm the terminal output.",
+      "files": [
+        "crates/next-api/src/app.rs (+160 -8)",
+        "turbopack/crates/turbopack-go/src/lib.rs (+34 -10)",
+        "test/e2e/app-dir/native-route-go/native-route-go.test.ts (+83 -0)"
+      ],
+      "filesTotal": 3
+    },
+    {
+      "number": 100897,
+      "title": "Turbopack: track named bindings and evaluation across fragments",
+      "url": "https://github.com/vercel/next.js/pull/100897",
+      "author": "jimmyhmiller",
+      "mergedAt": "2026-12-02T19:15:04Z",
+      "labels": [
+        "Turbopack",
+        "created-by: Turbopack team"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.6.0-canary.2",
+      "body": "Avoid retaining unused internal exports for named-binding and evaluation-only fragment references.\n\nAdd regression coverage for unused export wiring, live bindings, and evaluation order.",
+      "files": [
+        "crates/next-core/src/next_client_reference/ecmascript_client_reference/ecmascript_client_reference_module.rs (+1 -0)",
+        "crates/next-core/src/next_server_utility/server_utility_reference.rs (+1 -0)",
+        "turbopack/crates/turbopack-core/src/module_graph/binding_usage_info.rs (+11 -3)",
+        "turbopack/crates/turbopack-core/src/reference/mod.rs (+1 -0)",
+        "turbopack/crates/turbopack-core/src/resolve/mod.rs (+11 -1)",
+        "turbopack/crates/turbopack-ecmascript/src/analyzer/imports.rs (+26 -2)",
+        "turbopack/crates/turbopack-ecmascript/src/async_chunk/proxy.rs (+1 -0)",
+        "turbopack/crates/turbopack-ecmascript/src/references/cjs.rs (+1 -0)",
+        "turbopack/crates/turbopack-ecmascript/src/references/emit_collect.rs (+1 -0)",
+        "turbopack/crates/turbopack-ecmascript/src/references/esm/base.rs (+28 -0)"
+      ],
+      "filesTotal": 22
+    },
+    {
+      "number": 100980,
+      "title": "Turbopack: read package.json main and alias fields through typed projections",
+      "url": "https://github.com/vercel/next.js/pull/100980",
+      "author": "lukesandberg",
+      "mergedAt": "2026-12-02T22:55:55Z",
+      "labels": [
+        "Turbopack",
+        "created-by: Turbopack team"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.6.0-canary.2",
+      "body": "## Summary\n\nWhen resolving into a package, the main fields (`main`, `module`, ...) and the alias field (`browser`) were read straight from the parsed `package.json`. Any edit to that file, such as to `scripts` or `dependencies`, therefore invalidated those resolutions.\n\nThey now go through per-field tasks, like the `exports` and `imports` fields already do:\n- `package_json_string_field(path, field)` returns the field's string\n- `package_json_alias_field(path, field)` returns the alias entries as typed values: `false` means ignore, a string is a request to resolve instead, and anything else is kept as JSON text for the existing error\n\nBoth tasks share a non-task helper for reading and projecting one field. Resolution still depends only on the small task results, so an edit to an unrelated field stops at them. Behavior is unchanged, including the \"invalid alias field value\" issue.\n\n## Verification\n\n- New tests `test_package_json_string_field_invalidation` and `test_package_json_alias_field_invalidation`: an edit to `scripts` doesn't re-run a reader of `main` or `browser`, and a change to that field does\n- A temporary whole-`package.json` dependency makes the alias-field test fail, as expected\n- `cargo test -p turbopack-core --lib resolve::`: 78 passed on Linux\n- `cargo test -p turbopack-tests --test execution -- resolving`: 33 passed, including `alias_field`, `self_reference` and `exports_field_pattern`\n- `cargo check --workspace --tests`, `cargo clippy -p turbopack-core --test\n…(truncated)",
+      "files": [
+        "turbopack/crates/turbopack-core/src/resolve/mod.rs (+290 -54)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 102570,
+      "title": "docs: parallel routes named slots require default.js (v16)",
+      "url": "https://github.com/vercel/next.js/pull/102570",
+      "author": "icyJoseph",
+      "mergedAt": "2026-12-02T23:12:53Z",
+      "labels": [
+        "created-by: Next.js team",
+        "Documentation"
+      ],
+      "hint": "other",
+      "release": "📦 v16.6.0-canary.2",
+      "filesTotal": 1
+    },
+    {
+      "number": 102390,
+      "title": "docs: recommend plain anchors for Route Handlers and downloads",
+      "url": "https://github.com/vercel/next.js/pull/102390",
+      "author": "icyJoseph",
+      "mergedAt": "2026-12-02T23:34:00Z",
+      "labels": [
+        "created-by: Next.js team",
+        "Documentation"
+      ],
+      "hint": "other",
+      "release": "📦 v16.6.0-canary.2",
+      "filesTotal": 3
+    },
+    {
+      "number": 102735,
+      "title": "fix(dev): serialize route watcher scans",
+      "url": "https://github.com/vercel/next.js/pull/102735",
+      "author": "lukesandberg",
+      "mergedAt": "2026-12-02T23:37:50Z",
+      "labels": [
+        "type: next",
+        "created-by: Turbopack team",
+        "tests"
+      ],
+      "hint": "fix",
+      "release": "📦 v16.6.0-canary.2",
+      "body": "### What?\n\nIn `next dev`, route rescans triggered by file changes no longer overlap. If files change while a scan is running, Next.js runs one more scan after it finishes, and that scan reads the latest filesystem state.\n\n### Why?\n\n`startWatcher` in `setup-dev-bundler.ts` registers an async Watchpack `aggregated` listener. Watchpack doesn't await listeners, and a scan awaits several times between reading the file snapshot and publishing route state (`propagateServerField`, static info reads, Turbopack/webpack updates, type generation). Scans can therefore overlap:\n\n- Each scan clears the shared `appFiles` / `pageFiles` / `staticMetadataFiles` / `devPageFiles` sets and refills them across awaits, so two scans can interleave writes into them.\n- An older scan can publish `appPathRoutes`, route definitions, middleware matchers, interception rewrites, dynamic routes, HMR add/remove events and route types after a newer one. A removed route or interceptor can then come back.\n\n### How?\n\nA small `serializeAndCoalesce` helper (`router-utils/serialize-and-coalesce.ts`) wraps the scan:\n\n- When idle, a trigger starts a scan right away.\n- While a scan runs, any number of triggers collapse into one trailing scan. The running scan's `finally` starts it, or marks the runner idle.\n- A failed scan still releases the runner, and its rejection is not swallowed.\n\nThe pending run uses the existing `createPromiseWithResolvers` shim, because `next` supports Node `>=20.9.0` and `Promise.withResolvers`\n…(truncated)",
+      "files": [
+        "packages/next/src/server/lib/router-utils/serialize-and-coalesce.ts (+46 -0)",
+        "packages/next/src/server/lib/router-utils/setup-dev-bundler.ts (+7 -1)",
+        "packages/next/src/server/lib/router-utils/serialize-and-coalesce.test.ts (+167 -0)"
+      ],
+      "filesTotal": 3
+    },
+    {
+      "number": 102726,
+      "title": "docs: describe use cache keys and persistence across deploys in 16.5",
+      "url": "https://github.com/vercel/next.js/pull/102726",
+      "author": "icyJoseph",
+      "mergedAt": "2026-12-03T00:14:36Z",
+      "labels": [
+        "created-by: Next.js team",
+        "Documentation"
+      ],
+      "hint": "other",
+      "release": "📦 v16.6.0-canary.2",
+      "filesTotal": 6
+    },
+    {
+      "number": 102754,
+      "title": "docs: clarify that cross-deploy reuse applies to every use cache function",
+      "url": "https://github.com/vercel/next.js/pull/102754",
+      "author": "icyJoseph",
+      "mergedAt": "2026-12-03T00:38:12Z",
+      "hint": "other",
+      "release": "📦 v16.6.0-canary.2",
+      "filesTotal": 3
+    },
+    {
+      "number": 102636,
+      "title": "Turbopack: rewrite url() references inside CSS image-set()",
+      "url": "https://github.com/vercel/next.js/pull/102636",
+      "author": "sokra",
+      "mergedAt": "2026-12-03T11:42:26Z",
+      "labels": [
+        "Turbopack",
+        "created-by: Turbopack team"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.6.0-canary.2",
+      "body": "### What?\n\nWith Turbopack, URLs inside `image-set()` in CSS were not rewritten to the emitted asset URL:\n\n```css\n.hero {\n  background-image: image-set(url('./img.png') type('image/png'));\n}\n```\n\nThe image was emitted to the static media output, but the CSS kept `./img.png`. That path resolves against the chunk directory and 404s. Plain `url('./img.png')` worked. URLs inside `image-set()` and `-webkit-image-set()`, both `url()` and plain-string options, are now rewritten like plain `url()`.\n\n### Why?\n\nlightningcss marks an `image-set()` option's image as `skip_type`, so it isn't part of the option's visited child types. Turbopack finds CSS references with a visitor that visits all types. It descends into the option, creates the reference and emits the asset. The visitor that later replaces the URLs only visits URLs, so lightningcss prunes `image-set()` options and the URL is never replaced.\n\n### How?\n\nThe URL replacer now also visits images and explicitly visits each `image-set()` option's image. Every other image goes through the normal child traversal. The replacer now covers the same URLs as the reference analysis.\n\n### Verification\n\n- New Turbopack execution test `css/image-set-url`. It covers `image-set(url(...) type(...))`, plain-string `image-set()` options with resolutions, and `-webkit-image-set(url(...))`. It fails for all 3 cases before the fix and passes after.\n- `cargo test -p turbopack-tests --test execution -- css` (all 18 CSS execution tests, including the exis\n…(truncated)",
+      "files": [
+        "turbopack/crates/turbopack-css/src/references/url.rs (+18 -2)",
+        "turbopack/crates/turbopack-tests/tests/execution/turbopack/css/image-set-url/input/image.png (+0 -0)",
+        "turbopack/crates/turbopack-tests/tests/execution/turbopack/css/image-set-url/input/index.js (+33 -0)",
+        "turbopack/crates/turbopack-tests/tests/execution/turbopack/css/image-set-url/input/style.css (+11 -0)"
+      ],
+      "filesTotal": 4
+    },
+    {
+      "number": 102718,
+      "title": "test: poll failed deploy build logs until the build failure is reported",
+      "url": "https://github.com/vercel/next.js/pull/102718",
+      "author": "sokra",
+      "mergedAt": "2026-12-03T11:43:58Z",
+      "labels": [
+        "created-by: Turbopack team",
+        "tests"
+      ],
+      "hint": "other",
+      "release": "📦 v16.6.0-canary.2",
+      "filesTotal": 4
+    },
+    {
+      "number": 100981,
+      "title": "next-core: read tsconfig compiler options through one typed projection",
+      "url": "https://github.com/vercel/next.js/pull/100981",
+      "author": "lukesandberg",
+      "mergedAt": "2026-12-03T11:52:21Z",
+      "labels": [
+        "Turbopack",
+        "created-by: Turbopack team",
+        "tests"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.6.0-canary.2",
+      "body": "## Summary\n\nThe TypeScript, decorators and JSX transform options each walked the tsconfig `extends` chain over raw JSON, one accessor per option. They now read one typed `TsConfigCompilerOptions` cell instead. It holds the options they use (`useDefineForClassFields`, `verbatimModuleSyntax`, `experimentalDecorators`, `emitDecoratorMetadata`, `jsxImportSource`), each taken from the nearest config in the chain that sets it, as TypeScript does.\n\nThis fixes `jsxImportSource` being ignored when it comes from an extended tsconfig. Its accessor returned `Some` for the first config whether or not it set the option, so the chain was never walked for it.\n\nIt also changes one edge case: an empty tsconfig made the JSX options fall back to `JsxTransformOptions::default()`, dropping the runtime and refresh settings. The computed options are now kept.\n\n## Verification\n\n- New test `test_compiler_options_from_extended_tsconfig`: a `jsxImportSource` inherited through `extends` is used, the nearest config wins when both set an option, and an option set in neither stays unset. With the previous accessor it fails (`None` instead of `@emotion/react`).\n- New e2e test `test/e2e/app-dir/jsx-import-source-extends`: a local JSX runtime selected only by the extended tsconfig marks rendered host elements. With the previous accessor it fails in Turbopack dev and production; with this change it passes in Turbopack dev/production, including Cache Components, and in webpack dev/production.\n- `cargo test -p tu\n…(truncated)",
+      "files": [
+        "Cargo.lock (+1 -0)",
+        "crates/next-core/Cargo.toml (+1 -0)",
+        "crates/next-core/src/transform_options.rs (+116 -86)",
+        "test/e2e/app-dir/jsx-import-source-extends/app/layout.tsx (+9 -0)",
+        "test/e2e/app-dir/jsx-import-source-extends/app/page.tsx (+3 -0)",
+        "test/e2e/app-dir/jsx-import-source-extends/jsx-import-source-extends.test.ts (+15 -0)",
+        "test/e2e/app-dir/jsx-import-source-extends/next.config.ts (+5 -0)",
+        "test/e2e/app-dir/jsx-import-source-extends/node_modules/custom-jsx/jsx-dev-runtime.d.ts (+1 -0)",
+        "test/e2e/app-dir/jsx-import-source-extends/node_modules/custom-jsx/jsx-dev-runtime.js (+10 -0)",
+        "test/e2e/app-dir/jsx-import-source-extends/node_modules/custom-jsx/jsx-runtime.d.ts (+1 -0)"
+      ],
+      "filesTotal": 14
+    },
+    {
+      "number": 102306,
+      "title": "turbo-tasks-backend: inflate large dependency sets before invalidation lookups",
+      "url": "https://github.com/vercel/next.js/pull/102306",
+      "author": "sokra",
+      "mergedAt": "2026-12-03T12:23:25Z",
+      "labels": [
+        "Turbopack",
+        "created-by: Turbopack team"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.6.0-canary.2",
+      "body": "### What?\n\nMakes invalidating many cells that one task depends on fast again. When a task read many cells (e.g. a task awaiting many tasks) and many of those cells change before it executes again, `invalidate_cell_dependents` now does a hash lookup in that task's dependency set instead of a linear scan per changed cell.\n\n### Why?\n\nA completed task keeps its `cell_dependencies` in a flat `EdgeSet` (#101489), whose `contains` is a linear scan. `invalidate_cell_dependents` checks each dependent with `outdated_cell_dependencies_contains` (hashed) and then `cell_dependencies_contains`. The dependencies are only copied to the hashed outdated set when the dependent starts executing again. Until then, each changed cell scans the dependent's flat set while holding its lock, so N changed cells cost O(N²) in total.\n\nThis shows up in the `turbo_tasks_backend_cell_fan_out` bench at width 100k. A `perf` profile attributes most `update_cell` samples to this scan (`slice::contains` ← `EdgeSet::contains` ← `cell_dependencies_contains` ← `invalidate_cell_dependents`).\n\n### How?\n\nBefore the current-set lookup (only when the dependency isn't in the outdated set), call the already-generated `cell_dependencies_inflate()` / `cell_dependencies_keyed_inflate()`:\n- a flat set of more than 32 entries is converted to a hash table once, and the following lookups are hash lookups;\n- smaller sets stay flat;\n- the provisional branch is unchanged.\n\n**Trade-off:** the inflated table is kept until the task com\n…(truncated)",
+      "files": [
+        "turbopack/crates/turbo-tasks-backend/src/backend/operation/update_cell.rs (+18 -6)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 102635,
+      "title": "Turbopack: rewrite CSS url() matched by a `type: 'asset'` rule",
+      "url": "https://github.com/vercel/next.js/pull/102635",
+      "author": "sokra",
+      "mergedAt": "2026-12-03T13:09:02Z",
+      "labels": [
+        "Turbopack",
+        "created-by: Turbopack team",
+        "tests"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.6.0-canary.2",
+      "body": "### What?\n\nWith Turbopack, a CSS `url()` that matches a `turbopack.rules` entry with `type: 'asset'` was left pointing at its source path in the emitted CSS, so the image 404'd. For example:\n\n```js\n// next.config.js\nturbopack: {\n  rules: {\n    '*.webp': { condition: { query: '?marker' }, type: 'asset' },\n  },\n}\n```\n\n```css\n.logo {\n  background-image: url('../images/logo.webp?marker');\n}\n```\n\nThe same file imported from JS with the same query, and the same `url()` without the query, already resolved to the emitted `/_next/static/media/...` asset. Now the matched CSS `url()` resolves to that asset too.\n\n### Why?\n\n`type: 'asset'` maps to a JS static-URL module. User rules match before the built-in rule that gives CSS `url()` references a CSS-embeddable static asset module, and the first module type that matches wins. So a CSS `url()` matched by the user rule became a module CSS can't embed, and the URL was never replaced.\n\n### How?\n\nThe fix is in rule construction rather than at module creation time. A user rule whose configured module type needs a different module type for CSS `url()` references (currently only `asset`) is split into two rules with mutually exclusive conditions:\n\n- user conditions **and** a CSS `url()` reference → loaders (if any) + the CSS-embeddable static asset module\n- user conditions **and not** a CSS `url()` reference → loaders (if any) + the existing asset module\n\nA reference matches exactly one of the two, so loaders still run once, including when a loa\n…(truncated)",
+      "files": [
+        "turbopack/crates/turbopack/src/module_options/mod.rs (+29 -2)",
+        "turbopack/crates/turbopack/src/module_options/module_rule.rs (+16 -0)",
+        "test/e2e/app-dir/turbopack-css-url-asset-rule/app/globals.css (+13 -0)",
+        "test/e2e/app-dir/turbopack-css-url-asset-rule/app/layout.tsx (+9 -0)",
+        "test/e2e/app-dir/turbopack-css-url-asset-rule/app/page.tsx (+12 -0)",
+        "test/e2e/app-dir/turbopack-css-url-asset-rule/images/logo.webp (+0 -0)",
+        "test/e2e/app-dir/turbopack-css-url-asset-rule/marker.d.ts (+5 -0)",
+        "test/e2e/app-dir/turbopack-css-url-asset-rule/next.config.ts (+14 -0)",
+        "test/e2e/app-dir/turbopack-css-url-asset-rule/turbopack-css-url-asset-rule.test.ts (+47 -0)"
+      ],
+      "filesTotal": 9
+    },
+    {
+      "number": 102603,
+      "title": "Let Go route Vary override Proxy's Vary",
+      "url": "https://github.com/vercel/next.js/pull/102603",
+      "author": "timneutkens",
+      "mergedAt": "2026-12-03T13:25:38Z",
+      "labels": [
+        "type: next",
+        "created-by: Turbopack team",
+        "tests"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.6.0-canary.2",
+      "body": "### What?\n\nWhen Proxy and a Go route both set `Vary`, self-hosted Next.js now sends the Go route's value. If the Go handler omits `Vary`, Proxy's value is preserved.\n\n### Why?\n\n`next start` appended the two values, while Vercel lets the route response take precedence. This aligns the Go response paths and keeps the existing merge behavior for `Link` and `Set-Cookie`.\n\n### Verification\n\n- The Go route regression passed in Turbopack dev and build/start modes, covering replacement and fallback.\n- The existing method dispatch and automatic `HEAD` and `OPTIONS` test passed in both modes.",
+      "files": [
+        "packages/next/src/server/lib/native-route-proxy.ts (+2 -2)",
+        "test/e2e/app-dir/native-route-go/app/(group)/native/[id]/route.go (+6 -3)",
+        "test/e2e/app-dir/native-route-go/native-route-go.test.ts (+5 -3)"
+      ],
+      "filesTotal": 3
+    },
+    {
+      "number": 101799,
+      "title": "turbo-tasks-fs: retry on EMFILE/ENFILE (too many open files)",
+      "url": "https://github.com/vercel/next.js/pull/101799",
+      "author": "sokra",
+      "mergedAt": "2026-12-03T14:02:20Z",
+      "labels": [
+        "Turbopack",
+        "created-by: Turbopack team"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.6.0-canary.2",
+      "body": "### What?\n\n`turbo-tasks-fs`'s default retry predicate (`can_retry` in `turbopack/crates/turbo-tasks-fs/src/retry.rs`) now also retries \"too many open files\" errors: `EMFILE` / `ENFILE` on Unix and `ERROR_TOO_MANY_OPEN_FILES` on Windows. The existing backoff is unchanged: up to 10 attempts, sleeping 0, 100, …, 800 ms between them (~3.6 s total).\n\n### Why?\n\nBefore this change, `can_retry` only retried `ErrorKind::PermissionDenied | ErrorKind::WouldBlock`. These errors have no stable `io::ErrorKind`, so a transient fd shortage failed the build right away. #101519 raised the default disk write concurrency on Linux to `clamp(available_parallelism, 4, 16)`, which adds fd pressure.\n\nFindings on current canary:\n- Every `retry_blocking` caller uses `can_retry`: reads, `read_dir`, `read_link`, `canonicalize`, `metadata`, `remove_file`. The write path (`can_retry_write`, which adds `NotFound`) and the symlink path (`can_retry_link`) both delegate to it. So this one predicate covers all of them, and no call sites change.\n- Nothing in `turbopack/` or `crates/` handled `EMFILE`/`ENFILE`/`RLIMIT_NOFILE` before.\n\n### How?\n\n- On `cfg(unix)`, check `err.raw_os_error()` against `libc::EMFILE | libc::ENFILE`. `libc` is added as a Unix-only dependency (workspace version).\n- On `cfg(windows)`, check it against `ERROR_TOO_MANY_OPEN_FILES` (Win32 error 4). `std::fs` on Windows uses Win32 APIs such as `CreateFileW`, so this is the code `raw_os_error()` reports. The constant comes from the existing `w\n…(truncated)",
+      "files": [
+        "Cargo.lock (+1 -0)",
+        "turbopack/crates/turbo-tasks-fs/Cargo.toml (+4 -0)",
+        "turbopack/crates/turbo-tasks-fs/src/retry.rs (+190 -4)"
+      ],
+      "filesTotal": 3
+    },
+    {
+      "number": 102780,
+      "title": "Remove the generator lookup from Next.js agent rules",
+      "url": "https://github.com/vercel/next.js/pull/102780",
+      "author": "aurorascharff",
+      "mergedAt": "2026-12-03T15:05:45Z",
+      "hint": "unknown",
+      "release": "📦 v16.6.0-canary.2",
+      "body": "Generated agent rules point readers to the bundled Next.js documentation. They also ask readers to open the compiled generator to verify who wrote the rules. Remove that lookup and keep the explanation that `next dev` restores the block.\n\nUpdated the copies in Next.js, create-next-app and the two docs examples. Verified that fresh apps get the same block, that an existing block updates without disturbing project instructions, and that both examples match the generated output.",
+      "files": [
+        "packages/create-next-app/helpers/generate-agent-files.ts (+1 -1)",
+        "packages/next/src/server/lib/generate-agent-files.ts (+1 -1)",
+        "docs/01-app/02-guides/ai-agents.mdx (+1 -1)",
+        "docs/01-app/03-api-reference/05-config/01-next-config-js/agentRules.mdx (+1 -1)"
+      ],
+      "filesTotal": 4
+    },
+    {
+      "number": 100541,
+      "title": "Add getOptions full support for webpack loaders",
+      "url": "https://github.com/vercel/next.js/pull/100541",
+      "author": "jimmyhmiller",
+      "mergedAt": "2026-12-03T15:18:36Z",
+      "labels": [
+        "Turbopack",
+        "created-by: Turbopack team",
+        "tests"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.6.0-canary.2",
+      "body": "This is used by a number of loaders including html-loader, babel-loader, postcss-loader, css-loader, and style-loader. This change includes full schema validation. Because of that, needed to change how the sass loader was called to differentiate missing keys vs keys with explicit nulls.",
+      "files": [
+        "crates/next-core/src/next_shared/webpack_rules/mod.rs (+8 -0)",
+        "crates/next-core/src/next_shared/webpack_rules/sass.rs (+17 -11)",
+        "pnpm-lock.yaml (+3 -0)",
+        "turbopack/crates/turbopack-node/js/package.json (+2 -1)",
+        "turbopack/crates/turbopack-node/js/src/transforms/webpack-loaders.ts (+42 -7)",
+        "turbopack/crates/turbopack/src/lib.rs (+10 -12)",
+        "turbopack/crates/turbopack/src/module_options/mod.rs (+41 -15)",
+        "turbopack/crates/turbopack/src/module_options/module_options_context.rs (+1 -0)",
+        "test/e2e/app-dir/webpack-loader-misc/app/get-options/page.tsx (+5 -0)",
+        "test/e2e/app-dir/webpack-loader-misc/application-schema-utils/index.js (+6 -0)"
+      ],
+      "filesTotal": 17
+    },
+    {
+      "number": 102785,
+      "title": "Experiment: surface forwarded browser warnings in development",
+      "url": "https://github.com/vercel/next.js/pull/102785",
+      "author": "aurorascharff",
+      "mergedAt": "2026-12-03T15:33:02Z",
+      "hint": "unknown",
+      "release": "📦 v16.6.0-canary.2",
+      "body": "## Summary\n\nA busy dev server can keep a browser warning in memory: each subsequent log resets the file writer's timer. Flush the batch from the first queued message. After visiting a page, run `next internal browser-warnings` to print recorded browser warnings and errors with repeat counts, even when dev-server output is redirected. Pass `--log-file` for a custom log path.\n\nThe command reads the last 256 KiB of the existing development log. It reports whether that window is truncated and how many browser entries it saw. An empty snapshot does not establish that a route is clean or that a browser visited it.\n\n## Verification\n\nExercised a browser warning followed by continuous server messages, repeated warnings, server-only errors, a missing file, and a partially written record. Added a deterministic regression test for flushing while logging continues.",
+      "files": [
+        "packages/next/src/bin/next.ts (+29 -2)",
+        "packages/next/src/cli/internal/browser-warnings.ts (+87 -0)",
+        "packages/next/src/next-devtools/userspace/app/forward-logs.ts (+4 -0)",
+        "packages/next/src/server/dev/browser-logs/file-logger.ts (+2 -11)",
+        "packages/next/src/server/dev/browser-logs/file-logger.test.ts (+38 -1)",
+        "test/e2e/app-dir/log-file/log-file.test.ts (+91 -0)"
+      ],
+      "filesTotal": 6
+    },
+    {
+      "number": 102741,
+      "title": "docs: note that useOffline treats browser-blocked requests as offline",
+      "url": "https://github.com/vercel/next.js/pull/102741",
+      "author": "icyJoseph",
+      "mergedAt": "2026-12-03T15:48:05Z",
+      "labels": [
+        "created-by: Next.js team",
+        "Documentation"
+      ],
+      "hint": "other",
+      "release": "📦 v16.6.0-canary.2",
+      "filesTotal": 1
+    },
+    {
+      "number": 102509,
+      "title": "Ship the bundled docs as Markdown, not the website's MDX",
+      "url": "https://github.com/vercel/next.js/pull/102509",
+      "author": "aurorascharff",
+      "mergedAt": "2026-12-03T15:49:05Z",
+      "labels": [
+        "type: next",
+        "created-by: Next.js team",
+        "Documentation",
+        "tests"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.6.0-canary.2",
+      "body": "The installed docs currently use a `.md` extension but still contain the website’s MDX. Two changes you can verify in the [parent package](https://vercel-packages.vercel.app/next/commits/ff10276381fa644f30ad1c2710a09c8d0f84ab04/next) and the [converted package](https://vercel-packages.vercel.app/next/commits/b39fbcd5678cc881fd67c59d060c6ef7a2650e02/next):\n\n- **117 shared Pages Router pages gain their missing article bodies.** For example, `dist/docs/pages/guides/instrumentation.md` used to contain only metadata and a note to docs authors. The same file now tells readers where to put `instrumentation.ts`, what to export, and when Next.js calls `register`.\n- **A reader reaches the worked example sooner.** Open `dist/docs/app/guides/adopting-partial-prefetching.md` and read the first 350 lines. With Markdown, that includes both halves of the Suspense fix: the parent passes the promise without awaiting it, and the child awaits it inside the boundary. In the original file, the worked repair starts on line 421.\n\nThis builds on #102607, which fixes installed paths and links and adds `llms.txt`. This PR changes **what a reader sees after opening a page**.\n\n### Operations Dashboard comparison\n\n**Neither build passed the task in three graded attempts.** On the same model, harness, prompt and 39 checks, the parent scored 34, 35 and 37; the Markdown build scored 34, 34 and 37. All six missed recovery from a service error without losing the selected filters.\n\n| Build | Checks passed (out \n…(truncated)",
+      "files": [
+        "package.json (+7 -0)",
+        "packages/next/package.json (+2 -0)",
+        "packages/next/taskfile-docs.js (+482 -0)",
+        "packages/next/taskfile.js (+55 -15)",
+        "packages/next/turbo.json (+1 -0)",
+        "pnpm-lock.yaml (+336 -8)",
+        "scripts/run-for-change.mjs (+12 -0)",
+        ".github/workflows/build_and_deploy.yml (+2 -0)",
+        ".github/workflows/build_and_test.yml (+41 -0)",
+        ".github/workflows/build_reusable.yml (+2 -0)"
+      ],
+      "filesTotal": 14
+    },
+    {
+      "number": 101159,
+      "title": "Turbopack: pass source maps between webpack loader rules",
+      "url": "https://github.com/vercel/next.js/pull/101159",
+      "author": "jimmyhmiller",
+      "mergedAt": "2026-12-03T16:03:25Z",
+      "labels": [
+        "Turbopack",
+        "created-by: Turbopack team",
+        "tests"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.6.0-canary.2",
+      "body": "## Summary\n\nWhen multiple Turbopack loader rules process the same file, the next rule receives the transformed code but loses the source map returned by the previous rule. Loaders that consume that map cannot trace the code back to its original source.\n\nPass the preceding source map into the next loader invocation. Files without an upstream map continue to receive `undefined`.\n\nAdd custom producer and consumer loaders that verify the original filename, line, column, and source text using Node’s built-in source-map reader. The fixture adds no dependencies and includes same-chain and absent-map controls.\n\n## Verification\n\n- Confirmed the split-rule regression fails before the fix while the same-chain and absent-map controls pass.\n- All three cases pass with Turbopack and webpack in development and production. Turbopack runs used a freshly rebuilt local native binary.",
+      "files": [
+        "turbopack/crates/turbopack-node/js/src/transforms/webpack-loaders.ts (+11 -3)",
+        "turbopack/crates/turbopack-node/src/evaluate.rs (+15 -0)",
+        "turbopack/crates/turbopack-node/src/transforms/webpack.rs (+1 -0)",
+        "test/e2e/app-dir/webpack-loader-input-source-map/app/layout.tsx (+9 -0)",
+        "test/e2e/app-dir/webpack-loader-input-source-map/app/page.tsx (+13 -0)",
+        "test/e2e/app-dir/webpack-loader-input-source-map/fixture.chain.js (+2 -0)",
+        "test/e2e/app-dir/webpack-loader-input-source-map/fixture.plain.js (+2 -0)",
+        "test/e2e/app-dir/webpack-loader-input-source-map/fixture.split.js (+2 -0)",
+        "test/e2e/app-dir/webpack-loader-input-source-map/loaders/consume-map.cjs (+23 -0)",
+        "test/e2e/app-dir/webpack-loader-input-source-map/loaders/produce-map.cjs (+9 -0)"
+      ],
+      "filesTotal": 12
+    },
+    {
+      "number": 100362,
+      "title": "docs: add file uploads and file serving to backend-for-frontend guide",
+      "url": "https://github.com/vercel/next.js/pull/100362",
+      "author": "deveshasawa28",
+      "mergedAt": "2026-12-03T16:08:31Z",
+      "labels": [
+        "type: next",
+        "Documentation"
+      ],
+      "hint": "other",
+      "release": "📦 v16.6.0-canary.2",
+      "filesTotal": 1
+    },
+    {
+      "number": 102602,
+      "title": "Run Go route and proxy tests on Vercel deployments",
+      "url": "https://github.com/vercel/next.js/pull/102602",
+      "author": "timneutkens",
+      "mergedAt": "2026-12-03T16:51:10Z",
+      "labels": [
+        "created-by: Turbopack team",
+        "tests"
+      ],
+      "hint": "other",
+      "release": "📦 v16.6.0-canary.2",
+      "filesTotal": 6
+    },
+    {
+      "number": 101522,
+      "title": "dev: skip source map URLs for server-side React fake functions",
+      "url": "https://github.com/vercel/next.js/pull/101522",
+      "author": "sokra",
+      "mergedAt": "2026-12-03T18:17:19Z",
+      "labels": [
+        "type: next",
+        "created-by: Turbopack team",
+        "tests"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.6.0-canary.2",
+      "body": "### What?\n\nIn `next dev`, the server-side React Flight clients (SSR, `\"use cache\"`, encryption, segment data, instant validation) no longer give React a source map URL for the \"fake functions\" React creates for Server Component stack frames. This only happens when **no Node.js inspector is attached** and the frame's script is a **plain absolute POSIX path**, i.e. a chunk loaded from disk. Every other case keeps the existing behavior.\n\nThe change is in `findSourceMapURLDEV` (`packages/next/src/server/lib/source-maps.ts`).\n\n### Why?\n\nPart of #100250 (making Turbopack `next dev` / `next build` faster and scale beyond 16 cores).\n\nFor every Server Component stack frame it replays, React's dev Flight client `eval`s a fake function, padded with as many newlines as the frame's line in the chunk. When a source map URL is available, the script ends in `//# sourceURL=about://React/<env>/<chunk>?<n>` and `//# sourceMappingURL=<url>`. `next dev` runs Node.js with `--enable-source-maps`, so Node.js eagerly records source map metadata for each of these scripts, including the length of every line of the padding. With many frames this is a large amount of single-threaded work and memory on the SSR side.\n\nWithout a source map URL, React names the fake function after the chunk it points into instead of a virtual URL. The positions are already padded to match the chunk, so the frames are mapped lazily through the chunk's own source map, which Node.js already has. The same is true for Next's own \n…(truncated)",
+      "files": [
+        "packages/next/src/server/lib/source-maps.ts (+60 -0)",
+        "test/e2e/app-dir/server-source-maps/fixtures/default/app/ssr-owner-stack/client.tsx (+19 -0)",
+        "test/e2e/app-dir/server-source-maps/fixtures/default/app/ssr-owner-stack/page.tsx (+9 -0)",
+        "test/e2e/app-dir/server-source-maps/server-source-maps.test.ts (+24 -0)"
+      ],
+      "filesTotal": 4
+    },
+    {
+      "number": 102762,
+      "title": "Use emitted source map URLs in the dev validation worker",
+      "url": "https://github.com/vercel/next.js/pull/102762",
+      "author": "lukesandberg",
+      "mergedAt": "2026-12-03T19:12:21Z",
+      "hint": "unknown",
+      "release": "📦 v16.6.0-canary.2",
+      "body": "### What?\n\nWith `cacheComponents` and Turbopack, `next dev`'s validation worker could keep gigabytes of source-map data alive. Its memory grew over a dev session, enough to OOM the worker. This PR gives the worker the same source-map URL lookup the dev server already uses for emitted chunks.\n\n### Why?\n\nWhen React's Flight client decodes a payload in dev, it creates an `eval`'d fake function for each distinct server stack frame and caches it for the lifetime of the React runtime. That fake function's source includes `//# sourceMappingURL=<findSourceMapURL(file)>`.\n\n- **Dev server:** it registers a Turbopack lookup that returns the chunk's emitted `file://…/chunk.js.map` URL.\n- **Validation worker:** it runs in its own isolate and never registered that lookup. So `findSourceMapURLDEV` fell back to serializing the whole chunk source map into a base64 `data:` URL.\n- **Effect:** every cached fake function kept its own copy of that map. Frames that move after an edit create new cache entries, so memory grew over time.\n\nMeasured on a synthetic app with a ~6 MiB page source map, after 5 requests with no edits:\n\n| Validation worker | Fake functions with `data:` URLs | Sampled worker heap |\n|---|---:|---:|\n| Before | 122 / 125 | 1959 MiB |\n| After | 0 / 125 | 84 MiB |\n\n### How?\n\n- Move `getSourceMapURLFromTurbopack` into a shared dev module. Its body is unchanged.\n- Register it in the validation worker with the same canonical `distDir` that the worker already uses for source-map payloa\n…(truncated)",
+      "files": [
+        "packages/next/src/server/app-render/dev-validation-worker-globals.ts (+5 -0)",
+        "packages/next/src/server/dev/dev-validation-worker-pool.ts (+10 -0)",
+        "packages/next/src/server/dev/dev-validation-worker.ts (+18 -13)",
+        "packages/next/src/server/dev/hot-reloader-turbopack.ts (+2 -43)",
+        "packages/next/src/server/dev/turbopack-source-map-url.ts (+51 -0)"
+      ],
+      "filesTotal": 5
+    },
+    {
+      "number": 102806,
+      "title": "Keep Node.js assets out of Go proxy adapter output",
+      "url": "https://github.com/vercel/next.js/pull/102806",
+      "author": "timneutkens",
+      "mergedAt": "2026-12-03T21:36:03Z",
+      "hint": "unknown",
+      "release": "📦 v16.6.0-canary.2",
+      "body": "### What?\n\nGo proxy outputs now contain only assets and hashes from their native trace. Node.js outputs continue to include their shared runtime assets.\n\n### Why?\n\n`proxy.go` was inheriting the Node.js bootstrap stub, the build directory's `package.json`, and the compiled instrumentation hook and its dependencies. Go proxies do not use these files. Their presence also prevents adapters from packaging a Go proxy as a container function, which cannot ship separate files. See [the downstream adapter workaround](https://github.com/nextjs/adapter-vercel/pull/179).\n\n### How?\n\nLoad the native proxy trace as before, but do not merge the shared Node.js assets or hashes into it. Extend the existing Go proxy adapter test with a Node.js instrumentation hook and verify the Go output has no extra assets while its executable and matchers still work.\n\n### Verification\n\n- Confirmed the regression assertion failed before the fix: the Go proxy output had five Node.js assets, including instrumentation chunks. It passed after the fix, including with Cache Components enabled.\n- Ran the native Go proxy and Node.js package-boundary suites with `pnpm test-start-turbo`: 68 passed, 2 dev-only tests skipped.\n- Next.js build, Prettier, and ESLint passed for the change.\n\nCo-authored-by: vercel-v[bot] <353008837+vercel-v[bot]@users.noreply.github.com>",
+      "files": [
+        "packages/next/src/build/adapter/build-complete.ts (+20 -16)",
+        "test/e2e/app-dir/native-proxy-go/instrumentation.ts (+1 -0)",
+        "test/e2e/app-dir/native-proxy-go/native-proxy-go.test.ts (+6 -0)"
+      ],
+      "filesTotal": 3
+    },
+    {
+      "number": 102779,
+      "title": "docs: explain case-insensitive source matching",
+      "url": "https://github.com/vercel/next.js/pull/102779",
+      "author": "aurorascharff",
+      "mergedAt": "2026-12-03T23:16:23Z",
+      "hint": "other",
+      "release": "📦 v16.6.0-canary.2",
+      "filesTotal": 3
+    },
+    {
+      "number": 102812,
+      "title": "turbo-tasks: compare TraitMethod by trait type and index instead of address",
+      "url": "https://github.com/vercel/next.js/pull/102812",
+      "author": "lukesandberg",
+      "mergedAt": "2026-12-03T23:26:38Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "### What?\n\n`TraitMethod`'s `PartialEq`/`Eq`/`Hash` in `turbo-tasks` now identify a method by its trait type and method index, instead of by the address of the `TraitMethod` value itself.\n\n### Why?\n\nTwo references to the same trait method can have different addresses. One comes from a `static` in another crate that evaluates `&TRAIT_TYPE.methods[i]`, which is exactly what the `TRAIT_METHOD` static emitted for trait calls does. The other is the entry reachable through the registry. They can point at different copies of the `methods` slice. This was first noticed while prototyping trait-call devirtualization (#86656, #86746).\n\nSo today, any `==` or `HashMap<&'static TraitMethod, _>` keyed on trait methods can silently miss. Current dispatch isn't affected, because it already goes through `trait_type_id()` + `index`. But the pointer-based impls invite misuse.\n\n### How?\n\n`TraitType` is defined as a named `static` by `register_trait!`, so its address is unique. A method's identity is therefore `(trait_type pointer, index)`. `Eq` and `Hash` both use exactly that pair, so they stay consistent and don't depend on registry initialization. `Debug` now also prints the index.\n\nA new integration test, `turbopack/crates/turbo-tasks/tests/trait_method_identity.rs`, compiles as its own crate. That lets it reproduce the cross-crate case:\n- A `static` taking `&TRAIT_TYPE.methods[i]` for `ValueToString` must compare equal to, and hash the same as, the registry's entry. On the previous implementa\n…(truncated)",
+      "files": [
+        "turbopack/crates/turbo-tasks/src/value_type.rs (+10 -2)",
+        "turbopack/crates/turbo-tasks/tests/trait_method_identity.rs (+65 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 101366,
+      "title": "turbo-tasks: store CachedTaskType and its argument in one allocation",
+      "url": "https://github.com/vercel/next.js/pull/101366",
+      "author": "lukesandberg",
+      "mergedAt": "2026-12-03T23:34:24Z",
+      "labels": [
+        "Turbopack",
+        "created-by: Turbopack team"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "### What?\n\nStores a cached task's type (its function, `this` and argument) in a single allocation behind a one-word `CachedTaskTypeArc`, and creates task types only from a typed argument, so no path boxes the argument first.\n\n### Why?\n\nA task type was an `Arc<CachedTaskType>` whose `arg` was a separately boxed `Box<dyn DynTaskInputs>`. That meant two allocations per task, and every task-cache comparison followed a second pointer to the argument. Several paths also boxed an argument only to move it into the task type afterwards: resolved arguments of local resolve tasks, filtered trait-call arguments, and arguments decoded from the persistent cache.\n\n### How?\n\n```text\nCachedTaskTypeArc ──► [ count | has_this | native_fn | arg ... ]\n                  or  [ count | has_this | native_fn | this | arg ... ]\n                        └────────── header ─────────┘\n```\n\n- `CachedTaskType<T: ?Sized = dyn DynTaskInputs>` is a `#[repr(C)]` struct `{ header, tail: T }`. The tail is the argument, or `WithThis { this, arg }` for calls that have a `this`. The fields are private and exposed through `native_fn()`, `this()` and `arg()`.\n- **Header:** 16 bytes, `{ count: AtomicU32, has_this: bool, native_fn }`. `this` is stored only when a call has one.\n  - `has_this` is a per-call flag, not a per-function one. A method that doesn't use `self` is called without `this` statically, but with it through a trait call, so cache keys stay as they are today.\n  - The largest refcount observed in a cold bui\n…(truncated)",
+      "files": [
+        "turbopack/crates/turbo-tasks-backend/src/backend/mod.rs (+18 -29)",
+        "turbopack/crates/turbo-tasks-backend/src/backend/operation/mod.rs (+3 -7)",
+        "turbopack/crates/turbo-tasks-backend/src/backend/operation/update_collectible.rs (+1 -1)",
+        "turbopack/crates/turbo-tasks-backend/src/backend/storage.rs (+1 -1)",
+        "turbopack/crates/turbo-tasks-backend/src/backend/storage_schema.rs (+2 -1)",
+        "turbopack/crates/turbo-tasks-backend/src/backing_storage.rs (+1 -1)",
+        "turbopack/crates/turbo-tasks-macros/src/func.rs (+13 -8)",
+        "turbopack/crates/turbo-tasks/src/backend.rs (+13 -249)",
+        "turbopack/crates/turbo-tasks/src/cached_task_type.rs (+651 -0)",
+        "turbopack/crates/turbo-tasks/src/dyn_task_inputs.rs (+28 -36)"
+      ],
+      "filesTotal": 15
+    },
+    {
+      "number": 102810,
+      "title": "turbo-tasks: skip async argument resolution for Vc-free inputs",
+      "url": "https://github.com/vercel/next.js/pull/102810",
+      "author": "lukesandberg",
+      "mergedAt": "2026-12-04T00:39:13Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "### What?\n\nAdds a required `TaskInput::MAY_NEED_RESOLVE` associated const. When a turbo-tasks function's argument tuple can never contain an unresolved `Vc` (`MAY_NEED_RESOLVE == false`), `ArgMeta` stores a plain clone functor instead of monomorphizing the async `resolve_functor_impl::<T>` (and, transitively, the async `resolve_input` bodies of the generic tuple / `Vec` / `Option` / … impls).\n\nThis is an experiment to evaluate whether the binary-size win is worth the extra trait constant. It supersedes #92686, whose approach (syntactic `Vc` detection in the old `#[derive(TaskInput)]`) no longer applies after #94202 and #94213.\n\n### Why?\n\n#94202 made `resolve_input` a cheap `CloneReady` for `Vc`-free types, but `ArgMeta` still holds a per-argument-tuple async resolve functor for every task function. It can't simply be dropped: it's still called when only the `self` receiver of a method is unresolved, so it has to clone the arguments.\n\n### How?\n\n- `MAY_NEED_RESOLVE` has no default, so every `TaskInput` impl states it explicitly. It's `true` for `Vc<T>`, `#[turbo_tasks::task_input(contains_unresolved_vcs)]` types and anything else that may be unresolved, and `false` only where `is_resolved()` is always `true` and `resolve_input` is equivalent to a clone:\n  - primitives, `ResolvedVc`, `OrdResolvedVc`, `OperationVc`, `TransientValue`, `TransientInstance`;\n  - `#[turbo_tasks::task_input]` without `contains_unresolved_vcs` (guaranteed by `NonLocalValue`) and `#[turbo_tasks::value(ta\n…(truncated)",
+      "files": [
+        "crates/next-core/src/next_shared/transforms/swc_ecma_transform_plugins.rs (+2 -0)",
+        "turbopack/crates/turbo-tasks-macros/src/task_input_attr_macro.rs (+9 -3)",
+        "turbopack/crates/turbo-tasks-macros/src/value_macro.rs (+3 -0)",
+        "turbopack/crates/turbo-tasks/src/lib.rs (+3 -2)",
+        "turbopack/crates/turbo-tasks/src/native_function.rs (+24 -1)",
+        "turbopack/crates/turbo-tasks/src/task/task_input.rs (+109 -0)",
+        "turbopack/crates/turbo-tasks/src/vc/operation.rs (+2 -0)",
+        "turbopack/crates/turbopack-cli/src/go.rs (+2 -0)",
+        "turbopack/crates/turbopack-core/src/json.rs (+2 -0)",
+        "turbopack/crates/turbopack-core/src/loader.rs (+4 -0)"
+      ],
+      "filesTotal": 15
+    },
+    {
+      "number": 102818,
+      "title": "turbo-tasks: fix clone_resolve_functor_impl signature after CachedTaskType change",
+      "url": "https://github.com/vercel/next.js/pull/102818",
+      "author": "lukesandberg",
+      "mergedAt": "2026-12-04T01:41:32Z",
+      "labels": [
+        "Turbopack",
+        "created-by: Turbopack team"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "### What?\n\nFixes the `turbo-tasks` build on canary. Since #102810 merged, `turbo-tasks` fails to compile with E0308/E0271 in `native_function.rs`.\n\n### Why?\n\n#101366 changed the argument resolve functor: it now passes the resolved arguments to a callback in typed stack storage and returns a `RawVc`. #102810 was written against the old signature. It added `clone_resolve_functor_impl`, the clone-only functor for argument types that can never contain unresolved `Vc`s, and that functor returned a boxed argument. The two PRs had no textual conflict, so both merged cleanly, but together they don't compile.\n\n### How?\n\n`clone_resolve_functor_impl` now uses the current signature. It clones the arguments into typed stack storage and hands them to the callback, the same way `resolve_functor_impl` does, but without awaiting `resolve_input`. Behavior is unchanged: the clone and the debug assertion that the arguments are resolved both stay.\n\n### Verification\n\nOn canary `806124bf` plus this change:\n\n- `cargo check --workspace --all-targets`\n- `cargo clippy -p turbo-tasks -p turbo-tasks-backend -p turbo-tasks-macros --all-targets -- -D warnings -A deprecated`\n- `cargo test -p turbo-tasks --lib` (176 passed)\n- `cargo test -p turbo-tasks-backend`: all suites pass, including the existing `call_types` test that calls methods on an unresolved `self` with resolved arguments. That test goes through this functor.\n- `RUSTDOCFLAGS=\"-D warnings\" cargo doc -p turbo-tasks --no-deps`\n- Not run locally: wa\n…(truncated)",
+      "files": [
+        "turbopack/crates/turbo-tasks/src/native_function.rs (+7 -6)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 102793,
+      "title": "docs: correct Turbopack loader API, magic comment, and ignoreIssue details",
+      "url": "https://github.com/vercel/next.js/pull/102793",
+      "author": "icyJoseph",
+      "mergedAt": "2026-12-04T10:12:27Z",
+      "labels": [
+        "created-by: Next.js team",
+        "Documentation"
+      ],
+      "hint": "other",
+      "release": "⏳ 未リリース",
+      "filesTotal": 4
+    },
+    {
+      "number": 102743,
+      "title": "docs: document adapter getCapabilities and Go proxy output",
+      "url": "https://github.com/vercel/next.js/pull/102743",
+      "author": "icyJoseph",
+      "mergedAt": "2026-12-04T10:29:09Z",
+      "labels": [
+        "created-by: Next.js team",
+        "Documentation"
+      ],
+      "hint": "other",
+      "release": "⏳ 未リリース",
+      "filesTotal": 3
+    }
+  ],
+  "errors": []
+}

@@ -1,0 +1,312 @@
+{
+  "kind": "repo",
+  "repo": "microsoft/TypeScript",
+  "branch": "main",
+  "collectedAt": "2026-12-04T10:41:09Z",
+  "range": {
+    "from": "2026-12-01T22:18:48Z",
+    "to": "2026-12-04T10:41:09Z"
+  },
+  "maxPrs": 60,
+  "latest": {
+    "stable": {
+      "tag": "v7.0.2",
+      "publishedAt": "2026-08-20T18:09:49Z",
+      "url": "https://github.com/microsoft/TypeScript/releases/tag/v7.0.2"
+    },
+    "prerelease": {
+      "tag": "v7.1-beta",
+      "publishedAt": "2026-10-20T17:38:20Z",
+      "url": "https://github.com/microsoft/TypeScript/releases/tag/v7.1-beta"
+    }
+  },
+  "releasesInRange": [],
+  "prs": [
+    {
+      "number": 65646,
+      "title": "Normalize URI-valued DocumentIdentifier inputs",
+      "url": "https://github.com/microsoft/TypeScript/pull/65646",
+      "author": "andrewbranch",
+      "mergedAt": "2026-12-02T20:56:40Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Follow-up to #65591:\nhttps://github.com/microsoft/TypeScript/pull/65591#discussion_r4635532432\nhttps://github.com/microsoft/TypeScript/pull/65591#discussion_r4636169399\n\n`DocumentIdentifier.UnmarshalJSONFrom` casts URI strings directly to `lsproto.DocumentUri`, bypassing its normalization and validation. Instead, delegate to `(*lsproto.DocumentUri).UnmarshalJSONFrom` to do the proper URL parsing and validation.",
+      "files": [
+        "tsc/internal/api/proto.go (+6 -3)",
+        "tsc/internal/api/proto_test.go (+87 -0)",
+        "tsc/internal/lsp/lsproto/lsp.go (+5 -1)",
+        "tsc/internal/lsp/lsproto/lsp_json_test.go (+5 -0)",
+        "packages/typescript/test/async/api.test.ts (+22 -0)",
+        "packages/typescript/test/sync/api.test.ts (+22 -0)"
+      ],
+      "filesTotal": 6
+    },
+    {
+      "number": 65753,
+      "title": "Fix NodeBuilder porting bug",
+      "url": "https://github.com/microsoft/TypeScript/pull/65753",
+      "author": "andrewbranch",
+      "mergedAt": "2026-12-02T20:56:57Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Noticed during Copilot review of nearby code.",
+      "files": [
+        "tsc/internal/checker/nodebuilderimpl.go (+1 -1)",
+        "packages/typescript/test/async/api.test.ts (+20 -11)",
+        "packages/typescript/test/sync/api.test.ts (+20 -11)"
+      ],
+      "filesTotal": 3
+    },
+    {
+      "number": 65765,
+      "title": "Use the work disk for temp files in release maintenance",
+      "url": "https://github.com/microsoft/TypeScript/pull/65765",
+      "author": "jakebailey",
+      "mergedAt": "2026-12-02T22:18:05Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "This needed to redirect TMPDIR to make sure we have enough space to build.",
+      "files": [
+        "tools/pipelines/release-maintenance.yml (+3 -0)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 65758,
+      "title": "Remove overly-strong agent validation instructions",
+      "url": "https://github.com/microsoft/TypeScript/pull/65758",
+      "author": "RyanCavanaugh",
+      "mergedAt": "2026-12-02T23:45:14Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "other",
+      "release": "⏳ 未リリース",
+      "filesTotal": 1
+    },
+    {
+      "number": 65767,
+      "title": "Use exact files in virtual tsconfig for public API check test",
+      "url": "https://github.com/microsoft/TypeScript/pull/65767",
+      "author": "andrewbranch",
+      "mergedAt": "2026-12-02T23:49:13Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "other",
+      "release": "⏳ 未リリース",
+      "filesTotal": 1
+    },
+    {
+      "number": 65761,
+      "title": "Return declared type from getTypeAtLocation for names inside type references",
+      "url": "https://github.com/microsoft/TypeScript/pull/65761",
+      "author": "RyanCavanaugh",
+      "mergedAt": "2026-12-02T23:52:16Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "`getTypeAtLocation` returned the error type for a name inside a type reference, even though the enclosing `TypeReference` resolved correctly. TypeScript 6.0 returned the referenced symbol's declared type.\n\n```ts\ninterface Foo { a: number }\ndeclare namespace NS { interface Bar { b: string } }\nexport declare let x: Foo;    // `Foo`:          any -> Foo\nexport declare let y: NS.Bar; // `NS.Bar`, `Bar`: any -> Bar\n```\n\n## Changes\n\n- **Checker, `getTypeFromTypeNodeWorker`:** `IsPartOfTypeNode` returns true for an `Identifier`, `QualifiedName` or `PropertyAccessExpression` that names a type, so `getTypeOfNode` sends these nodes to this function. It had no case for them and fell through to `errorType`. The new case resolves the name with `getSymbolAtLocation` and returns `getDeclaredTypeOfSymbol`, or `errorType` if no symbol is found.\n  - `PropertyAccessExpression` only reaches this case from heritage clause elements that the parser does not convert to a `TypeReference`, such as `implements a?.b`.\n- **Test:** `TestGetTypeAtLocationOfTypeReferenceName` in `tsc/internal/checker/checker_test.go` checks that the names in `x: Foo`, `y: NS.Bar` and `implements NS.Bar` get the same type as their enclosing type reference. This covers both the full qualified name and its right-hand identifier.\n\nNo baselines change, because `.types` baselines skip nodes that are part of a type node.\n\n- Fixes #65686",
+      "files": [
+        "tsc/internal/checker/checker.go (+8 -0)",
+        "tsc/internal/checker/checker_test.go (+62 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 65768,
+      "title": "Make release maintenance parameters optional when run manually",
+      "url": "https://github.com/microsoft/TypeScript/pull/65768",
+      "author": "jakebailey",
+      "mergedAt": "2026-12-02T23:55:31Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "The AzDO run menu does not let you have a required param with an empty default. Apparently the universal workaround is to just set it to a space and then trim it. Oh well",
+      "files": [
+        "tools/pipelines/release-maintenance.yml (+19 -19)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 64749,
+      "title": "script to fill out missing api functions",
+      "url": "https://github.com/microsoft/TypeScript/pull/64749",
+      "author": "iisaduan",
+      "mergedAt": "2026-12-03T00:35:33Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "See above. Most of the current functions we are interested in are in language service, but the script allows for us to compare more things later on if we wish to. `tsc/testdata/apiDecisions.md` also includes docs for renames, omission reasons, and what to use instead.",
+      "files": [
+        "Herebyfile.mjs (+36 -1)",
+        "tools/scripts/gen/apiDecisions.mts (+117 -0)",
+        "tools/scripts/gen/apiDiff.mts (+337 -0)",
+        "tsc/testdata/apiDiff.txt (+152 -0)",
+        "tsc/testdata/apiDecisions.md (+446 -0)"
+      ],
+      "filesTotal": 5
+    },
+    {
+      "number": 65769,
+      "title": "Fix `isNameFirst` effect on Go VisitEachChild and RemoteNode.forEachChild",
+      "url": "https://github.com/microsoft/TypeScript/pull/65769",
+      "author": "andrewbranch",
+      "mergedAt": "2026-12-03T01:24:54Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "`JSDocPropertyTag` and `JSDocParameterTag` are really annoying in that they allow parsing in two different orders, name-first and type-first:\n\n```js\n/**\n  * @param {string} typeFirst\n  * @param nameFirst {string}\n  */\n```\n\nTo indicate which way they parsed, they store a bool `isNameFirst`. This bool controls visitor order such that child nodes are always visited in _source_ order. This presents a slight challenge for binary encoding/decoding those AST nodes.\n\nIf this feels like déjà vu, that's partly correct. Here's what happened.\n\n- ✅ represents an intentional change\n- ❌ represents a regression\n\n| Code path | Before Apr 2026 | Apr 2026 (microsoft/typescript-go#3367) | Nov 2026 (#65649) | This PR |\n| --- | --- | --- | --- | --- |\n| Go `ForEachChild` | Source order | Source order | Source order | Source order |\n| Go `VisitEachChild` | Source order | **Fixed order** ❌ | Fixed order | **Source order** ✅ |\n| Binary encoding (child mask + node order) | Source order | **Fixed order** ✅ | Fixed order | Fixed order |\n| Client synthesized nodes (`forEachChild`, `getChildren`) | `tagName` only | **Source order** ✅ | Source order | Source order |\n| Client `RemoteNode` (`forEachChild`, `getChildren`) | Source order | **Fixed order** ❌ | Fixed order | **Source order** ✅ |\n| Client `visitEachChild` | `tagName` only | **Fixed order** ❌ | **Source order** ✅ | Source order |\n\nThe [AST/encoder codegen PR](https://github.com/microsoft/typescript-go/pull/3367) intentionally decided that it would\n…(truncated)",
+      "files": [
+        "packages/typescript/src/api/node/node.generated.ts (+16 -0)",
+        "tools/scripts/tsc/generate-encoder.ts (+27 -0)",
+        "tsc/internal/api/encoder/decoder_test.go (+22 -0)",
+        "tsc/internal/api/encoder/encoder.go (+21 -5)",
+        "tsc/internal/ast/ast.go (+10 -1)",
+        "tsc/internal/ast/deepclone_test.go (+23 -0)",
+        "packages/typescript/test/async/api.test.ts (+61 -0)",
+        "packages/typescript/test/encoder.test.ts (+30 -0)",
+        "packages/typescript/test/sync/api.test.ts (+61 -0)"
+      ],
+      "filesTotal": 9
+    },
+    {
+      "number": 65770,
+      "title": "Rehash recently modified codegen inputs",
+      "url": "https://github.com/microsoft/TypeScript/pull/65770",
+      "author": "jakebailey",
+      "mergedAt": "2026-12-03T03:52:26Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "File timestamps tick coarsely, so a file rewritten with the same size shortly after it was hashed can keep identical stats. The fingerprint cache then reused the old hash and treated changed inputs as current, which made cache.test.mts fail intermittently in CI and in the release pipeline.",
+      "files": [
+        "tools/scripts/gen/utils.mts (+10 -3)",
+        "tools/scripts/gen/generatedFile.test.mts (+36 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 65398,
+      "title": "fix(checker): avoid crashing on invalid async generator yields",
+      "url": "https://github.com/microsoft/TypeScript/pull/65398",
+      "author": "JemmyIndex",
+      "mergedAt": "2026-12-03T17:55:31Z",
+      "labels": [
+        "For Backlog Bug"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Fixes #65378\n\n## Analysis\n\nAn async generator with an invalid thenable and another yielded value crashes the native checker instead of reporting TS1321:\n\n```ts\nasync function* g() { yield { then() {} }; yield 1; }\n```\n\n`getYieldedTypeOfYieldExpression` returns `nil` after diagnosing the invalid thenable. `checkAndAggregateYieldOperandTypes` adds that result to the yield type list, so constructing a union with another yielded type dereferences a nil type.\n\n## Fix\n\nOnly collect non-nil yielded types. Continue collecting contextual next types and preserve the existing TS1321 diagnostics.\n\nAdd a compiler regression covering both yield orders, multiple valid or invalid yields, a single invalid yield, contextual next-type inference, valid Promise yields, and a synchronous-generator control. Diagnostic and type baselines verify error recovery and inference.\n\n## Validation\n\n- The new regression panics before the fix and passes after the fix.\n- The built native CLI reports only TS1321 for the original repro, with no crash, in both default and single-threaded modes. A valid Promise-yield control succeeds in both modes.\n- Ran `node node_modules/hereby/bin/hereby.js validate --all` (equivalent to `npx hereby validate --all`). All compiler baselines, API tests, extension tests, tools tests, smoke tests, lint, and formatting passed. The command exited 1 solely because `TestSubscribeSymlinkCreate/windows` and `TestSubscribeSymlinkDelete/windows` cannot create symlinks on this Windows host: \n…(truncated)",
+      "files": [
+        "tsc/internal/checker/checker.go (+3 -1)",
+        "tsc/testdata/baselines/reference/compiler/asyncGeneratorInvalidThenable.errors.txt (+66 -0)",
+        "tsc/testdata/baselines/reference/compiler/asyncGeneratorInvalidThenable.symbols (+80 -0)",
+        "tsc/testdata/baselines/reference/compiler/asyncGeneratorInvalidThenable.types (+116 -0)",
+        "tsc/testdata/tests/cases/compiler/asyncGeneratorInvalidThenable.ts (+45 -0)"
+      ],
+      "filesTotal": 5
+    },
+    {
+      "number": 65754,
+      "title": "Fix issue related to canonicalization of type references in relation caches",
+      "url": "https://github.com/microsoft/TypeScript/pull/65754",
+      "author": "ahejlsberg",
+      "mergedAt": "2026-12-03T18:57:00Z",
+      "labels": [
+        "Author: Team",
+        "For Milestone Bug"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "See reasoning [here](https://github.com/microsoft/TypeScript/issues/65752#issuecomment-7330117334). This also fixes a type ordering bug that was caused by the same issue.\n\nFixes #65752.",
+      "files": [
+        "tsc/internal/checker/checker.go (+40 -55)",
+        "tsc/testdata/baselines/reference/compiler/canonicalTypeReferences.errors.txt (+64 -0)",
+        "tsc/testdata/baselines/reference/compiler/canonicalTypeReferences.symbols (+187 -0)",
+        "tsc/testdata/baselines/reference/compiler/canonicalTypeReferences.types (+127 -0)",
+        "tsc/testdata/baselines/reference/compiler/typeReferenceRecursionIdentityCheckOrder(checkorder=default).errors.txt (+20 -1)",
+        "tsc/testdata/baselines/reference/compiler/typeReferenceRecursionIdentityCheckOrder(checkorder=typesfirst).errors.txt (+2 -2)",
+        "tsc/testdata/tests/cases/compiler/canonicalTypeReferences.ts (+49 -0)"
+      ],
+      "filesTotal": 7
+    },
+    {
+      "number": 65774,
+      "title": "Bump version to 7.2.",
+      "url": "https://github.com/microsoft/TypeScript/pull/65774",
+      "author": "DanielRosenwasser",
+      "mergedAt": "2026-12-03T21:10:06Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "",
+      "files": [
+        "packages/typescript/lib/version.cjs (+1 -1)",
+        "packages/typescript/lib/version.d.cts (+1 -1)",
+        "tsc/internal/core/version.go (+1 -1)"
+      ],
+      "filesTotal": 3
+    },
+    {
+      "number": 65779,
+      "title": "Temporarily disable 1ES SDL ESLint",
+      "url": "https://github.com/microsoft/TypeScript/pull/65779",
+      "author": "jakebailey",
+      "mergedAt": "2026-12-03T22:44:13Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "This is broken, skip it for now.",
+      "files": [
+        "tools/pipelines/azure-pipelines.compliance.yml (+3 -0)",
+        "tools/pipelines/typescript-build.yml (+3 -0)",
+        "tools/pipelines/typescript-publish.yml (+3 -0)",
+        "tools/pipelines/vscode-typescript-build.yml (+3 -0)",
+        "tools/pipelines/vscode-typescript-publish.yml (+3 -0)"
+      ],
+      "filesTotal": 5
+    }
+  ],
+  "errors": [],
+  "excluded": {
+    "bots": {
+      "Copilot": 1
+    }
+  }
+}

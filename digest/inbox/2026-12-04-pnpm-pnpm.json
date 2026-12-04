@@ -1,0 +1,443 @@
+{
+  "kind": "repo",
+  "repo": "pnpm/pnpm",
+  "branch": "main",
+  "collectedAt": "2026-12-04T10:41:09Z",
+  "range": {
+    "from": "2026-12-02T15:57:37Z",
+    "to": "2026-12-04T10:41:09Z"
+  },
+  "maxPrs": 30,
+  "latest": {
+    "stable": {
+      "tag": "v12.26.0",
+      "publishedAt": "2026-12-02T00:41:13Z",
+      "url": "https://github.com/pnpm/pnpm/releases/tag/v12.26.0"
+    },
+    "prerelease": null
+  },
+  "releasesInRange": [],
+  "prs": [
+    {
+      "number": 18635,
+      "title": "fix(tool-registry): don't offer glibc builds to musl hosts",
+      "url": "https://github.com/pnpm/pnpm/pull/18635",
+      "author": "zkochan",
+      "mergedAt": "2026-12-02T21:54:25Z",
+      "labels": [
+        "product: pacquet",
+        "reviewed: coderabbit"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nAn aqua registry entry that doesn't tell the C libraries apart had its Linux download offered to both glibc and musl, on the assumption that such programs are linked statically. That assumption fails for entries that pick the asset per architecture. hyperfine picks `x86_64-unknown-linux-musl` on x64 but `aarch64-unknown-linux-gnu` on arm64, so an ARM64 Alpine host got a binary it can't run. Spotted by a review bot on pnpm/pnpm#18624.\n\n- A Linux download whose file name marks it as a glibc build (`linux-gnu`, `-gnu.`, `_gnu.`, `glibc`) is now offered to glibc only. Unmarked downloads are still offered to both.\n- The same holds when the entry tells the C libraries apart but still picks a glibc-marked asset for a musl target, for example when its musl override names only one architecture.\n- With `supportedArchitectures.required` naming such a musl platform, resolution now fails with \"has no download for required platform\", as it should.\n- `Download::is_for` replaces the target-only check where the download is known (choosing which hashed download to cache). Before the asset is known, `downloads_for` keeps the broader target-only check.\n- `.config/tools/pnpm-lock.yaml` drops hyperfine's arm64 musl target. It was the only glibc-marked download offered to musl there. `pnpm install:tools` (frozen) still passes.\n\n## Checklist\n\n- [x] I checked the referenced issue and verified that none of the PRs\n  already linked to it solves it.\n- [x] Added a changeset.\n- [x] Added or up\n…(truncated)",
+      "files": [
+        ".config/tools/pnpm-lock.yaml (+0 -5)",
+        "pnpm/crates/tool-registry-resolver/src/asset.rs (+18 -0)",
+        "pnpm/crates/tool-registry-resolver/src/asset/tests.rs (+11 -0)",
+        "pnpm/crates/tool-registry-resolver/src/resolver.rs (+1 -0)",
+        "pnpm/crates/tool-registry-resolver/src/resolver/github_release.rs (+4 -4)",
+        "pnpm/crates/tool-registry-resolver/src/resolver/hashing.rs (+1 -1)",
+        "pnpm/crates/tool-registry-resolver/src/resolver/tests.rs (+12 -1)",
+        "pnpm/crates/tool-registry-resolver/src/variants.rs (+69 -14)",
+        "pnpm/crates/tool-registry-resolver/src/variants/tests.rs (+78 -0)",
+        ".changeset/aqua-glibc-build-not-for-musl.md (+5 -0)"
+      ],
+      "filesTotal": 10
+    },
+    {
+      "number": 18633,
+      "title": "feat(cmd-shim): give Windows bins with an `.exe` target an `.exe` of their own",
+      "url": "https://github.com/pnpm/pnpm/pull/18633",
+      "author": "zkochan",
+      "mergedAt": "2026-12-02T22:32:51Z",
+      "labels": [
+        "product: pacquet",
+        "reviewed: coderabbit"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nCargo, rustc, and every other caller of `CreateProcess` start a command by its `.exe` and cannot start a `.cmd` shim. So `cargo nextest`, `RUSTC_WRAPPER=sccache`, and linkers such as `dylint-link` did not work on Windows when the tool was installed into a project.\n\nOn Windows, a bin whose target is an `.exe` now gets `<name>.exe` in `node_modules/.bin`, beside the `<name>`, `<name>.cmd`, and `<name>.ps1` shims it already had. Nothing is removed, so a caller that names the `.cmd` keeps working. Unix is unchanged.\n\nThe `.exe` is a hard link of:\n\n- the target, when it is the only file of its package;\n- the pnpm executable otherwise, as a native shim with the target recorded beside it. A hard link of the target in the bin directory would not find the libraries and files the target ships with, because Windows resolves them from the directory the executable was started in.\n\nDesign decisions:\n\n- The target is recorded relative to the bin directory, as the `.cmd` shim names it, so a moved project keeps working. The dispatcher resolves a relative executable target against the directory of the shim.\n- A link that cannot be made, such as across drives, leaves the bin with its shims only. The pnpm executable is never copied into a project.\n- The Node.js addon writes no `.exe`, because its executable is `node`.\n- The rule applies to every package, whether the executable comes from an npm package or from a tool's release archive. The linker decides by the target's `.exe` extens\n…(truncated)",
+      "files": [
+        ".config/crate-layers.toml (+1 -1)",
+        "Cargo.lock (+1 -0)",
+        "pnpm/crates/cli/src/cli_args/self_update/install_pnpm.rs (+1 -1)",
+        "pnpm/crates/cli/src/lib.rs (+0 -1)",
+        "pnpm/crates/cli/src/shim_dispatch.rs (+3 -4)",
+        "pnpm/crates/cli/src/shim_dispatch/native_shim.rs (+20 -53)",
+        "pnpm/crates/cli/src/shim_dispatch/native_shim/wasm_shim.rs (+1 -1)",
+        "pnpm/crates/cli/src/shim_dispatch/run_program.rs (+3 -1)",
+        "pnpm/crates/cmd-shim/Cargo.toml (+1 -0)",
+        "pnpm/crates/cmd-shim/src/bin_resolver/tests.rs (+17 -0)"
+      ],
+      "filesTotal": 36
+    },
+    {
+      "number": 18636,
+      "title": "feat: correct a gh-release: tool's asset and commands with ghReleaseTools",
+      "url": "https://github.com/pnpm/pnpm/pull/18636",
+      "author": "zkochan",
+      "mergedAt": "2026-12-03T00:03:35Z",
+      "labels": [
+        "product: pacquet",
+        "product: pnpr",
+        "reviewed: coderabbit"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nFollows pnpm/pnpm#18630, which added `gh-release:`.\n\nA `gh-release:` tool's downloads are guessed from the names of its release assets, and its command from the files of each archive. When the guess fails there is no way to correct it:\n\n- several assets fit one platform equally well (`ERR_PNPM_TOOL_RELEASE_ASSETS`), such as a `.tar.gz` next to a `.zip`;\n- an asset names no architecture (`tool-windows.exe`), so it is never matched;\n- an archive holds several programs, none named after the alias;\n- release tags carry a prefix (`tool-1.2.3`), so a semver range selects nothing.\n\nThis adds the `ghReleaseTools` setting, keyed by `<owner>/<repo>`:\n\n```yaml\nghReleaseTools:\n  acme/widget:\n    version_prefix: widget-\n    asset: widget-{{.Version}}-{{.Arch}}-{{.OS}}.{{.Format}}\n    format: tar.gz\n    replacements:\n      amd64: x86_64\n    files:\n      - name: widget\n        src: widget-{{.Version}}/bin/widget\n    overrides:\n      - goos: windows\n        format: zip\n```\n\n### Design\n\n- **The fields are aqua's.** The resolver already builds a synthetic aqua entry for a `gh-release:` tool and evaluates `asset`, `format`, `files`, `replacements`, and `overrides` for `aqua:`. The setting's fields are laid over that entry, so there is no second pattern syntax, and an entry that works can be submitted to the aqua registry as is.\n- **Each field replaces one part of the guess, per platform.** A platform whose fields name no `asset` is still matched by name. A platform without `files` s\n…(truncated)",
+      "files": [
+        "pnpm/crates/cli/src/cli_args/dlx/cache.rs (+1 -0)",
+        "pnpm/crates/cli/src/cli_args/dlx/cache/key.rs (+42 -2)",
+        "pnpm/crates/cli/src/cli_args/dlx/tests.rs (+53 -0)",
+        "pnpm/crates/cli/src/cli_args/pipelines/install.rs (+1 -1)",
+        "pnpm/crates/config/src/env_overlay.rs (+1 -0)",
+        "pnpm/crates/config/src/lib.rs (+1 -0)",
+        "pnpm/crates/config/src/settings.rs (+5 -0)",
+        "pnpm/crates/config/src/workspace_yaml.rs (+1 -0)",
+        "pnpm/crates/config/src/workspace_yaml/apply.rs (+3 -0)",
+        "pnpm/crates/config/src/workspace_yaml/reset.rs (+1 -1)"
+      ],
+      "filesTotal": 75
+    },
+    {
+      "number": 18641,
+      "title": "fix: name the layout in the store key of every downloaded binary",
+      "url": "https://github.com/pnpm/pnpm/pull/18641",
+      "author": "zkochan",
+      "mergedAt": "2026-12-03T11:27:45Z",
+      "labels": [
+        "product: pacquet",
+        "reviewed: coderabbit"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nFollow-up to pnpm/pnpm#18636, closing the gap its reviews left open ([thread](https://github.com/pnpm/pnpm/pull/18636#discussion_r4774942435)).\n\nThe store index key of a downloaded binary (`runtime:`, `aqua:`, `gh-release:`) was its package id, its hash, and its synthesized manifest. A download stored as it is succeeds whatever its bytes hold. So when a lockfile later unpacked the same download as an archive, with the same commands, pnpm served the row of the bare program and linked the archive's bytes as the command.\n\npnpm/pnpm#18636 appended the layout to the key of a bare-program row. Two problems remained:\n\n- Rows an earlier pnpm wrote are under the key that tarball and ZIP lookups still read.\n- The suffix sat at the end of the key, where `pkg_content_mismatch` reads the package id.\n\n### Change\n\n- **The key names the layout of every binary.** The store projection carries the layout next to the synthesized manifest (`SynthesizedManifest { bytes, archive }`), and the key is `package-manifest\\t<layout>\\t<manifest>\\t<hash>\\t<package id>`. No archive lookup reads a key a bare program was written under. `DownloadLayout::store_index_key_suffix` is gone.\n- **One check for rows under the earlier keys.** `row_fits_layout` says whether a row can be the row of a layout. A row with one file beside its `package.json` whose bytes verify against the locked hash is a download stored as it is. It is taken only for the `file` layout, and every other row only for the other layout\n…(truncated)",
+      "files": [
+        "pnpm/crates/cli/src/cli_args/store/in_use_files.rs (+4 -3)",
+        "pnpm/crates/deps-restorer/src/install_package_by_snapshot.rs (+1 -0)",
+        "pnpm/crates/deps-restorer/src/install_package_by_snapshot/runtime.rs (+31 -16)",
+        "pnpm/crates/deps-restorer/src/install_package_by_snapshot/runtime/cached_manifest.rs (+73 -88)",
+        "pnpm/crates/deps-restorer/src/install_package_by_snapshot/runtime/download.rs (+1 -3)",
+        "pnpm/crates/tarball/src/download.rs (+82 -5)",
+        "pnpm/crates/tarball/src/ingestion.rs (+10 -20)",
+        "pnpm/crates/tarball/src/local_tarball.rs (+1 -1)",
+        "pnpm/crates/tarball/src/prefetch/cached_rows.rs (+17 -8)",
+        "pnpm/crates/tarball/src/tests.rs (+4 -0)"
+      ],
+      "filesTotal": 18
+    },
+    {
+      "number": 18647,
+      "title": "test(executor): pass SYSTEMROOT to node in the emulator argv test",
+      "url": "https://github.com/pnpm/pnpm/pull/18647",
+      "author": "zkochan",
+      "mergedAt": "2026-12-03T11:32:31Z",
+      "labels": [
+        "product: pacquet",
+        "reviewed: coderabbit"
+      ],
+      "hint": "other",
+      "release": "⏳ 未リリース",
+      "filesTotal": 1
+    },
+    {
+      "number": 18646,
+      "title": "chore: update dependencies, Node.js, pnpm, and GitHub Actions",
+      "url": "https://github.com/pnpm/pnpm/pull/18646",
+      "author": "zkochan",
+      "mergedAt": "2026-12-03T11:33:00Z",
+      "labels": [
+        "reviewed: coderabbit"
+      ],
+      "hint": "other",
+      "release": "⏳ 未リリース",
+      "filesTotal": 17
+    },
+    {
+      "number": 18642,
+      "title": "fix(get-pnpm): warn about pnpm in quoted Command Prompt paths",
+      "url": "https://github.com/pnpm/pnpm/pull/18642",
+      "author": "sleepdecidehair",
+      "mergedAt": "2026-12-03T12:28:18Z",
+      "labels": [
+        "product: pacquet",
+        "state: automerge",
+        "reviewed: coderabbit"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "## Why\n\nCommand Prompt accepts quoted entries in PATH. After installation, an older pnpm in one of those directories can still run without the installer warning about it.\n\n## What changed\n\nWhen a Windows PATH holds a quoted entry, the installer looks `pnpm` up twice: the way Command Prompt reads PATH, which drops the quotes and keeps a `;` between them, and the way PowerShell does, which skips a quoted entry. When both find the same `pnpm`, the warning is unchanged. When they differ, the installer prints a warning for each shell's result and names the shell in it.\n\nThe changeset targets get-pnpm alone. The pnpm package bundles get-pnpm for `downloadPnpmExecutable` and never prints this warning.\n\n## Verification\n\n- A Windows test runs `pnpm` through `cmd.exe` and `powershell.exe` with a quoted directory ahead of an unquoted one, for a directory name with a space and one with a semicolon, and checks the warnings against the `pnpm` each shell ran. It passes in the Windows npm Wrapper job.\n- The unit tests cover the quoted directory that only Command Prompt reads, the two lookups finding different shims, and a quoted entry that changes nothing.\n\nWritten by an agent (OpenAI Codex, GPT-6). The description was updated by an agent (Claude Code, claude-fable-5-2) after the review fixes.\n\nFixes pnpm/pnpm#18643\n\n## Summary by CodeRabbit\n\n* **Bug Fixes**\n  * `npx get-pnpm` now detects conflicting pnpm executables in both Command Prompt and PowerShell when Windows PATH entries contain quo\n…(truncated)",
+      "files": [
+        "pnpm/npm/get-pnpm/src/install.ts (+1 -2)",
+        "pnpm/npm/get-pnpm/src/shadowingPnpm.ts (+55 -11)",
+        ".changeset/quoted-windows-pnpm-path.md (+5 -0)",
+        "pnpm/npm/get-pnpm/test/shadowingPnpm.test.ts (+115 -11)"
+      ],
+      "filesTotal": 4
+    },
+    {
+      "number": 18644,
+      "title": "fix(config): edit a workspace manifest that begins with a BOM",
+      "url": "https://github.com/pnpm/pnpm/pull/18644",
+      "author": "sleepdecidehair",
+      "mergedAt": "2026-12-03T12:30:38Z",
+      "labels": [
+        "product: pacquet",
+        "state: automerge",
+        "reviewed: coderabbit"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "## Problem\n\nWhen `pnpm-workspace.yaml` begins with a UTF-8 byte order mark (BOM) and `nodeVersion` is the first key, `pnpm config set --location=project nodeVersion 24.0.0` exits successfully but writes a second `nodeVersion` entry. The next `pnpm config get --location=project nodeVersion` exits with `ERR_PNPM_INVALID_SETTING` because the YAML contains a duplicate key.\n\nA nested setting fails in a different way. With `packages: []` as the only key after the BOM, `pnpm config set --location=project allowBuilds.esbuild true` exits with `YAML query error: input is not valid YAML: error at line 1, column 4` and writes nothing.\n\n## Fix\n\nKeep the BOM as document metadata during YAML edits and restore it during serialization. This allows the writer to recognize the existing key while preserving the original encoding marker.\n\nNested settings do not go through that writer model. They call `pnpm_yaml_document_sync::sync` on the file text, and `yamlpath` cannot query a document that starts with a BOM. `sync` now sets the BOM aside for the edit and puts it back first. The package manifest reader strips the BOM before it calls `sync`, so `package.yaml` writes are unchanged.\n\n## Verification\n\n- The workspace writer regression fails on the base with a duplicate key and passes with the fix. It also checks removing the first key and retaining the BOM.\n- The released Windows CLI reproduced the failure. With the same fixture, the patched CLI reads back `24.0.0`, retains the BOM and `packages`, \n…(truncated)",
+      "files": [
+        "pnpm/crates/workspace-manifest-writer/src/model.rs (+21 -8)",
+        "pnpm/crates/yaml-document-sync/src/lib.rs (+13 -1)",
+        "pnpm/crates/yaml-document-sync/src/tests.rs (+20 -0)",
+        ".changeset/workspace-settings-keep-utf8-bom.md (+5 -0)",
+        "pnpm/crates/cli/tests/suite/config_get_set.rs (+39 -0)",
+        "pnpm/crates/workspace-manifest-writer/src/tests/configuration.rs (+21 -0)"
+      ],
+      "filesTotal": 6
+    },
+    {
+      "number": 18640,
+      "title": "fix(install): apply overrides to manifests in fast lockfile update",
+      "url": "https://github.com/pnpm/pnpm/pull/18640",
+      "author": "jcreamer898",
+      "mergedAt": "2026-12-03T13:12:50Z",
+      "labels": [
+        "product: pacquet",
+        "reviewed: coderabbit"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "The lockfile records an overridden dependency by its override, while the manifest declares what the project asked for. The fast lockfile update compared the manifests as declared, so every overridden dependency read as drift the handlers cannot absorb, and the install fell back to a full resolution.\n\nApply the configured overrides to a copy of each importer manifest an override rewrites before the drift is detected. Manifests no override applies to are borrowed as loaded, the way the freshness check already reads them. The candidate still has to pass the freshness check, so a lockfile the overrides do not explain is still rejected.\n\n## Summary\n\n## Checklist\n\n- [ ] I checked the referenced issue and verified that none of the PRs\n  already linked to it solves it.\n- [ ] Added a changeset (`pnpm changeset`) if this PR changes any published\n  package. Keep it short and written for pnpm users — it becomes a release note.\n- [ ] Added or updated tests.\n- [ ] Updated the documentation if needed.\n\n---\n<sup><a href=\"https://app.blacksmith.sh/pnpm/codesmith/pnpm/pr/18640?autoLogin=true&ref=codesmith_pr_footer\">Open in [code]smith</a> · Need help on this PR? Tag <code>@codesmith-bot</code> with what you need.</sup>\n\n## Summary by CodeRabbit\n\n* **Bug Fixes**\n  * Fixed fast lockfile updates for overridden direct dependencies. When an overridden dependency is removed or moved to another dependency group, `pnpm install` can update the lockfile without re-resolving the entire dependency graph.\n…(truncated)",
+      "files": [
+        "pnpm/crates/package-manager/src/install/lockfile_freshness.rs (+15 -1)",
+        "pnpm/crates/package-manager/src/install/lockfile_freshness/normalized_manifests.rs (+34 -0)",
+        "pnpm/crates/package-manager/src/install/lockfile_freshness/tests.rs (+78 -1)",
+        "pnpm/crates/package-manager/src/overrides.rs (+1 -1)",
+        ".changeset/override-normalized-fast-update.md (+7 -0)"
+      ],
+      "filesTotal": 5
+    },
+    {
+      "number": 18650,
+      "title": "test: run the Windows console-event tests one at a time",
+      "url": "https://github.com/pnpm/pnpm/pull/18650",
+      "author": "zkochan",
+      "mergedAt": "2026-12-03T14:18:01Z",
+      "labels": [
+        "product: pacquet",
+        "reviewed: coderabbit"
+      ],
+      "hint": "other",
+      "release": "⏳ 未リリース",
+      "filesTotal": 2
+    },
+    {
+      "number": 18632,
+      "title": "docs: explain prefix registry routing in updateConfig",
+      "url": "https://github.com/pnpm/pnpm/pull/18632",
+      "author": "jakezwang",
+      "mergedAt": "2026-12-03T14:18:55Z",
+      "labels": [
+        "product: pacquet",
+        "state: automerge",
+        "reviewed: coderabbit"
+      ],
+      "hint": "other",
+      "release": "⏳ 未リリース",
+      "filesTotal": 1
+    },
+    {
+      "number": 18653,
+      "title": "chore: review release branches with CodeRabbit and fix the Qodo bot login",
+      "url": "https://github.com/pnpm/pnpm/pull/18653",
+      "author": "zkochan",
+      "mergedAt": "2026-12-03T14:50:48Z",
+      "labels": [
+        "reviewed: coderabbit"
+      ],
+      "hint": "other",
+      "release": "⏳ 未リリース",
+      "filesTotal": 3
+    },
+    {
+      "number": 18649,
+      "title": "feat(pnpr): read with a browser session for 30 days and step up for writes",
+      "url": "https://github.com/pnpm/pnpm/pull/18649",
+      "author": "zkochan",
+      "mergedAt": "2026-12-03T14:54:51Z",
+      "labels": [
+        "product: pacquet",
+        "product: pnpr",
+        "reviewed: coderabbit"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nRelated to https://github.com/orgs/pnpm/discussions/18648.\n\nAn OIDC browser session ended at the earlier of one hour or the ID token's expiry, so installing through pnpr meant a new browser sign-in about every hour. A token created from the session was held to the same expiry.\n\n**Two limits per session.** A session authenticates reads for `auth.oidc[].login.sessionLifetime`, 30 days by default. It writes until the earlier of one hour and the ID token's expiry, as before.\n\npnpr does not ask the identity provider again during a session. A user the provider no longer signs in keeps reading until the session ends, unless SCIM deprovisioning, an account deletion, or a restart ends it first. Group-derived team memberships are as old as the last sign-in: at most an hour for writes, at most the session lifetime for reads. Operators who want reads to end within the hour set `sessionLifetime: 1h`.\n\n**Step-up for writes.** A write from a session past its write window gets the web-auth challenge that npm clients already answer: a `401` with `WWW-Authenticate: otp`, the `authUrl` and `doneUrl` of a CLI web login, and the login's code in `npm-notice`. The client repeats the request with the token of the new sign-in in `npm-otp`. When that token is a writable session of the same account, the challenged session takes its write window and team grants, and the proof is revoked. The renewal is audited as `auth.session_renew`. One sign-in therefore buys an hour of writes for the sess\n…(truncated)",
+      "files": [
+        ".config/crate-layers.toml (+2 -2)",
+        "Cargo.lock (+1 -1)",
+        "pnpm/crates/auth-commands/Cargo.toml (+0 -1)",
+        "pnpm/crates/auth-commands/src/login/web_login.rs (+4 -25)",
+        "pnpm/crates/cli/src/cli_args/dist_tag/registry.rs (+2 -1)",
+        "pnpm/crates/cli/src/cli_args/dist_tag/tests.rs (+3 -1)",
+        "pnpm/crates/cli/src/cli_args/stage/registry.rs (+3 -2)",
+        "pnpm/crates/cli/src/cli_args/unpublish/mutation.rs (+2 -1)",
+        "pnpm/crates/cli/src/cli_args/unpublish/tests.rs (+3 -1)",
+        "pnpm/crates/network-web-auth-testing/src/lib.rs (+3 -1)"
+      ],
+      "filesTotal": 51
+    },
+    {
+      "number": 18654,
+      "title": "test: put every cmd shim test in the console-events group",
+      "url": "https://github.com/pnpm/pnpm/pull/18654",
+      "author": "zkochan",
+      "mergedAt": "2026-12-03T15:29:30Z",
+      "labels": [
+        "product: pacquet",
+        "reviewed: coderabbit"
+      ],
+      "hint": "other",
+      "release": "⏳ 未リリース",
+      "filesTotal": 2
+    },
+    {
+      "number": 18651,
+      "title": "fix(lockfile): match a Node.js archive's CPU name to the host's",
+      "url": "https://github.com/pnpm/pnpm/pull/18651",
+      "author": "zkochan",
+      "mergedAt": "2026-12-03T15:56:17Z",
+      "labels": [
+        "product: pacquet",
+        "reviewed: coderabbit"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nInstalling a Node.js runtime (`node@runtime:<version>`, `devEngines.runtime`) from the lockfile found no variant on 32-bit ARM Linux, 32-bit Windows, and little-endian POWER Linux. Node.js variants name their targets' CPUs as nodejs.org names its archives (`armv7l`, `x86` on Windows, `ppc64le` on Linux). Every host selector uses Node's `process.arch` names (`arm`, `ia32`, `ppc64`), including selectors built from a `supportedArchitectures` platform list such as `linux-ppc64le-musl`. Install time compared the two exactly.\n\npnpm/pnpm#18617 and pnpm/pnpm#18620 fixed this mismatch for the `supportedArchitectures.resolve` filter only, by renaming the `resolve` platforms before filtering. This PR fixes it where every caller matches:\n\n- `PlatformAssetTarget::admits` also accepts a target whose CPU is the nodejs.org archive name for the selector's OS and CPU. Variant selection, store and cache keys, the graph hash, downloads, and the `resolve` filter all go through it.\n- `node_archive_cpu` in `pnpm-lockfile` is now the only home of that mapping. `get_normalized_arch` (the download URL) uses it too.\n- The per-caller workaround is gone: `VariantPlatforms::retain_named` and the Node resolver's `archive_arch`.\n\nWhy match at selection time instead of writing `arm`/`ia32`/`ppc64` into the lockfile: lockfile content doesn't change, so existing lockfiles, including ones pnpm v11 wrote, keep working without a migration. Bun, Deno, and aqua tools already write `process.arch` names, \n…(truncated)",
+      "files": [
+        "pnpm/crates/engine-runtime-node-resolver/src/node_resolver.rs (+1 -1)",
+        "pnpm/crates/engine-runtime-node-resolver/src/node_resolver/locked.rs (+2 -29)",
+        "pnpm/crates/engine-runtime-node-resolver/src/normalize_arch.rs (+3 -7)",
+        "pnpm/crates/lockfile/src/resolution.rs (+7 -83)",
+        "pnpm/crates/lockfile/src/resolution/platform_selection.rs (+108 -0)",
+        "pnpm/crates/lockfile/src/resolution/tests.rs (+1 -1)",
+        "pnpm/crates/resolving-resolver-base/src/variant_platforms.rs (+2 -15)",
+        ".changeset/node-runtime-arm-ia32-ppc64le.md (+5 -0)",
+        "pnpm/crates/deps-restorer/src/install_package_by_snapshot/tests/runtimes.rs (+41 -0)",
+        "pnpm/crates/lockfile/src/resolution/tests/behavior.rs (+25 -0)"
+      ],
+      "filesTotal": 10
+    },
+    {
+      "number": 18657,
+      "title": "feat(pnpr): store browser sessions in the database",
+      "url": "https://github.com/pnpm/pnpm/pull/18657",
+      "author": "zkochan",
+      "mergedAt": "2026-12-03T17:41:35Z",
+      "labels": [
+        "product: pnpr",
+        "reviewed: coderabbit",
+        "reviewed: qodo"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nRelated to https://github.com/orgs/pnpm/discussions/18648. Follows pnpm/pnpm#18649, where the reporter asked for sessions that outlive a restart now that they last 30 days.\n\nBrowser sessions lived only in the memory of the process that issued them. Every restart signed everyone out, and a session reached no replica but its own.\n\n**What is stored.** A new `sessions` table (schema step 3) holds each session under the hash of its token, with its account, the provider, issuer, and subject of its sign-in, whether SCIM bound it, its expiry, write window, and team grants. The token itself is never stored.\n\n**The database decides.** Every change is one storage transaction that checks what it depends on, and memory only holds what the database accepted. Requests are still authenticated against memory, so the hot path gains no query.\n\n- Adding a session enforces the per-account and total limits in the database and returns the sessions it ended to make room. For a SCIM-bound sign-in it also requires an active directory entry whose `externalId` is the subject, so a deprovision that commits during the sign-in is not undone.\n- A write renewal requires the session and its proof to be stored and unexpired, to belong to one account, and the proof to still write. It removes the proof in the same transaction, so one sign-in renews one session whichever replicas hold it.\n- A sign-in's session authenticates nothing until it is stored. `OidcState::finish` now only verifies and returns \n…(truncated)",
+      "files": [
+        "pnpr/crates/auth/Cargo.toml (+0 -3)",
+        "pnpr/crates/auth/src/lib.rs (+4 -1)",
+        "pnpr/crates/auth/src/oidc.rs (+21 -3)",
+        "pnpr/crates/auth/src/oidc/sessions.rs (+33 -145)",
+        "pnpr/crates/auth/src/oidc/stored_sessions.rs (+217 -0)",
+        "pnpr/crates/auth/src/oidc/tests.rs (+31 -16)",
+        "pnpr/crates/auth/src/oidc/web_login.rs (+3 -3)",
+        "pnpr/crates/auth/src/oidc/workload.rs (+37 -21)",
+        "pnpr/crates/auth/src/validation.rs (+2 -1)",
+        "pnpr/crates/pnpr/Cargo.toml (+0 -1)"
+      ],
+      "filesTotal": 43
+    },
+    {
+      "number": 18658,
+      "title": "fix(tarball): reject a remote archive whose manifest names no package",
+      "url": "https://github.com/pnpm/pnpm/pull/18658",
+      "author": "zkochan",
+      "mergedAt": "2026-12-03T17:44:34Z",
+      "labels": [
+        "product: pacquet",
+        "reviewed: coderabbit"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nA tarball URL or git-host archive dependency whose `package.json` has no `name` and none of the fields the bundled manifest keeps (`{}`, `{\"private\": true}`, `{\"type\": \"module\"}`, `{\"main\": \"index.js\"}`) installed under its dependency alias at version `0.0.0`. pnpm 11 rejects it with `ERR_PNPM_MISSING_PACKAGE_NAME`, and pnpm 12 already does for a `file:` tarball and for a remote manifest that carries only a `version` (since pnpm/pnpm#18581). So the outcome depended on which unrelated fields the manifest had.\n\n### Cause\n\n`normalize_bundled_manifest` returns `None` when no kept field survives, so that the store-index row never holds a zero-field record. The resolve-time fetch passed that `None` on, and `resolve_wanted_cached` read it as \"the archive ships no `package.json`\" and substituted `fallback_manifest` (`{\"name\": <alias>}`), so the missing-name check never fired.\n\n### Fix\n\n`FetchTarballForResolution` now tells the two cases apart, the way `has_manifest_entry` does for a local tarball:\n\n- The archive has a `package.json` (at its root, or at `#path:` for a git-host subdirectory) → the narrowed manifest, or an empty object when nothing survives the narrowing or the file is not JSON. The resolver then reports `ERR_PNPM_MISSING_PACKAGE_NAME`.\n- The archive has none → `None`, as before, and the package installs under its alias. Extraction gives such an archive pnpm's placeholder `package.json`. A root `package.json` byte-identical to that placeholder counts as none\n…(truncated)",
+      "files": [
+        "pnpm/crates/tarball/src/cas_manifest.rs (+122 -0)",
+        "pnpm/crates/tarball/src/extract.rs (+5 -4)",
+        "pnpm/crates/tarball/src/fetch_for_resolution.rs (+21 -12)",
+        "pnpm/crates/tarball/src/lib.rs (+6 -0)",
+        "pnpm/crates/tarball/src/local_tarball.rs (+0 -48)",
+        ".changeset/remote-tarball-without-name.md (+5 -0)",
+        "pnpm/crates/cli/tests/suite/tarball_url_dependency.rs (+83 -1)",
+        "pnpm/crates/tarball/src/tests/fetch_for_resolution.rs (+167 -0)"
+      ],
+      "filesTotal": 8
+    },
+    {
+      "number": 18661,
+      "title": "fix(lockfile): keep big-endian POWER apart from ppc64le in platform selectors",
+      "url": "https://github.com/pnpm/pnpm/pull/18661",
+      "author": "zkochan",
+      "mergedAt": "2026-12-03T19:21:22Z",
+      "labels": [
+        "product: pacquet",
+        "product: pnpr",
+        "reviewed: coderabbit"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nFollow-up to pnpm/pnpm#18651. Node.js names both POWER byte orders `ppc64`, so a `PlatformSelector` couldn't tell them apart. The Node.js archive CPU alias (`ppc64` → `ppc64le`) therefore matched the little-endian `ppc64le` Node.js archive for a big-endian POWER Linux host, and for a `supportedArchitectures` platform naming `linux-ppc64be`. Neither can run it.\n\n- A selector now spells big-endian Linux POWER `ppc64be`, the name `supportedArchitectures` already gives it (`selector_cpu` in `pnpm-lockfile`, which takes a `ByteOrder`). Other systems keep `ppc64`, which nodejs.org uses for its big-endian AIX archive. No download is published as `ppc64be`, so such a selector matches none, which is correct: nodejs.org publishes no big-endian POWER build.\n- The host selectors (`host_platform_selector` in deps-restorer, `host()` in tool-registry-resolver) take the byte order from `host_target_arch()`, which a WASI build reads from `PNPM_WASM_ENDIANNESS`. A named platform (`Config::platform_selector`) takes it from its architecture. So `resolve: [linux-ppc64le]` keeps the `ppc64le` archive on a big-endian pnpm build such as s390x, the case that ruled out gating on pnpm's own byte order in pnpm/pnpm#18651.\n- The cpu-axes form of `supportedArchitectures` (`cpu: [ppc64]`) has no byte order. Its `ppc64` stays little-endian, as `package-is-installable` reads a bare `ppc64`.\n- `host_target_arch()` now returns `powerpc64le` on a native little-endian POWER build. Rust's `target_arch\n…(truncated)",
+      "files": [
+        "pnpm/crates/config/src/architecture_policy.rs (+15 -2)",
+        "pnpm/crates/deps-restorer/src/install_package_by_snapshot/runtime.rs (+9 -6)",
+        "pnpm/crates/detect-libc/src/lib.rs (+5 -1)",
+        "pnpm/crates/lockfile/src/resolution.rs (+2 -0)",
+        "pnpm/crates/lockfile/src/resolution/platform_selection.rs (+32 -4)",
+        "pnpm/crates/lockfile/src/resolution/tests.rs (+2 -0)",
+        "pnpm/crates/tool-registry-resolver/src/resolver/result.rs (+6 -1)",
+        "pnpr/crates/auth/src/sqlx_backend/mysql/on_mysql.rs (+4 -3)",
+        "pnpr/crates/auth/src/sqlx_backend/postgres/on_postgres.rs (+4 -3)",
+        ".changeset/power-little-endian-host.md (+5 -0)"
+      ],
+      "filesTotal": 13
+    },
+    {
+      "number": 18675,
+      "title": "fix(publish): log skipped OIDC attempts at debug level",
+      "url": "https://github.com/pnpm/pnpm/pull/18675",
+      "author": "zkochan",
+      "mergedAt": "2026-12-03T23:39:47Z",
+      "labels": [
+        "product: pacquet",
+        "reviewed: coderabbit"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nKeep OIDC as the first choice for trusted publishing on every registry. When pnpm falls back to configured credentials, report the reason at debug level. This follows npm CLI's handling of an unavailable GitHub Actions ID token or a rejected registry exchange. It also applies to the shared credential lookup for dist-tag operations.\n\nThe regression test publishes to a local registry with configured credentials in both cases. It checks that normal output stays quiet about the skipped attempt and that debug output includes the diagnostic code.\n\nCloses pnpm/pnpm#18674.\n\n## Checklist\n\n- [x] Checked the issue and its linked PRs for an existing fix.\n- [x] Added a patch changeset.\n- [x] Added a regression test.\n- [x] Updated the publish documentation.\n\n---\nWritten by an agent (Codex, GPT-6).\n\n## Summary by CodeRabbit\n\n* **Improvements**\n  * Skipped trusted publishing attempts now appear at debug level instead of warning level. Publishing can continue using configured credentials when an OIDC attempt is skipped.\n  * Run publish commands with `--loglevel=debug` to see why trusted publishing fell back to configured credentials.\n* **Documentation**\n  * Updated the provenance guidance to explain how to view these debug messages.",
+      "files": [
+        "pnpm/crates/publish/src/global_log.rs (+5 -1)",
+        "pnpm/crates/publish/src/oidc/auth_token.rs (+2 -4)",
+        "pnpm/crates/publish/src/oidc/id_token.rs (+1 -3)",
+        "pnpm/crates/publish/src/publish_options.rs (+6 -5)",
+        ".changeset/github-packages-publish.md (+5 -0)",
+        "pnpm/crates/cli/tests/suite/publish.rs (+59 -3)",
+        "pnpm/docs/cli/publish.md (+2 -0)"
+      ],
+      "filesTotal": 7
+    }
+  ],
+  "errors": []
+}

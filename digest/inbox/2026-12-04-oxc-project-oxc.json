@@ -1,0 +1,716 @@
+{
+  "kind": "repo",
+  "repo": "oxc-project/oxc",
+  "branch": "main",
+  "collectedAt": "2026-12-04T10:41:09Z",
+  "range": {
+    "from": "2026-12-02T10:18:33Z",
+    "to": "2026-12-04T10:41:09Z"
+  },
+  "maxPrs": 30,
+  "latest": {
+    "stable": {
+      "tag": "oxlint_v1.96.0",
+      "publishedAt": "2026-11-30T12:55:42Z",
+      "url": "https://github.com/oxc-project/oxc/releases/tag/oxlint_v1.96.0"
+    },
+    "prerelease": null
+  },
+  "releasesInRange": [],
+  "prs": [
+    {
+      "number": 30687,
+      "title": "feat(simd, lexer): introduce `Const` CPU type",
+      "url": "https://github.com/oxc-project/oxc/pull/30687",
+      "author": "overlookmotel",
+      "mergedAt": "2026-12-02T16:56:56Z",
+      "labels": [
+        "A-lexer"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "Introduce a new CPU type - `Const`.\n\n`Const` is not a real CPU, but implements the `Cpu` trait, so it can be passed to `#[cpu_multiversion]` functions. Its purpose is for const code (e.g. constructing `static` tables) which needs to call into `#[cpu_multiversion]` functions at compile time.\n\nNo real detected `Cpu` type exists at compile time - obviously you can't do runtime feature detection at compile time - so `Const` is the `Cpu` type which const code can use.\n\n`Const` replaces `BASELINE`, which was the previous workaround for this use case, in preparation for removing `BASELINE` in a future PR.\n\n`Const` can only be used in const context. If used at runtime, and passed to a `#[cpu_multiversion]` function, it fails to compile when debug assertions are enabled. Ideally it'd fail to compile in release builds too, but this proved impossible to achieve without affecting codegen. Debug assertions are enabled in tests and conformance, so in practice that'll catch any misuse.\n\n`Const` is not a real CPU, so cannot be converted to `DynCpu`. `DynCpu::from(const_cpu)` is a compilation error.\n\nThis PR also migrates `oxc_lexer`'s const code from `BASELINE` to `Const`.\n\n`oxc_lexer`'s assembly is byte-identical before and after, on x86_64 (both with runtime feature detection, and with AVX2 enabled at compile time), aarch64, and wasm32 (with and without SIMD128).",
+      "files": [
+        "crates/oxc_lexer/src/pipeline/classify/generic.rs (+8 -10)",
+        "crates/oxc_lexer/src/pipeline/keywords.rs (+16 -15)",
+        "crates/oxc_lexer/src/pipeline/operators.rs (+9 -8)",
+        "crates/oxc_simd/src/cpu/mod.rs (+69 -0)",
+        "crates/oxc_simd/src/cpu/private.rs (+83 -0)",
+        "crates/oxc_simd/src/cpu/tests.rs (+54 -1)",
+        "crates/oxc_simd/src/lib.rs (+6 -1)",
+        "crates/oxc_simd_macros/src/func.rs (+17 -1)",
+        "crates/oxc_simd_macros/src/lib.rs (+15 -1)",
+        "crates/oxc_simd_macros/src/multiversion.rs (+135 -8)"
+      ],
+      "filesTotal": 11
+    },
+    {"number":30699,"title":"docs(lexer): explain ambiguity handling in the README","hint":"other","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 28806,
+      "title": "perf(linter): precompute SCCs for import/no-cycle",
+      "url": "https://github.com/oxc-project/oxc/pull/28806",
+      "author": "Dunqing",
+      "mergedAt": "2026-12-02T23:53:53Z",
+      "labels": [
+        "A-linter",
+        "A-cli"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "`import/no-cycle` walks each file's dependencies looking for a path back to that file. When many files share dependencies, it searches the same parts of the graph over and over.\n\nThis PR labels every file with its **strongly connected component (SCC)**: a group of files that can all reach one another through imports. Every cycle through a file stays inside its SCC. So a file in no cycle returns immediately, and the walks that build diagnostics skip imports outside the file's SCC. Those walks still produce the cycle paths, so diagnostics are unchanged.\n\n```mermaid\nflowchart LR\n    subgraph before[\"Before: search again for each file\"]\n        direction TB\n        B1[\"For each file\"] --> B2[\"Walk its dependencies<br/>Shared branches are searched again\"]\n        B2 --> B3[\"Report any cycle back to that file\"]\n    end\n    subgraph after[\"After: label once while linking\"]\n        direction TB\n        A1[\"Once per finished module group:<br/>label every file with its SCC\"] --> A2[\"For each file: read its label\"]\n        A2 -->|\"Not in a cycle\"| A3[\"Skip the search\"]\n        A2 -->|\"In a cycle\"| A4[\"Run the existing search,<br/>skipping imports into other SCCs\"]\n        A4 --> A5[\"Report the same cycle paths\"]\n    end\n    before ~~~ after\n```\n\n### How it works\n\n- **Computed while linking.** The runtime already links each finished module group before linting it. While doing that, it now collects the group's import edges and labels each file with its SCC (iterative Kosaraju, in `module_\n…(truncated)",
+      "files": [
+        "apps/oxlint/src/lint.rs (+11 -0)",
+        "apps/oxlint/src/snapshots/fixtures__cli__no_cycle_script_sections_@oxlint.snap (+54 -0)",
+        "crates/oxc_linter/src/lib.rs (+1 -0)",
+        "crates/oxc_linter/src/module_graph_scc.rs (+141 -0)",
+        "crates/oxc_linter/src/module_record.rs (+70 -2)",
+        "crates/oxc_linter/src/rules/import/no_cycle.rs (+21 -7)",
+        "crates/oxc_linter/src/service/runtime.rs (+228 -29)",
+        "apps/oxlint/fixtures/cli/no_cycle_script_sections/.oxlintrc.json (+5 -0)",
+        "apps/oxlint/fixtures/cli/no_cycle_script_sections/card.svelte (+13 -0)",
+        "apps/oxlint/fixtures/cli/no_cycle_script_sections/registry.ts (+3 -0)"
+      ],
+      "filesTotal": 11
+    },
+    {
+      "number": 30704,
+      "title": "fix(minifier,ecmascript): skip known-method folds that print longer than the call",
+      "url": "https://github.com/oxc-project/oxc/pull/30704",
+      "author": "Dunqing",
+      "mergedAt": "2026-12-03T02:39:48Z",
+      "labels": [
+        "A-minifier",
+        "A-ecmascript"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Folding a known method call to its string value can make the output longer than the call. `'aaaaaaa'.replaceAll('a','aaaaaaa')` becomes a 49-character literal. `toUpperCase` (`'ΐ'` uppercases to three code points), `encodeURIComponent` and `Number#toString(radix)` grow the same way.\n\n### Example\n\nInput ([playground for this example](https://playground.oxc.rs/?t=codegen&options=%7B%22run%22%3A%7B%22compress%22%3Atrue%7D%7D&code=x+%3D+%27aaaaaaa%27.replaceAll%28%27a%27%2C+%27aaaaaaa%27%29%3B%0A)):\n\n```js\nx = 'aaaaaaa'.replaceAll('a', 'aaaaaaa');\n```\n\nBefore output (55 bytes):\n\n```js\nx=`aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa`;\n```\n\nAfter output (39 bytes):\n\n```js\nx=`aaaaaaa`.replaceAll(`a`,`aaaaaaa`);\n```\n\nCommand: `cargo run -p oxc_minifier --example minifier -- input.js --nospace`\n\nThe minifier now keeps a known-method call when the folded string would print longer than the call. It measures the call from its literal values, identifier names and method name, not its source text, so the result is the same on every pass. The string `+` size check treats such a call operand like a tracked constant it can't inline, so `C + 'b'` doesn't produce the long literal either.\n\nSo parents can still simplify the kept call, `oxc_ecmascript` now gives a value type to the String.prototype methods that constant evaluation folds when they are called on a string literal. It also treats these calls as side-effect-free when every argument is a side-effect-free primitive other than BigInt\n…(truncated)",
+      "files": [
+        "crates/oxc_ecmascript/src/side_effects/expressions.rs (+26 -4)",
+        "crates/oxc_ecmascript/src/value_type.rs (+18 -0)",
+        "crates/oxc_minifier/src/peephole/fold_constants.rs (+4 -2)",
+        "crates/oxc_minifier/src/peephole/replace_known_methods.rs (+32 -2)",
+        "crates/oxc_minifier/tests/ecmascript/may_have_side_effects.rs (+11 -1)",
+        "crates/oxc_minifier/tests/ecmascript/value_type.rs (+8 -0)",
+        "crates/oxc_minifier/tests/peephole/replace_known_methods.rs (+24 -13)"
+      ],
+      "filesTotal": 7
+    },
+    {
+      "number": 30714,
+      "title": "fix(napi/minify): respect `module: false` and keep the filename's language",
+      "url": "https://github.com/oxc-project/oxc/pull/30714",
+      "author": "Dunqing",
+      "mergedAt": "2026-12-03T03:03:46Z",
+      "labels": [
+        "A-minifier",
+        "A-napi"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "`oxc-minify` ignored `module: false`. With a filename that has no JS extension, such as `page.html inline <script>`, the input was parsed as an ES module, so a function declared in a block lost Annex B hoisting and the mangler gave it the name of an outer `var`. In a browser the hoisted function then overwrites that `var`. `module: true` had a related flaw: it used `SourceType::mjs()`, dropping TypeScript or JSX implied by the filename.\n\n### Example\n\nInput (minified with `minifySync(\"inline\", src, { module: false })`):\n\n```js\n(function () {\n  var log = [], bank = { kind: \"bank\" }, click;\n  if (bank) { function draw() { log.push(\"draw \" + bank.kind); } click = function () { draw(); }; }\n  var imgs = { kind: \"imgs\" };\n  if (imgs) { function set(v) { log.push(\"set \" + v); } set(imgs.kind); }\n  click();\n  result = log.join(\", \");\n})();\n```\n\nBefore output:\n\n```js\n(function(){var e=[],t={kind:`bank`},n;if(t){function r(){e.push(`draw `+t.kind)}n=function(){r()}}var r={kind:`imgs`};if(r){function t(t){e.push(`set `+t)}t(r.kind)}n(),result=e.join(`, `)})();\n```\n\nAfter output:\n\n```js\n(function(){var e=[],t={kind:`bank`},n;if(t){function r(){e.push(`draw `+t.kind)}n=function(){r()}}var i={kind:`imgs`};if(i){function a(t){e.push(`set `+t)}a(i.kind)}n(),result=e.join(`, `)})();\n```\n\nRunning each output with `vm.runInNewContext(code, ctx)` sets `ctx.result` to `set imgs, draw undefined` before and `set imgs, draw bank` after (the source prints `set imgs, draw bank`). Before, the block fun\n…(truncated)",
+      "files": [
+        "napi/minify/src/lib.rs (+5 -4)",
+        "napi/minify/test/minify.test.ts (+24 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 30712,
+      "title": "feat(formatter,formatter_htmlish/angular): print every pipe expr in `oxc_formatter`",
+      "url": "https://github.com/oxc-project/oxc/pull/30712",
+      "author": "leaysgur",
+      "mergedAt": "2026-12-03T03:37:11Z",
+      "labels": [
+        "A-cli",
+        "A-formatter",
+        "F-lang-js",
+        "F-lang-htmlish"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "Angular's pipes now print in `oxc_formatter`, at the root and nested alike, laid out as Prettier lays out its `NGPipeExpression`.\n\nBefore this change, `oxc_formatter_htmlish` printed root pipes itself and replaced nested ones with an identifier placeholder (`oxfmt_ng_N_`). JS then laid out the code around a name, which was not a pipe, so its layout differed from Prettier's in small ways (`js-in-angular-nested-pipe-as-name`).\n\n### How\n\n- `oxc_formatter_htmlish` writes a pipe `a | name: x : y` as the TS `(a) | new (~\"name\")((x), (y))`.\n  - Angular's lexer rejects `~`, and so does `oxc-htmlish-parser`. No code the user wrote can take that shape, and a raw `|` is still left as written by the grammar allowlist.\n  - The name is a string, so a reserved word still works (`a | default: b`).\n  - Each argument is in parens, so it reads alone as Angular reads it. `x<y : z>(t)` is two comparisons, not type arguments, and `foo, bar` is a sequence the allowlist rejects.\n- `oxc_formatter` reads the shape only under the new `JsEmbeddedIn::pipes`. Its rules live in `print/embedded/host_pipe.rs`.\n  - The generic printers ask them from one line each (grep `host_pipe::`): `binary_like_expression.rs`, `parentheses/expression.rs` and `utils/conditional.rs`.\n  - For a file the flag is false, so the hooks answer nothing.\n- Removed: the nested pipes' placeholders, the NG layer's pipe printing, `ExpressionRoot::{ends_before_brace, closes_paren}` and `JsInAngularPiece`.\n\nAlso:\n\n- Under `template_express\n…(truncated)",
+      "files": [
+        "apps/oxfmt/src/core/embed/dispatcher.rs (+7 -13)",
+        "crates/oxc_formatter/src/embed_context.rs (+6 -8)",
+        "crates/oxc_formatter/src/formatter/context.rs (+12 -0)",
+        "crates/oxc_formatter/src/lib.rs (+1 -0)",
+        "crates/oxc_formatter/src/parentheses/expression.rs (+18 -10)",
+        "crates/oxc_formatter/src/parentheses/mod.rs (+2 -0)",
+        "crates/oxc_formatter/src/print/binary_like_expression.rs (+24 -10)",
+        "crates/oxc_formatter/src/print/embedded/expression.rs (+16 -25)",
+        "crates/oxc_formatter/src/print/embedded/host_pipe.rs (+128 -0)",
+        "crates/oxc_formatter/src/print/embedded/mod.rs (+1 -0)"
+      ],
+      "filesTotal": 35
+    },
+    {
+      "number": 30713,
+      "title": "fix(codegen): leave closing braces of generated blocks unmapped",
+      "url": "https://github.com/oxc-project/oxc/pull/30713",
+      "author": "Dunqing",
+      "mergedAt": "2026-12-03T06:41:17Z",
+      "labels": [
+        "A-codegen"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "When a node has an empty span, as nodes a bundler or transform generates do, codegen adds no mapping for its closing `}`, `]` or `)`. The delimiter then inherits the mapping of the last source token inside the node. In minified output, the closing brace of a bundler's CommonJS wrapper resolves to the last statement it wraps; Rolldown's build of the Outline app has one such segment in a chunk's map.\n\n### Example\n\nInput, with the spans of the `wrap(...)` call, the arrow and its body cleared to mimic a generated wrapper, printed with `minify: true`:\n\n```js\nwrap((exports, module) => {\n  module.exports = add;\n  function add(a, b) {\n    return a + b;\n  }\n});\nafter();\n```\n\nOutput:\n\n```js\nwrap((exports,module)=>{module.exports=add;function add(a,b){return a+b}});after();\n```\n\nBefore (last mappings on line 1, `generated column -> source line:column`, line 1-based and column 0-based):\n\n```text\n71->5:2  75->7:0\n```\n\nAfter:\n\n```text\n71->5:2  72->unmapped  75->7:0\n```\n\nBefore, the wrapper's `})` at columns 72–74 resolves to the closing brace of `function add` (5:2). After, it is unmapped until `after()`.\n\nThe two maps side by side:  [source map viewer comparison](https://source-map-viewer.void.app/compare?a=eJxdkE1rwzAMhv-K0S4JNelht4QUtNCNjJWylZ6mHZzaLSmLHBxnG4T895GPlbUXI_G8svW4g5Nh45Q3OrPaQAzfTtVBYH5q63wjK6vbTxOmq26qohmkSuvk2PLBl5aF0jpQsgg7Z3zrWKhF0fdhoo7euCBMiJfLO9HY1h3MRtV1yaf920t6eTk6N1GlamKQcEk9N5Yhho7gy7imtEwQ30sCVpVpCOL3D0lzemwJSq5bH50bgn8os-wN-ylx7SZmOZGuREfEQlw7inQQS0ZyoyqKcB4R4s\n…(truncated)",
+      "files": [
+        "crates/oxc_codegen/src/lib.rs (+13 -2)",
+        "crates/oxc_codegen/tests/integration/sourcemap.rs (+76 -1)"
+      ],
+      "filesTotal": 2
+    },
+    {"number":30719,"title":"docs(formatter_core): note that a group without lines still clears a pending re-measure","hint":"other","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 28463,
+      "title": "perf(formatter): write call arguments in place instead of interning them",
+      "url": "https://github.com/oxc-project/oxc/pull/28463",
+      "author": "leaysgur",
+      "mergedAt": "2026-12-03T08:12:21Z",
+      "labels": [
+        "A-formatter",
+        "F-lang-js"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nCall arguments in the default layout were formatted into an interned element, then wrapped in `group(...).should_expand(will_break)`.\nThey are now written in place, and the group is marked expanded afterwards when its content will break (`Group::propagate_expand`: the printer only asks whether a group is flat).\n\nThis saves the `Interned` element and the arena copy of the arguments.\nThe printed output is unchanged: this only reduces the IR the printer walks.\n\n### Example\n\nInput:\n\n```js\nfoo(a, b);\n```\n\nBefore IR (`cargo run -p oxc_formatter --example formatter -- --ir`):\n\n```text\n[\n  \"foo\",\n  group([\n    <interned 0> [\n      \"(\",\n      indent([soft_line_break, \"a,\", soft_line_break_or_space, \"b\", if_group_breaks([\",\"])]),\n      soft_line_break,\n      \")\"\n    ]\n  ]),\n  \";\",\n  hard_line_break\n]\n```\n\nAfter IR:\n\n```text\n[\n  \"foo\",\n  group([\n    \"(\",\n    indent([soft_line_break, \"a,\", soft_line_break_or_space, \"b\", if_group_breaks([\",\"])]),\n    soft_line_break,\n    \")\"\n  ]),\n  \";\",\n  hard_line_break\n]\n```\n\n## Performance\n\nIn-memory format + print (parse included, no file I/O) over 39,104 real-world JS/TS files, vs `main` (`5865752`).\nThe files are every 3rd JS/TS file of the repos in oxc-ecosystem-ci's matrix (no test suites, no stress fixtures), snapshotted so every variant formats the same inputs.\n7 rounds × 3 passes, variants alternated; \"paired\" is the median of the per-round ratios to `main`, with their range.\n`main (A/A)` is a copy of the `main` binary timed as one\n…(truncated)",
+      "files": [
+        "crates/oxc_formatter/src/print/call_like_expression/arguments.rs (+25 -24)",
+        "tasks/track_memory_allocations/allocs_formatter.yaml (+32 -32)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 30722,
+      "title": "fix(linter/eslint/no-unused-vars): report self-updates in returned callbacks",
+      "url": "https://github.com/oxc-project/oxc/pull/30722",
+      "author": "magurotuna",
+      "mergedAt": "2026-12-03T09:04:50Z",
+      "labels": [
+        "A-linter"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "### Problem\n\n`no-unused-vars` does not report a variable that only `count++` or `count += 1` changes, if the update is in a callback inside a `return` statement or a concise arrow body, such as `return () => { count++; }`. ESLint reports this variable. Oxlint already reports the same update in a plain function.\n\n### Example\n\nInput ([playground for this example](https://playground.oxc.rs/?options=%7B%22run%22%3A%7B%22lint%22%3Atrue%7D%7D&code=let+count+%3D+0%3B%0Aexport+function+makeCounter%28%29+%7B%0A++return+%28%29+%3D%3E+%7B%0A++++count%2B%2B%3B%0A++%7D%3B%0A%7D%0A&lintRules=no-unused-vars)):\n\n```js\nlet count = 0;\nexport function makeCounter() {\n  return () => {\n    count++;\n  };\n}\n```\n\nCommand: `oxlint -A all -D no-unused-vars -f unix example.js`\n\nBefore this PR, there is no output.\n\nAfter this PR, the output is:\n\n```text\nexample.js:1:5: Variable 'count' is assigned a value but never used. Unused variables should start with a '_'. [Error/eslint(no-unused-vars)]\n\n1 problem\n```\n\nThis matches what ESLint 10.14.0 reports ([ESLint playground for this example](https://eslint.org/play/#eyJ0ZXh0IjoibGV0IGNvdW50ID0gMDtcbmV4cG9ydCBmdW5jdGlvbiBtYWtlQ291bnRlcigpIHtcbiAgcmV0dXJuICgpID0+IHtcbiAgICBjb3VudCsrO1xuICB9O1xufVxuIiwib3B0aW9ucyI6eyJydWxlcyI6eyJuby11bnVzZWQtdmFycyI6WyJlcnJvciJdfSwibGFuZ3VhZ2VPcHRpb25zIjp7ImVjbWFWZXJzaW9uIjoibGF0ZXN0Iiwic291cmNlVHlwZSI6Im1vZHVsZSIsInBhcnNlck9wdGlvbnMiOnsiZWNtYUZlYXR1cmVzIjp7fX19fX0=)).\n\n### Fix\n\nWhen `is_self_reassignment` reaches the expression\n…(truncated)",
+      "files": [
+        "crates/oxc_linter/src/rules/eslint/no_unused_vars/usage.rs (+2 -21)",
+        "crates/oxc_linter/src/snapshots/eslint_no_unused_vars@oxc-vars-self-use.snap (+99 -0)",
+        "crates/oxc_linter/src/rules/eslint/no_unused_vars/tests/oxc.rs (+16 -0)"
+      ],
+      "filesTotal": 3
+    },
+    {
+      "number": 30695,
+      "title": "refactor(minifier): split fold_constants into submodules",
+      "url": "https://github.com/oxc-project/oxc/pull/30695",
+      "author": "camc314",
+      "mergedAt": "2026-12-03T09:29:31Z",
+      "labels": [
+        "A-minifier"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Mechanically split `crates/oxc_minifier/src/peephole/fold_constants.rs` (~1.5k lines) into focused submodules:\n\n- `fold_constants/mod.rs` — unary/member/object/invoke helpers and shared utilities\n- `fold_constants/addition.rs` — `try_fold_add` and string addition helpers\n- `fold_constants/binary.rs` — `fold_binary_expr` and numeric/bitwise helpers\n- `fold_constants/chain.rs` — optional chain folding\n- `fold_constants/logical.rs` — logical expression folding and CJS export hint\n- `fold_constants/template.rs` — template literal folding and escaping helpers",
+      "files": [
+        "crates/oxc_minifier/src/peephole/fold_constants.rs (+0 -1468)",
+        "crates/oxc_minifier/src/peephole/fold_constants/addition.rs (+204 -0)",
+        "crates/oxc_minifier/src/peephole/fold_constants/binary.rs (+599 -0)",
+        "crates/oxc_minifier/src/peephole/fold_constants/chain.rs (+172 -0)",
+        "crates/oxc_minifier/src/peephole/fold_constants/logical.rs (+156 -0)",
+        "crates/oxc_minifier/src/peephole/fold_constants/mod.rs (+260 -0)",
+        "crates/oxc_minifier/src/peephole/fold_constants/template.rs (+151 -0)",
+        "crates/oxc_minifier/src/peephole/remove_unused_expression.rs (+1 -1)",
+        "crates/oxc_minifier/docs/OPTIMIZATIONS.md (+2 -2)"
+      ],
+      "filesTotal": 9
+    },
+    {
+      "number": 29762,
+      "title": "refactor(parser): rename lexer `Source` type to `LexerSource`",
+      "url": "https://github.com/oxc-project/oxc/pull/29762",
+      "author": "overlookmotel",
+      "mergedAt": "2026-12-03T10:46:30Z",
+      "labels": [
+        "A-parser"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Pure refactor - just renaming.\n\nRename the `Source` type used in `oxc_parser`'s lexer to `LexerSource`. This is to prevent ambiguity once another `Source` type is introduced in #29763.",
+      "files": [
+        "crates/oxc_parser/src/lexer/mod.rs (+5 -5)",
+        "crates/oxc_parser/src/lexer/search.rs (+1 -1)",
+        "crates/oxc_parser/src/lexer/source.rs (+161 -138)",
+        "crates/oxc_parser/src/lexer/trivia_builder.rs (+1 -1)",
+        "crates/oxc_parser/src/lib.rs (+2 -2)"
+      ],
+      "filesTotal": 5
+    },
+    {
+      "number": 29763,
+      "title": "feat(parser): introduce `Source` type",
+      "url": "https://github.com/oxc-project/oxc/pull/29763",
+      "author": "overlookmotel",
+      "mergedAt": "2026-12-03T12:28:53Z",
+      "labels": [
+        "A-parser"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "Introduce a `Source` type as new primary interface for the parser. This PR, and further PRs to follow, are an alternative approach to #29649.\n\n### What `Source` guarantees\n\n`Source` provides 2 guarantees:\n\n1. Source text is followed by 64 bytes of NUL (0) padding.\n2. Source text is stored in the arena.\n\nThe 1st guarantee is required for `oxc_lexer`, and also for perf improvements to the current lexer (#29765).\n\nThe 2nd guarantee is required for raw transfer, and will also be required to support native transform and linter plugins in future (which have the same \"everything in the arena\" requirement as raw transfer).\n\n### Creating a `Source`\n\nA `Source` can be created from:\n\n* A string.\n* A byte slice.\n* A series of strings, concatenated to make up the source.\n* Reading from a file direct into the arena.\n* Reading from a reader (e.g. `stdin`) direct into the arena.\n\nReading direct from a file is by far the most optimal. The data is streamed directly from disk into the arena, with no intermediate copies. Creating a `Source` from an existing `&str` or `&[u8]` has to copy all the data into the arena in order to be able to add the padding bytes after it.\n\nAside from tests where source strings are often hard-coded, reading from a file is almost always what the user is doing anyway.\n\nA later PR will implement `FromNapiValue` for `Source`, to also make it cheap to receive strings from JS side and move them direct into the arena, rather than going via an intermediate `String`.\n\nThis PR\n…(truncated)",
+      "files": [
+        "Cargo.lock (+1 -0)",
+        "crates/oxc_parser/Cargo.toml (+1 -0)",
+        "crates/oxc_parser/src/lexer/mod.rs (+22 -15)",
+        "crates/oxc_parser/src/lexer/source.rs (+16 -12)",
+        "crates/oxc_parser/src/lexer/template.rs (+11 -20)",
+        "crates/oxc_parser/src/lib.rs (+492 -238)",
+        "crates/oxc_parser/src/source/mod.rs (+515 -0)",
+        "crates/oxc_parser/src/source/reader.rs (+393 -0)",
+        "crates/oxc_parser/src/source/tests.rs (+513 -0)",
+        "crates/oxc_parser/src/source/valid_source.rs (+95 -0)"
+      ],
+      "filesTotal": 17
+    },
+    {
+      "number": 29959,
+      "title": "refactor(tasks): parse with `Source` instead of `Parser`",
+      "url": "https://github.com/oxc-project/oxc/pull/29959",
+      "author": "overlookmotel",
+      "mergedAt": "2026-12-03T12:28:56Z",
+      "labels": [
+        "A-linter",
+        "A-minifier",
+        "A-transformer",
+        "A-ast-tools",
+        "A-react-compiler"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "`Parser::new` is now just a wrapper around `Source::from_str`. Use `Source` directly in `tasks`.\n\nMostly a mechanical replacement of `Parser::new(&allocator, source_text, source_type).parse()` with `Source::from_str(source_text, source_type, &allocator).parse()`.\n\nOther changes:\n\n- Coverage and transform conformance drivers call `CompilerInterface::compile_source` instead of `compile`.\n- Loosen lifetimes of functions which took `source_text: &'a str` only because `Parser` borrowed the source text. `Source::from_str` copies it into the arena, so `&str` is enough.",
+      "files": [
+        "Cargo.lock (+1 -0)",
+        "crates/oxc/examples/compiler.rs (+13 -8)",
+        "crates/oxc/src/compiler.rs (+55 -22)",
+        "crates/oxc_parser/Cargo.toml (+1 -0)",
+        "crates/oxc_parser/examples/parser.rs (+26 -26)",
+        "crates/oxc_parser/examples/parser_tsx.rs (+7 -4)",
+        "crates/oxc_parser/examples/regular_expression.rs (+15 -13)",
+        "crates/oxc_parser/examples/visitor.rs (+14 -13)",
+        "crates/oxc_parser/src/config.rs (+3 -3)",
+        "crates/oxc_parser/src/cursor.rs (+2 -0)"
+      ],
+      "filesTotal": 57
+    },
+    {
+      "number": 30683,
+      "title": "perf(compat)!: precompute feature bitmasks on `EngineTargets`",
+      "url": "https://github.com/oxc-project/oxc/pull/30683",
+      "author": "camc314",
+      "mergedAt": "2026-12-03T13:50:16Z",
+      "labels": [
+        "A-minifier",
+        "A-transformer"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "## Why\n\n`EngineTargets::has_feature` was doing a global `OnceLock` + `FxHashMap` lookup in `features()`, a `contains_key(&Engine::Es)` probe, and then scanning up to ~15 engines with a `self.get(engine)` hash lookup on every call. Because `has_feature` only early-returns when a target *lacks* a feature, the common modern-target case hits the worst-case full scan every time.\n\nUnlike `oxc_transformer` (which resolves feature flags once up front), `oxc_minifier` calls `TraverseCtx::supports_feature` (`!target.has_feature(feature)`) dynamically across multiple fixed-point peephole passes on hot expression nodes (conditional, logical, unused expression, known-method replacement, etc.).\n\nIn a CPU profile of a large production Rolldown/Vite build (8,510 JS chunks, ~393.5 MB JS minified across 12 rayon threads on an M4 Pro):\n\n- `Minifier::build`: **3,980 ms** total CPU (`Compressor::run_in_loop`: **2,386 ms**)\n- `EngineTargets::has_feature`: **395 ms self CPU** (**~10%** of `Minifier::build`, **~16.5%** of `Compressor::run_in_loop`)\n\n`ESFeature` has 53 variants, so the entire feature table fits in a `u64` bitmask (guarded by a compile-time `ESFeature::COUNT <= 64` assertion). Solving this in `oxc_compat` rather than only in `oxc_minifier` turns every lookup into a single bit test for `oxc_minifier`, `oxc_ecmascript` (RegExp side-effect checks via `supports_es_feature`), `oxc_transformer`, and external consumers.\n\n## Summary\n\n- Precompute two plain `u64` bitmasks (`has_feature_mask` a\n…(truncated)",
+      "files": [
+        "crates/oxc_compat/src/babel_targets.rs (+2 -2)",
+        "crates/oxc_compat/src/engine_targets.rs (+207 -59)",
+        "crates/oxc_compat/src/es_features.rs (+908 -905)",
+        "crates/oxc_compat/src/lib.rs (+1 -1)",
+        "crates/oxc_minifier/src/traverse_context/ecma_context.rs (+1 -0)",
+        "crates/oxc_transformer/src/options/mod.rs (+1 -4)",
+        "tasks/compat_data/src/lib.rs (+17 -11)",
+        "crates/oxc_transformer/tests/integrations/es_target.rs (+2 -0)",
+        "crates/oxc_transformer/tests/integrations/snapshots/es_target.snap (+18 -0)"
+      ],
+      "filesTotal": 9
+    },
+    {
+      "number": 30729,
+      "title": "fix(parser): require `[` and binding identifier in mapped type lookahead",
+      "url": "https://github.com/oxc-project/oxc/pull/30729",
+      "author": "camc314",
+      "mergedAt": "2026-12-03T14:14:15Z",
+      "labels": [
+        "A-parser"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Previously, `is_start_of_mapped_type` ran lookahead for any non-identifier token after `{` and only bailed when `!eat(Kind::LBrack) && cur_kind().is_identifier_name()`. When `{` was followed by a non-identifier token such as `}` (or a non-identifier computed property key after `[`), lookahead bumped past that token and saw a following `in`, misclassifying the type literal as a mapped type:\n\n```ts\n// Before: parse error `Expected '[' but found '}'`\nconst x = a as {} in obj;\n\n// Before: parsed as mapped type and errored on `\"a\"` / `this`\ntype A = { [\"a\" in obj]: number };\ntype B = { [this in obj]: number };\n```\n\nAfter this change:\n- Only `+`, `-`, `readonly`, and `[` trigger lookahead after `{`; other tokens (such as `}`, `(`, `<`, identifiers, and literals) immediately return `false`.\n- The `readonly` and `[` branches require `[` followed by a binding identifier and `in`, matching TypeScript's `isStartOfMappedType`.",
+      "files": [
+        "crates/oxc_parser/src/ts/types.rs (+19 -22)",
+        "tasks/coverage/misc/pass/mapped-type-lookahead.ts (+7 -0)",
+        "tasks/coverage/snapshots/codegen_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/formatter_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/lexer_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/parser_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/parser_unambiguous_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/semantic_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/transformer_misc.snap (+2 -2)"
+      ],
+      "filesTotal": 9
+    },
+    {
+      "number": 30730,
+      "title": "refactor(parser): remove unused parameter and dead arm in `parse_template_type`",
+      "url": "https://github.com/oxc-project/oxc/pull/30730",
+      "author": "camc314",
+      "mergedAt": "2026-12-03T14:31:58Z",
+      "labels": [
+        "A-parser"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "",
+      "files": [
+        "crates/oxc_parser/src/ts/types.rs (+22 -29)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 30731,
+      "title": "refactor(parser): remove redundant `?` check in `parse_conditional_expression_rest`",
+      "url": "https://github.com/oxc-project/oxc/pull/30731",
+      "author": "camc314",
+      "mergedAt": "2026-12-03T14:50:57Z",
+      "labels": [
+        "A-parser"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "",
+      "files": [
+        "crates/oxc_parser/src/js/expression.rs (+2 -3)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 30735,
+      "title": "perf(parser): store `Kind` instead of `&str` in `expect_*` diagnostics",
+      "url": "https://github.com/oxc-project/oxc/pull/30735",
+      "author": "camc314",
+      "mergedAt": "2026-12-03T15:03:34Z",
+      "labels": [
+        "A-parser"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Store 1-byte `Kind` values instead of `&str` slices from `Kind::to_str()` in `expect_token`, `expect_closing`, `expect_closing_or_separator`, and `expect_conditional_alternative`, resolving the strings inside `ParserDiagnostic::into_diagnostic`. This shrinks `size_of::<ParserDiagnostic>()` from 72 bytes to 48 bytes on 64-bit targets.",
+      "files": [
+        "crates/oxc_parser/src/cursor.rs (+4 -13)",
+        "crates/oxc_parser/src/diagnostics.rs (+13 -4)",
+        "crates/oxc_parser/src/js/class.rs (+2 -1)",
+        "crates/oxc_parser/src/js/cover.rs (+3 -3)",
+        "crates/oxc_parser/src/js/function.rs (+3 -3)",
+        "crates/oxc_parser/src/list.rs (+6 -6)",
+        "crates/oxc_parser/src/ts/types.rs (+3 -3)"
+      ],
+      "filesTotal": 7
+    },
+    {
+      "number": 30733,
+      "title": "refactor(parser): remove unreachable check in `is_start_of_function_type_or_constructor_type`",
+      "url": "https://github.com/oxc-project/oxc/pull/30733",
+      "author": "camc314",
+      "mergedAt": "2026-12-03T15:03:52Z",
+      "labels": [
+        "A-parser"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "",
+      "files": [
+        "crates/oxc_parser/src/ts/types.rs (+0 -5)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 30734,
+      "title": "refactor(parser): reuse `start_pos` instead of `after_first.sub(1)` in `private_identifier`",
+      "url": "https://github.com/oxc-project/oxc/pull/30734",
+      "author": "camc314",
+      "mergedAt": "2026-12-03T15:03:52Z",
+      "labels": [
+        "A-parser"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "",
+      "files": [
+        "crates/oxc_parser/src/lexer/identifier.rs (+0 -6)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 30738,
+      "title": "refactor(parser): delegate `Kind::match_keyword` to `keyword::match_keyword`",
+      "url": "https://github.com/oxc-project/oxc/pull/30738",
+      "author": "camc314",
+      "mergedAt": "2026-12-03T15:27:33Z",
+      "labels": [
+        "A-parser"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Remove the duplicate hand-written match in `Kind::match_keyword_impl` and delegate `Kind::match_keyword` to the compile-time O(1) lookup table in `keyword::match_keyword`, which covers the exact same 87 keywords.",
+      "files": [
+        "crates/oxc_parser/src/lexer/kind.rs (+2 -109)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 30739,
+      "title": "perf(parser): guard TS-only postfix tokens in `parse_primary_expression_rest`",
+      "url": "https://github.com/oxc-project/oxc/pull/30739",
+      "author": "camc314",
+      "mergedAt": "2026-12-03T15:34:10Z",
+      "labels": [
+        "A-parser"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "In `parse_primary_expression_rest`, `Kind::Bang`, `Kind::LAngle`, and `Kind::ShiftLeft` only have postfix continuations in TypeScript (`a!` non-null assertions and `a<T>` / `a<<T>>` instantiation or generic call expressions), which `parse_member_expression_rest` already guards with `self.is_ts`.\n\nChecking `self.is_ts` before calling `parse_lhs_expression_rest` avoids entering `parse_lhs_expression_rest` -> `parse_member_expression_rest` only to return immediately on JavaScript expressions like `a < b` and `a << b`.",
+      "files": [
+        "crates/oxc_parser/src/js/expression.rs (+10 -14)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 30732,
+      "title": "fix(parser): treat private identifiers as expression starts",
+      "url": "https://github.com/oxc-project/oxc/pull/30732",
+      "author": "camc314",
+      "mergedAt": "2026-12-03T16:18:05Z",
+      "labels": [
+        "A-parser"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "`is_start_of_expression` matched `Kind::Private` (the `private` keyword, already covered by `is_identifier_reference` in `is_start_of_left_hand_side_expression`) instead of `Kind::PrivateIdentifier` (`#foo`), diverging from TypeScript's `isStartOfExpression`.\n\nWhen `#foo` followed `>` on the same line, `can_follow_type_arguments_in_expr` accepted `a<b>` as a `TSInstantiationExpression` instead of rewinding to a relational expression:\n\n```ts\nclass C {\n  #foo = 1;\n  m() {\n    // Before: misparsed `a<b>` as `TSInstantiationExpression`, errored with `Expected a semicolon`\n    // After: rewinds type arguments, errors with `Unexpected private identifier` on `#foo`\n    return a < b > #foo in this;\n  }\n}\n```\n\nAlso removes two redundant checks in `is_start_of_expression`:\n- `is_binary_operator()`, which is already `false` at its sole caller `can_follow_type_arguments_in_expr`.\n- `is_identifier_reference()`, which is already checked in `is_start_of_left_hand_side_expression`.",
+      "files": [
+        "crates/oxc_parser/src/ts/types.rs (+7 -7)",
+        "tasks/coverage/misc/fail/ts-type-arguments-private-identifier.ts (+6 -0)",
+        "tasks/coverage/snapshots/lexer_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/parser_misc.snap (+9 -1)",
+        "tasks/coverage/snapshots/parser_unambiguous_misc.snap (+2 -2)"
+      ],
+      "filesTotal": 5
+    },
+    {"number":30740,"title":"docs(parser): update stale `OxcDiagnostic` comment in `asi`","hint":"other","release":"⏳ 未リリース","brief":true},
+    {"number":30649,"title":"docs(ast): update docs for `Source` instead of `Parser`","hint":"other","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 30741,
+      "title": "refactor(parser): remove dead `Const`/`Static` arms in `eat_if_next_can_follow_modifier`",
+      "url": "https://github.com/oxc-project/oxc/pull/30741",
+      "author": "camc314",
+      "mergedAt": "2026-12-03T19:41:08Z",
+      "labels": [
+        "A-parser"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "`eat_if_next_can_follow_modifier` had `Kind::Const` and `Kind::Static` arms that no caller can reach:\n\n- `parse_contextual_modifier` is only called with `Kind::Get` or `Kind::Set`.\n- `parse_any_contextual_modifier` is only called from the final `else` branch of `try_parse_modifier`, after `const` and `static` have already been handled inline.\n\nThe removed `Const` arm (`next_kind == Kind::Enum`) also disagreed with how `try_parse_modifier` actually parses `const`, so it was misleading as well as dead.",
+      "files": [
+        "crates/oxc_parser/src/modifiers.rs (+0 -2)"
+      ],
+      "filesTotal": 1
+    },
+    {"number":29960,"title":"docs(allocator): update docs for `Source` instead of `Parser`","hint":"other","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 29965,
+      "title": "refactor(minifier): parse with `Source` instead of `Parser`",
+      "url": "https://github.com/oxc-project/oxc/pull/29965",
+      "author": "overlookmotel",
+      "mergedAt": "2026-12-03T20:43:09Z",
+      "labels": [
+        "A-minifier"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "`Parser::new` is now just a wrapper around `Source::from_str`. Use `Source` directly in `oxc_minifier`.\n\nExamples load the file with `Source::from_file`, which reads it straight into the arena.",
+      "files": [
+        "crates/oxc_minifier/examples/dce.rs (+12 -16)",
+        "crates/oxc_minifier/examples/mangler.rs (+13 -11)",
+        "crates/oxc_minifier/examples/minifier.rs (+14 -22)",
+        "crates/oxc_minifier/src/lib.rs (+2 -2)",
+        "crates/oxc_minifier/README.md (+3 -3)",
+        "crates/oxc_minifier/tests/ecmascript/is_int32_or_uint32.rs (+2 -2)",
+        "crates/oxc_minifier/tests/ecmascript/is_literal_value.rs (+2 -2)",
+        "crates/oxc_minifier/tests/ecmascript/is_pure_function.rs (+2 -2)",
+        "crates/oxc_minifier/tests/ecmascript/may_have_side_effects.rs (+5 -5)",
+        "crates/oxc_minifier/tests/ecmascript/may_have_side_effects_statements.rs (+3 -3)"
+      ],
+      "filesTotal": 17
+    },
+    {
+      "number": 29970,
+      "title": "refactor(napi): parse with `Source` instead of `Parser`",
+      "url": "https://github.com/oxc-project/oxc/pull/29970",
+      "author": "overlookmotel",
+      "mergedAt": "2026-12-03T20:43:11Z",
+      "labels": [
+        "A-parser",
+        "A-minifier",
+        "A-transformer",
+        "A-react-compiler",
+        "A-napi"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Use `Source` in the NAPI packages, and copy source text from a JS string directly into the arena.\n\nThis changes applied to:\n\n- `oxc-parser` (`parseSync`, `parse`)\n- `oxc-transform` (`transform`, `isolatedDeclaration`, `moduleRunnerTransform`, and their sync versions)\n- `oxc-minify`\n- `oxc-transform-react`\n- `oxc-transform-relay`\n\nThis PR introduces a `NapiSource` type which implements `FromNapiValue`. It's now used as the param of all `#[napi]` entry point functions.\n\n`NapiSource` creates an `Allocator`, and copies the string from V8 directly into that `Allocator`. `NapiSource` can then be converted into a `Source`, which is passed to the parser.\n\nThis replaces NAPI-RS converting the string to a Rust `String`, which would then require copying it again into the arena. The one copy is unavoidable.\n\n### Async functions\n\nUnlike `Source`, `NapiSource` is `Send`, so async functions can move it into the async `Task` to pass it to worker the thread.\n\n`Task::compute` takes the `NapiSource` out of the task, so that the `Allocator` is dropped at the end of `compute`, so its memory is freed on the worker thread. This reduces work that blocks JS main thread to a minimum.\n\n`NapiSource` is also `'static`, so tokio `async fn`s can also have it as a param - this ability is used in formatter in #30463.\n\n### Playground\n\n`napi/playground` only switches from `Parser` to `Source::from_str`. Its `Oxc` class has to keep its own copy of the source text as a `String` anyway, to render diagnostics afte\n…(truncated)",
+      "files": [
+        "Cargo.lock (+3 -2)",
+        "crates/oxc_codegen/examples/codegen.rs (+16 -22)",
+        "crates/oxc_codegen/src/lib.rs (+2 -2)",
+        "crates/oxc_minifier/examples/dce.rs (+12 -16)",
+        "crates/oxc_minifier/examples/mangler.rs (+13 -11)",
+        "crates/oxc_minifier/examples/minifier.rs (+14 -22)",
+        "crates/oxc_minifier/src/lib.rs (+2 -2)",
+        "crates/oxc_napi/Cargo.toml (+3 -0)",
+        "crates/oxc_napi/src/lib.rs (+2 -0)",
+        "crates/oxc_napi/src/source.rs (+211 -0)"
+      ],
+      "filesTotal": 43
+    },
+    {
+      "number": 30462,
+      "title": "refactor(formatter): move `AllocatorPool` into `FormatService` and `ServerFormatter`",
+      "url": "https://github.com/oxc-project/oxc/pull/30462",
+      "author": "overlookmotel",
+      "mergedAt": "2026-12-03T21:16:07Z",
+      "labels": [
+        "A-cli",
+        "A-editor",
+        "A-formatter"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Preparation for `oxfmt` reading source text directly into the arena, which follows later in this stack.\n\n`SourceFormatter` owned an `AllocatorPool`, and `SourceFormatter::format` took an allocator from it for each file. Now the caller passes an allocator to `format`.\n\nThe source text is going to be read into the allocator before `format` is called, so the allocator has to exist first.\n\nOnly the callers which format many files need a pool. They now own one each:\n\n- `FormatService` (CLI file walk)\n- `ServerFormatter` (language server)\n\nThe callers which format a single input just create an `Allocator`:\n\n- Stdin\n- `format` NAPI function\n\n### Behavior changes\n\nFormatted output is unchanged. What changes is when an allocator is taken from the pool:\n\n- An allocator is taken for every file. Previously a blank file, or a file which Prettier formats, did not take one.\n- `FormatService` holds the allocator until it has written the formatted file. Previously it went back to the pool as soon as formatting finished.\n- Files like `.prettierrc`, which are formatted as JSON first, and then as YAML if that fails: Both attempts use the same allocator.",
+      "files": [
+        "apps/oxfmt/src/api/format_api.rs (+4 -4)",
+        "apps/oxfmt/src/cli/service.rs (+16 -3)",
+        "apps/oxfmt/src/cli/stdin_runner.rs (+7 -3)",
+        "apps/oxfmt/src/cli/walk_runner.rs (+3 -2)",
+        "apps/oxfmt/src/core/format.rs (+43 -45)",
+        "apps/oxfmt/src/lsp/server_formatter.rs (+13 -3)"
+      ],
+      "filesTotal": 6
+    },
+    {
+      "number": 30749,
+      "title": "fix(parser): reset decorator context in nested bodies",
+      "url": "https://github.com/oxc-project/oxc/pull/30749",
+      "author": "camc314",
+      "mergedAt": "2026-12-03T22:03:50Z",
+      "labels": [
+        "A-parser"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "`Context::Decorator` is meant to apply only while parsing a decorator expression, but it currently leaks into nested function and class bodies. `parse_expr` also cleared the flag without restoring it on its common no-comma return path, so the result depended on whether an earlier statement happened to call `parse_expr`.\n\nThis scopes the flag removal in `parse_expr` and clears it at function and class body boundaries.\n\n### Example\n\nInput:\n\n```js\n@function() { let y = x[0]; } class A {}\n```\n\nBefore output:\n\n```text\nx Expected a semicolon or an implicit semicolon after a statement, but found none\n  help: Try inserting a semicolon here\n```\n\nAfter output:\n\n```text\nx Expression must be enclosed in parentheses to be used as a decorator.\n```\n\nThe decorator is still invalid, but the function body now parses `x[0]` as a normal computed member expression.",
+      "files": [
+        "crates/oxc_parser/src/js/class.rs (+10 -8)",
+        "crates/oxc_parser/src/js/expression.rs (+8 -19)",
+        "crates/oxc_parser/src/js/function.rs (+4 -4)",
+        "tasks/coverage/misc/fail/decorator-nested-body-context.js (+5 -0)",
+        "tasks/coverage/snapshots/lexer_misc.snap (+2 -2)",
+        "tasks/coverage/snapshots/parser_misc.snap (+16 -1)",
+        "tasks/coverage/snapshots/parser_unambiguous_misc.snap (+2 -2)"
+      ],
+      "filesTotal": 7
+    },
+    {
+      "number": 30751,
+      "title": "perf(parser): shrink `ParserAstBuilder::node_id` codegen",
+      "url": "https://github.com/oxc-project/oxc/pull/30751",
+      "author": "camc314",
+      "mergedAt": "2026-12-03T22:03:50Z",
+      "labels": [
+        "A-parser"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "`ParserAstBuilder::node_id` is `#[inline]` and called by every AST constructor. Previously it emitted an inline `assert!` plus `NodeId::new(index)` (which performs `check_index` and `NonMaxU32::new` panic paths), duplicating panic metadata across the parser.\n\n- Store `next_node_id` as `Cell<u32>` instead of `Cell<usize>`.\n- Outline the overflow panic to a `#[cold] #[inline(never)]` helper.\n- Construct `NodeId` with `NodeId::from_raw_unchecked(id)` after checking `id != u32::MAX`.",
+      "files": [
+        "crates/oxc_parser/src/ast_builder.rs (+14 -5)"
+      ],
+      "filesTotal": 1
+    },
+    {"number":30748,"title":"perf(parser): construct `TSInstantiationExpression` only when it is kept","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":30745,"title":"perf(parser): avoid throwaway `IdentifierName` in `parse_keyword_type`","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":30464,"title":"perf(formatter): `ServerFormatter` bail out before reading file if ignored, unsupported, or config error","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":30468,"title":"perf(formatter/json): parse with `Source`","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":30491,"title":"perf(formatter): normalize line endings directly into the arena","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 30650,
+      "title": "feat(parser): add `Source::parse_section`",
+      "url": "https://github.com/oxc-project/oxc/pull/30650",
+      "author": "overlookmotel",
+      "mergedAt": "2026-12-04T00:53:26Z",
+      "labels": [
+        "A-parser"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "Add `Source::parse_section`, which parses a section of a `Source` in place, without copying it. It's for files which contain JS/TS code embedded in something else, e.g. `.vue`, `.svelte` and `.astro` files. The linter uses it in #30562.\n\n```rust\nlet allocator = Allocator::default();\nlet html = \"<script>let x = 1;</script><script>let y = 2;</script>\";\nlet mut source = Source::from_str(html, SourceType::mjs(), &allocator);\n\nlet ret1 = source.parse_section(SourceType::mjs(), 8, 18);\nassert_eq!(ret1.program.source_text, \"let x = 1;\");\n\nlet ret2 = source.parse_section(SourceType::ts(), 35, 45);\nassert_eq!(ret2.program.source_text, \"let y = 2;\");\n\nassert_eq!(source.into_str().unwrap(), html);\n```\n\n- Each section is parsed with its own `SourceType`. `Span`s in its AST are relative to the start of the section, and `Program::source_text` is the text of the section only.\n- `parse_section_with_options` and `parse_section_with_config` take `ParseOptions` and a `ParserConfig`.\n- Sections must be parsed in the order they appear in the source, and must not overlap. `parse_section` panics otherwise.\n- `Source::into_str` gives the text of the whole source, after its sections have been parsed.\n\n### How a section is parsed in place\n\nThe lexer relies on the source being followed by `Source::PADDING` zero bytes. What follows a section is the rest of the source. So the bytes after the section are saved, overwritten with zeros while the section is parsed, and written back when the parse ends.\n\nThe \n…(truncated)",
+      "files": [
+        "apps/oxfmt/src/core/embed/dispatcher.rs (+20 -2)",
+        "apps/oxfmt/src/core/format.rs (+3 -3)",
+        "crates/oxc_formatter/src/formatter/jsdoc/embedded.rs (+81 -35)",
+        "crates/oxc_formatter/src/formatter/jsdoc/serialize.rs (+14 -3)",
+        "crates/oxc_formatter/src/formatter/trivia.rs (+4 -3)",
+        "crates/oxc_formatter/src/utils/suppressed.rs (+3 -3)",
+        "crates/oxc_formatter_core/src/format_element/mod.rs (+52 -15)",
+        "crates/oxc_formatter_core/src/lib.rs (+1 -1)",
+        "crates/oxc_formatter_core/src/session/embedded.rs (+11 -6)",
+        "crates/oxc_formatter_core/src/session/mod.rs (+6 -3)"
+      ],
+      "filesTotal": 33
+    },
+    {"number":30651,"title":"refactor(linter): parse with `Source` instead of `Parser`","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":30768,"title":"chore(formatter_htmlish): bump `oxc-htmlish-parser` to 0.0.13","hint":"other","release":"⏳ 未リリース","brief":true},
+    {"number":30770,"title":"refactor(formatter,formatter_css,formarter_core,oxfmt): hand css-in-js and html-in-js markers to the child with the request","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":30769,"title":"chore(runtime): ship TypeScript's license for the legacy decorator helpers","hint":"other","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 30772,
+      "title": "fix(formatter_htmlish/angular): keep an Angular ICU expression glued to its neighbors, lending no tag marker",
+      "url": "https://github.com/oxc-project/oxc/pull/30772",
+      "author": "leaysgur",
+      "mergedAt": "2026-12-04T09:25:38Z",
+      "labels": [
+        "A-formatter",
+        "F-lang-htmlish"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Fixes #30760\n\nAn Angular ICU expression is printed as written, so it has no tag marker to lend. Text glued to it still borrowed one: the marker functions fell back to `<` / `>`, which were printed as new text. With no marker borrowed, the separator between glued siblings fell back to a soft line break, which would add rendered whitespace.\n\n### Example\n\nInput (`x.component.html`, default config):\n\n```html\n{n, plural, other {x}}.\n<p>abc{n, plural, other {x}}</p>\n```\n\nBefore output:\n\n```html\n{n, plural, other {x}}\n>.\n<p>abc<{n, plural, other {x}}</p>\n```\n\nAfter output:\n\n```html\n{n, plural, other {x}}.\n<p>abc{n, plural, other {x}}</p>\n```\n\nThe `>` and `<` were new rendered text. The output now matches Prettier 3.10.1.\n\nNo playground link: the playground does not format HTML.\n\n### Changes\n\n- `Builder::borrows`: an ICU expression lends no marker. Its own borrows from real tags stay as they are.\n- An ICU expression ends in its `}` as written, so `ends_in_text_like` is true for it. A parent no longer lends a `>` past an ICU expression whose last case holds markup (`<span>…{n, plural, other {<b></b>}}</span>` printed a line break before `</span>`).\n- `between()`: siblings glued to an ICU expression, with no marker borrowed between them, get no separator. A line break there would add whitespace. A doctype lends no marker either, but a line break after it stays (`html/doctype-glued-inline.html`).\n\n### Alternatives\n\n- #30762 stops the borrowing only. Glued siblings then get a soft line b\n…(truncated)",
+      "files": [
+        "crates/oxc_formatter_htmlish/src/print/children.rs (+6 -0)",
+        "crates/oxc_formatter_htmlish/src/print/element.rs (+1 -1)",
+        "crates/oxc_formatter_htmlish/src/tree/build/mod.rs (+9 -5)",
+        "crates/oxc_formatter_htmlish/src/tree/mod.rs (+6 -0)",
+        "crates/oxc_formatter_htmlish/tests/fixtures/angular/angular-icu-glued-text.component.html (+12 -0)",
+        "crates/oxc_formatter_htmlish/tests/fixtures/angular/angular-icu-glued-text.component.html.snap (+72 -0)",
+        "crates/oxc_formatter_htmlish/tests/fixtures/angular/icu-strict/icu-strict.component.html (+6 -0)",
+        "crates/oxc_formatter_htmlish/tests/fixtures/angular/icu-strict/icu-strict.component.html.snap (+57 -0)",
+        "crates/oxc_formatter_htmlish/tests/fixtures/angular/icu-strict/options.json (+1 -0)",
+        "crates/oxc_formatter_htmlish/tests/fixtures/html/doctype-glued-inline.html (+1 -0)"
+      ],
+      "filesTotal": 11
+    },
+    {"number":30752,"title":"refactor(parser): remove redundant `is_ts` checks before `parse_ts_type_annotation`","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":30754,"title":"refactor(parser): restore saved context after function and arrow parsing","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":30757,"title":"perf(parser): use `advance` instead of `bump_any` for known non-keyword tokens","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":30776,"title":"refactor(parser): resolve `ModifierKind` upfront in `try_parse_modifier`","hint":"unknown","release":"⏳ 未リリース","brief":true}
+  ],
+  "errors": [],
+  "excluded": {
+    "bots": {
+      "renovate[bot]": 1
+    }
+  }
+}

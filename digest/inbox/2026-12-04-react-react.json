@@ -1,0 +1,96 @@
+{
+  "kind": "repo",
+  "repo": "react/react",
+  "branch": "main",
+  "collectedAt": "2026-12-04T10:41:09Z",
+  "range": {
+    "from": "2026-12-02T10:51:33Z",
+    "to": "2026-12-04T10:41:09Z"
+  },
+  "maxPrs": 60,
+  "latest": {
+    "stable": {
+      "tag": "v19.3.1",
+      "publishedAt": "2026-10-14T17:06:15Z",
+      "url": "https://github.com/react/react/releases/tag/v19.3.1"
+    },
+    "prerelease": null
+  },
+  "releasesInRange": [],
+  "prs": [
+    {
+      "number": 38519,
+      "title": "[RN] Restore react-native/setup-env import in the Fabric renderer",
+      "url": "https://github.com/react/react/pull/38519",
+      "author": "rubennorte",
+      "mergedAt": "2026-12-02T19:13:41Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\n#38172 deleted the legacy event pipeline, including `ReactNativeInjectionShared.js`. That file was also the only module importing `react-native/setup-env`, which sets up the globals React Native needs. `ReactFabric.js` loaded it through `./ReactFabricInjection` as its first import, so setup-env always ran before the rest of the renderer. Removing the injection files removed that import too.\n\nThis restores `import 'react-native/setup-env'` directly in `ReactFabric.js`, as the first runtime import (where `./ReactFabricInjection` used to be). The Jest mock, the Flow declaration and the rollup externals for `react-native/setup-env` were never removed, so nothing else needs to change.\n\n## How did you test this change?\n\nAdded a test to `ReactFabric-test.internal.js` that mocks `react-native/setup-env` and checks that requiring `react-native-renderer/fabric` loads it. Without the import, it fails (`Expected number of calls: 1, Received number of calls: 0`). The existing tests didn't catch the regression because none of them checks that setup-env gets loaded.\n\n```\nyarn test packages/react-native-renderer                  # 42/42\nyarn test --prod packages/react-native-renderer           # 42/42\nyarn test -r=www-modern packages/react-native-renderer    # 42/42\nyarn test -r=xplat packages/react-native-renderer         # 42/42\nyarn flow fabric                                          # no errors\nyarn prettier && yarn linc                                # clean\n```",
+      "files": [
+        "packages/react-native-renderer/src/ReactFabric.js (+8 -0)",
+        "packages/react-native-renderer/src/__tests__/ReactFabric-test.internal.js (+17 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 38518,
+      "title": "[RN] Read view transition flag from React Native feature flags",
+      "url": "https://github.com/react/react/pull/38518",
+      "author": "rubennorte",
+      "mergedAt": "2026-12-03T14:28:14Z",
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nMoves the gate for view transitions in persistent mode (React Native) from React's feature flags to React Native's own feature flag system.\n\n- Removes `enableViewTransitionForPersistenceMode` from `shared/ReactFeatureFlags` and all forks.\n- Adds a host config function, `isViewTransitionEnabledInPersistenceMode()`, that the reconciler calls in `ReactFiberCommitViewTransitions` instead of the flag.\n- Fabric implements it by reading `ReactNativeFeatureFlags.viewTransitionEnabled()` from `react-native/react-private-interface`. The accessor is optional and the value is lazily evaluated and cached, so removing the flag on the RN side doesn't throw.\n- Renderers without persistence get a throwing shim (never called since it's only reached when `supportsMutation` is false). The noop persistent renderer returns `false`, preserving current behavior.\n\nNote: custom persistent renderers using `react-reconciler` now need to provide `isViewTransitionEnabledInPersistenceMode`.\n\n## How did you test this change?\n\n- `yarn flow` for dom-node, fabric, noop, custom and test.\n- `yarn test` for react-native-renderer, react-reconciler and react-noop-renderer (source, xplat variant, www-modern).\n- `yarn linc`, `yarn prettier`.",
+      "files": [
+        "packages/react-native-renderer/src/ReactFiberConfigFabric.js (+5 -0)",
+        "packages/react-native-renderer/src/ReactNativeFeatureFlags.js (+28 -0)",
+        "packages/react-native-renderer/src/__mocks__/react-native/Libraries/ReactPrivate/ReactNativeFeatureFlags.js (+5 -1)",
+        "packages/react-noop-renderer/src/ReactFiberConfigNoopNoPersistence.js (+1 -0)",
+        "packages/react-noop-renderer/src/createReactNoop.js (+4 -0)",
+        "packages/react-reconciler/src/ReactFiberCommitViewTransitions.js (+3 -3)",
+        "packages/react-reconciler/src/ReactFiberConfigWithNoPersistence.js (+1 -0)",
+        "packages/react-reconciler/src/forks/ReactFiberConfig.custom.js (+2 -0)",
+        "packages/shared/ReactFeatureFlags.js (+0 -2)",
+        "packages/shared/forks/ReactFeatureFlags.native-fb-dynamic.js (+0 -1)"
+      ],
+      "filesTotal": 17
+    },
+    {
+      "number": 38513,
+      "title": "Fix Activity revealed without a committed transition",
+      "url": "https://github.com/react/react/pull/38513",
+      "author": "gaearon",
+      "mergedAt": "2026-12-03T16:17:23Z",
+      "labels": [
+        "CLA Signed",
+        "React Core Team"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nFixes temporary tearing with Activity, transitions, and `flushSync`.\n\n```js\nfunction App({mode}) {\n  return (\n    <>\n      <Outer />\n      <Activity mode={mode}>\n        <Inner />\n      </Activity>\n    </>\n  );\n}\n```\n\n```js\nstartTransition(() => {\n  setOuter(1);\n  setInner(1);\n});\n\n// Before the transition renders, hide the Activity.\nflushSync(() => root.render(<App mode=\"hidden\" />));\n\n// ... wait for transition to commit ...\n// ...\n\n// Then, after the transition commits, reveal the Activity.\nflushSync(() => root.render(<App mode=\"visible\" />));\n```\n\nPreviously, the reveal showed `Inner 0` next to `Outer 1`. `Inner` only got the transition's update in a later render. Now the reveal shows `Inner 1`.\n\nThe same thing happened when the Activity was already hidden and the hidden tree got an update in another lane before the transition rendered.\n\nhttps://github.com/user-attachments/assets/094de49d-2f0e-4ca1-b35b-3130d6b464f6\n\n### Cause\n\nWhen a hidden Offscreen fiber is deferred, we set its `childLanes` to `OffscreenLane`. If a child had a pending update in another lane, that lane was dropped from the parent path. The transition render then bailed out above the Activity, so the transition lane was never added to the Activity's `baseLanes`, and the reveal rendered without it.\n\n### Fix\n\nWhen deferring, keep the children's pending lanes on the Offscreen fiber, except for the lanes that are already in `baseLanes`. We already do this when something suspends inside a hidden t\n…(truncated)",
+      "files": [
+        "packages/react-reconciler/src/ReactFiberBeginWork.js (+38 -16)",
+        "packages/react-reconciler/src/__tests__/Activity-test.js (+145 -0)",
+        "packages/react-reconciler/src/__tests__/ActivityLegacySuspense-test.js (+96 -4)",
+        "packages/react-reconciler/src/__tests__/ActivitySuspense-test.js (+96 -4)"
+      ],
+      "filesTotal": 4
+    },
+    {
+      "number": 38544,
+      "title": "[RN] Write TouchedViewDataAtPoint as one object type",
+      "url": "https://github.com/react/react/pull/38544",
+      "author": "SamChou19815",
+      "mergedAt": "2026-12-03T21:37:58Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\n`TouchedViewDataAtPoint` intersects two exact object types that have different properties: `{pointerY, touchedViewTag?, frame, closestPublicInstance?} & InspectorData`. No object is an instance of both, so the intersection can't be satisfied, and Flow's `experimental.normalize_intersections` option reports it (`invalid-exact`: property `frame` is missing in exact object `InspectorData`).\n\nThis writes the type as one object that spreads `InspectorData`, with the same properties. Type-only change.\n\n## How did you test this change?\n\n- Flow 0.317.0 on the generated `fabric` config (what `yarn flow fabric` runs): 0 errors before and after.\n- `prettier --check` and `eslint` on the file: clean.\n- The same change in React Native's copy (`packages/react-native/Libraries/Renderer/shims/ReactNativeTypes.js`), checked with Flow 0.343: no new errors or warnings, and with `experimental.normalize_intersections=true` the `invalid-exact` error is gone.",
+      "files": [
+        "packages/react-native-renderer/src/ReactNativeTypes.js (+12 -13)"
+      ],
+      "filesTotal": 1
+    }
+  ],
+  "errors": []
+}
