@@ -1,0 +1,735 @@
+{
+  "kind": "repo",
+  "repo": "nuxt/nuxt",
+  "branch": "main",
+  "collectedAt": "2026-12-07T02:39:34Z",
+  "range": {
+    "from": "2026-12-03T21:02:41Z",
+    "to": "2026-12-07T02:39:34Z"
+  },
+  "maxPrs": 60,
+  "latest": {
+    "stable": {
+      "tag": "v4.7.1",
+      "publishedAt": "2026-11-30T15:57:07Z",
+      "url": "https://github.com/nuxt/nuxt/releases/tag/v4.7.1"
+    },
+    "prerelease": null
+  },
+  "releasesInRange": [],
+  "prs": [
+    {
+      "number": 37358,
+      "title": "fix(vite): define `import.meta.prerender` as false in dev ssr",
+      "url": "https://github.com/nuxt/nuxt/pull/37358",
+      "author": "danielroe",
+      "mergedAt": "2026-12-04T17:48:36Z",
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "### 🔗 Linked issue\n\n### 📚 Description\n\nsmall tweak - this was defined everywhere else",
+      "files": [
+        "packages/vite/src/shared/server.ts (+1 -0)",
+        "test/basic.test.ts (+5 -0)",
+        "test/fixtures/basic/app/pages/import-meta-prerender.vue (+9 -0)"
+      ],
+      "filesTotal": 3
+    },
+    {
+      "number": 37361,
+      "title": "fix(nuxt): keep `prerenderedAt` in a prerendered error page payload",
+      "url": "https://github.com/nuxt/nuxt/pull/37361",
+      "author": "danielroe",
+      "mergedAt": "2026-12-04T17:48:36Z",
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "### 🔗 Linked issue\n\n### 📚 Description\n\n`setSSRError` replaced the SSR payload with `{ error }`, so a prerendered error page lost anything preset, including the `prerenderedAt` marker...\n\nthe fix merges the error into the payload instead of replacing it:\n\n<br>\n<p align=\"center\"><a href=\"https://prlens.dev/s/nuxt/nuxt/37361?utm_source=github&amp;utm_medium=pr_description#architecture&amp;s=1\"><picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://prlens.dev/comment/cta/read-pr-faster-outline-dark.svg\"></picture></a></p>",
+      "files": [
+        "packages/nuxt/src/runtime/server/renderer/app.ts (+1 -1)",
+        "vitest.config.ts (+1 -1)",
+        "test/renderer/prerender-error-page.test.ts (+38 -0)"
+      ],
+      "filesTotal": 3
+    },
+    {
+      "number": 37372,
+      "title": "fix(kit): fall back on schema defaults when nuxt is not installed",
+      "url": "https://github.com/nuxt/nuxt/pull/37372",
+      "author": "danielroe",
+      "mergedAt": "2026-12-04T19:55:26Z",
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "### 🔗 Linked issue\n\nregression from #37288\n\n### 📚 Description\n\nsince #37288, loading config with kit in a project that has `@nuxt/schema` 3 or 4 installed but not `nuxt` throws:\n\n```\n[NUXT_B8006] No Nuxt version could be found from `/path/to/project`.\n╰▶ fix: Run `npm i nuxt` in your project directory to install Nuxt.\n```\n\nkit 4.7 loaded config fine here, using the schema defaults from whichever `@nuxt/schema` it could find from the project or from kit. new lookup only reads the schema once it has found `nuxt/config`, and otherwise gives up.\n\nthis PR adds a last step before that, trying to resolve `@nuxt/schema` from the project and then from kit, and applies its defaults just as for Nuxt 3 and 4.\n\nthis matters most for v4.8.\n\n> [!NOTE]\n> for the v4.8 release notes: `@nuxt/kit` 4.8 keeps loading config in projects that have `@nuxt/schema` installed but not `nuxt`, as 4.7 did.\n\n<br>\n<p align=\"center\"><a href=\"https://prlens.dev/s/nuxt/nuxt/37372?utm_source=github&amp;utm_medium=pr_description#architecture&amp;s=1\"><picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://prlens.dev/comment/cta/read-pr-faster-outline-dark.svg\"></picture></a>&nbsp;&nbsp;&nbsp;&nbsp;<a href=\"https://prlens.dev/s/nuxt/nuxt/37372?utm_source=github&amp;utm_medium=pr_description#data-flow\"><picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://prlens.dev/comment/cta/data-flow-outline-dark.svg\"></picture></a></p>",
+      "files": [
+        "packages/kit/src/loader/config.ts (+15 -3)",
+        "packages/kit/test/load-nuxt-config.test.ts (+82 -3)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 37373,
+      "title": "refactor(nuxt,schema)!: narrow more types in resolved `nuxt.options`",
+      "url": "https://github.com/nuxt/nuxt/pull/37373",
+      "author": "danielroe",
+      "mergedAt": "2026-12-04T19:55:26Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "### 🔗 Linked issue\n\ncontinues #37288\n\n### 📚 Description\n\nthere were still a few options that were not yet normalised in `nuxt.options`. so this PR normalises them when the config is loaded, and narrows their types:\n\n| nuxt.config | nuxt.options.devtools | nuxt.options.telemetry |\n| - | - | - |\n| not set | `{ enabled: true }` | `{}` |\n| true | `{ enabled: true }` | `{ enabled: true }` |\n| false | `{ enabled: false }` | `{ enabled: false }` |\n| an object | the object, with `enabled: true` unless set | the object |\n\nI've left `telemetry.enabled` unset by default because we have effectively a three-way boolean in nuxt/telemetry 🙈\n\n`compatibilityDate` is always the resolved map of dates. the `resolveCompatibilityDatesFromEnv` call moves from `initNuxt` into `nuxt/config`. the default date and its warning stay in `nuxt.ts` as they depend on TTY and CI.\n\n`extends` and `theme` are no longer on `NuxtOptions` - they were always undefined anyway.\n\n<br>\n<p align=\"center\"><a href=\"https://prlens.dev/s/nuxt/nuxt/37373?utm_source=github&amp;utm_medium=pr_description#architecture&amp;s=1\"><picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://prlens.dev/comment/cta/read-pr-faster-outline-dark.svg\"></picture></a></p>",
+      "files": [
+        "packages/nuxt/src/config/resolve/core.ts (+46 -3)",
+        "packages/nuxt/src/config/resolve/index.ts (+2 -2)",
+        "packages/nuxt/src/core/nuxt.ts (+3 -10)",
+        "packages/nuxt/src/core/templates.ts (+7 -0)",
+        "packages/schema/src/types/config.ts (+6 -0)",
+        "docs/1.getting-started/20.upgrade.md (+38 -0)",
+        "packages/nuxt/test/__snapshots__/options-resolution.test.ts.snap (+91 -4)",
+        "packages/nuxt/test/config/resolve.test.ts (+63 -1)",
+        "packages/nuxt/test/options-resolution.test.ts (+15 -1)",
+        "packages/nuxt/test/templates.test.ts (+19 -1)"
+      ],
+      "filesTotal": 11
+    },
+    {
+      "number": 37374,
+      "title": "fix(nuxt): satisfy `NuxtModule` defaults constraint in `modules.d.ts`",
+      "url": "https://github.com/nuxt/nuxt/pull/37374",
+      "author": "danielroe",
+      "mergedAt": "2026-12-04T20:59:05Z",
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "### 📚 Description\n\nin a project with `skipLibCheck: false` and a module with a config key installed, the generated `.nuxt/types/modules.d.ts` fails typechecking with:\n\n```\nerror TS2344: Type 'unknown' does not satisfy the constraint 'Partial<O>'.\n```\n\nthis is because #33081 updated `schemaNodeTemplate` to match `NuxtModule<infer O, unknown, boolean>` so modules using `defineNuxtModule().with()` keep their option types, while the second type parameter is constrained to `Partial<TOptions>`.\n\nthis PR changes that second type argument to `any`, which satisfies the constraint and keeps option inference working for both classic and `.with()` modules.\n\n<br>\n<p align=\"center\"><a href=\"https://prlens.dev/s/nuxt/nuxt/37374?utm_source=github&amp;utm_medium=pr_description#architecture&amp;s=1\"><picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://prlens.dev/comment/cta/read-pr-faster-outline-dark.svg\"></picture></a></p>",
+      "files": [
+        "packages/nuxt/src/core/templates.ts (+1 -1)",
+        "packages/nuxt/test/templates.test.ts (+99 -1)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 37366,
+      "title": "perf(nitro): keep the compat import walk inside the scope",
+      "url": "https://github.com/nuxt/nuxt/pull/37366",
+      "author": "onmax",
+      "mergedAt": "2026-12-04T23:02:41Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "### 🔗 Linked issue\n\ncloses #37365\n\n### 📚 Description\n\na server file that imports from `h3` starts the compat scan, and the walk in `attributable` follows its imports into `node_modules`, parsing whole dependencies that can never be reported.\n\nthis makes `resolveScopeImport` drop any resolved file outside the scope, checking its real path too.\n\n<br>\n<p align=\"center\"><a href=\"https://prlens.dev/s/nuxt/nuxt/37366?utm_source=github&amp;utm_medium=pr_description#architecture&amp;s=1\"><picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://prlens.dev/comment/cta/read-pr-faster-outline-dark.svg\"></picture></a></p>",
+      "files": [
+        "packages/nitro-server/src/compat.ts (+55 -11)",
+        "packages/nitro-server/test/compat.test.ts (+171 -1)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 37348,
+      "title": "fix(nuxt): resolve relative imports in `defineLazyHydrationComponent` against the importer",
+      "url": "https://github.com/nuxt/nuxt/pull/37348",
+      "author": "DanilTaGiL",
+      "mergedAt": "2026-12-05T00:01:27Z",
+      "labels": [
+        "🐛 bug",
+        "5.x"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "### 🔗 Linked issue\n\nresolves #37347\n\n### 📚 Description\n\n`defineLazyHydrationComponent('visible', () => import('./Child.vue'))` got a component id like `../Child.vue`: `resolveAlias` leaves a relative path as it is, and `relative(srcDir, './Child.vue')` resolves it against the process cwd. The id matches no client manifest key, so the renderer can't exclude the lazy component's chunks and still emits `modulepreload` for them.\n\nNow a `./` or `../` import is resolved from the importing module (its id without the query) before the id is taken relative to `srcDir`, so the same call gets `components/Child.vue`, like the aliased `~/components/Child.vue` import already did.\n\nThe tests cover a `../` import from a page, a `./` import from a sibling component, and an importer id with a `?vue&type=script` query.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n<br>\n<p align=\"center\"><a href=\"https://prlens.dev/s/nuxt/nuxt/37348?utm_source=github&amp;utm_medium=pr_description#architecture&amp;s=1\"><picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://prlens.dev/comment/cta/read-pr-faster-outline-dark.svg\"></picture></a></p>",
+      "files": [
+        "packages/nuxt/src/components/plugins/lazy-hydration-macro-transform.ts (+7 -3)",
+        "packages/nuxt/test/lazy-hydration-macro-transform.test.ts (+26 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 37352,
+      "title": "fix(vite): exclude entry static imports from preload dependencies",
+      "url": "https://github.com/nuxt/nuxt/pull/37352",
+      "author": "leochiu-a",
+      "mergedAt": "2026-12-05T00:01:27Z",
+      "labels": [
+        "🐛 bug",
+        "5.x"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "### 🔗 Linked issue\n\npart of #36136\n\n### 📚 Description\n\nThis PR fixes an issue where chunks statically imported by the entry are still included in the preload list.\nThis results in files with the same name but different content.\n\n#36198 only removed the entry itself. This PR also removes the chunks imported by the entry.\n\nThe entry CSS is not handled yet, because Vite does not pass CSS to `resolveDependencies`.\n\n<br>\n<p align=\"center\"><a href=\"https://prlens.dev/s/nuxt/nuxt/37352?utm_source=github&amp;utm_medium=pr_description#architecture&amp;s=1\"><picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://prlens.dev/comment/cta/read-pr-faster-outline-dark.svg\"></picture></a></p>",
+      "files": [
+        "packages/vite/src/plugins/stable-entry.ts (+19 -5)",
+        "packages/vite/test/stable-entry.test.ts (+65 -6)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 37378,
+      "title": "fix(nuxt): correct component and plugin types in generated declarations",
+      "url": "https://github.com/nuxt/nuxt/pull/37378",
+      "author": "danielroe",
+      "mergedAt": "2026-12-05T00:01:27Z",
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "### 📚 Description\n\ntypechecking the generated declarations with `skipLibCheck: false` turns up three errors in the component and plugin types:\n\n```\n.nuxt/components.d.ts:14:103 TS2344: Type '{}' does not satisfy the constraint 'string'.\n.nuxt/components.d.ts:49:14 TS2451: Cannot redeclare block-scoped variable 'NuxtErrorBoundary'.\n.nuxt/types/plugins.d.ts:9:17 TS2344: Type 'typeof import(\".../revive-payload.client\")' does not satisfy the constraint 'Plugin<Record<string, unknown>>'.\n```\n\n- `IslandComponent` passes `{}` as the emits key type of `DefineComponent`, which has to be a string\n- a component with both a client and a server variant is declared once per variant.\n- `InjectionType` is constrained to `Plugin`, but is given the plugin's module namespace\n\nthis PR fixes those.\n\n<br>\n<p align=\"center\"><a href=\"https://prlens.dev/s/nuxt/nuxt/37378?utm_source=github&amp;utm_medium=pr_description#architecture&amp;s=1\"><picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://prlens.dev/comment/cta/read-pr-faster-outline-dark.svg\"></picture></a></p>",
+      "files": [
+        "packages/nuxt/src/components/templates.ts (+4 -9)",
+        "packages/nuxt/src/core/templates.ts (+1 -1)",
+        "packages/nuxt/test/components-templates.test.ts (+14 -0)"
+      ],
+      "filesTotal": 3
+    },
+    {
+      "number": 37376,
+      "title": "refactor(nuxt,rsbuild,schema,webpack)!: add vue node transforms to `vue.compilerOptions`",
+      "url": "https://github.com/nuxt/nuxt/pull/37376",
+      "author": "danielroe",
+      "mergedAt": "2026-12-05T00:26:14Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "### 🔗 Linked issue\n\n#37288\n\n### 📚 Description\n\nthe component resolver, template diagnostics and webmcp each added their Vue node transforms to the compiler options of each builder.\n\nso instead this PR adds each transform once, to `nuxt.options.vue.compilerOptions`, and leaves the builder options to the user and modules.\n\nthe order of Nuxt's transforms against other transforms changes a little:\n\n| builder | before | after |\n| --- | --- | --- |\n| vite, webpack, rspack | `vue.compilerOptions`, builder options, Nuxt | `vue.compilerOptions`, Nuxt, builder options |\n| rsbuild | builder options, Nuxt, `vue.compilerOptions` | `vue.compilerOptions`, Nuxt, builder options |\n\n> [!NOTE]\n> `@vizejs/nuxt` reads Nuxt's template diagnostics transform from `vite.vue.template.compilerOptions.nodeTransforms`, so it will need to look in `vue.compilerOptions.nodeTransforms` as well. (cc: @ubugeeei)\n\n<br>\n<p align=\"center\"><a href=\"https://prlens.dev/s/nuxt/nuxt/37376?utm_source=github&amp;utm_medium=pr_description#architecture&amp;s=1\"><picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://prlens.dev/comment/cta/read-pr-faster-outline-dark.svg\"></picture></a>&nbsp;&nbsp;&nbsp;&nbsp;<a href=\"https://prlens.dev/s/nuxt/nuxt/37376?utm_source=github&amp;utm_medium=pr_description#data-flow\"><picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://prlens.dev/comment/cta/data-flow-outline-dark.svg\"></picture></a></p>",
+      "files": [
+        "packages/nuxt/src/components/module.ts (+4 -14)",
+        "packages/nuxt/src/core/template-diagnostics.ts (+9 -14)",
+        "packages/nuxt/src/webmcp/module.ts (+8 -12)",
+        "packages/rsbuild/package.json (+0 -1)",
+        "packages/rsbuild/src/config.ts (+4 -6)",
+        "packages/schema/src/types/config.ts (+1 -1)",
+        "packages/schema/src/types/schema.ts (+3 -1)",
+        "packages/webpack/src/utils/config.ts (+3 -43)",
+        "packages/webpack/src/utils/vue-loader.ts (+53 -0)",
+        "pnpm-lock.yaml (+0 -3)"
+      ],
+      "filesTotal": 18
+    },
+    {
+      "number": 37379,
+      "title": "fix(nuxt): emit valid app config declarations",
+      "url": "https://github.com/nuxt/nuxt/pull/37379",
+      "author": "danielroe",
+      "mergedAt": "2026-12-05T00:26:14Z",
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "### 📚 Description\n\nwith `skipLibCheck: false`, `types/app.config.d.ts` and `types/shared-app.config.d.ts` report:\n\n```\n.nuxt/types/shared-app.config.d.ts:4:30 TS1254: A 'const' initializer in an ambient context must be a string or numeric literal or literal enum reference.\n.nuxt/types/shared-app.config.d.ts:28:9 TS2536: Type 'K' cannot be used to index type 'Resolved'.\n```\n\nthe inline app config is declared as `declare const inlineConfig = { ... }`, which isn't valid in a declaration file, and `MergedAppConfig` indexes `Resolved` with keys that may only exist on `CustomAppConfig`.\n\nthis PR writes the inline config as a type, and looks up `Resolved` through a helper that gives `unknown` for a missing key, which is what the indexed access already evaluated to.\n\n<br>\n<p align=\"center\"><a href=\"https://prlens.dev/s/nuxt/nuxt/37379?utm_source=github&amp;utm_medium=pr_description#architecture&amp;s=1\"><picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://prlens.dev/comment/cta/read-pr-faster-outline-dark.svg\"></picture></a></p>",
+      "files": [
+        "packages/nuxt/src/core/templates.ts (+21 -12)",
+        "packages/nuxt/test/templates.test.ts (+96 -1)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 37377,
+      "title": "fix(kit): skip type references for modules registered by path",
+      "url": "https://github.com/nuxt/nuxt/pull/37377",
+      "author": "danielroe",
+      "mergedAt": "2026-12-05T09:01:46Z",
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "### 📚 Description\n\nwith `skipLibCheck: false`, a project that registers a local module by path gets this in `.nuxt/nuxt.d.ts` and `.nuxt/nuxt.node.d.ts`:\n\n```\n.nuxt/nuxt.d.ts:2:23 TS2688: Cannot find type definition file for './modules/test'.\n```\n\n`writeTypes` adds `/// <reference types=\"...\" />` for every module registered as a string.\n\nthis PR skips the reference for modules registered by a relative, aliased or absolute path, as their files are already in the generated `include`.",
+      "files": [
+        "packages/kit/src/template.ts (+38 -7)",
+        "packages/kit/test/generate-types.test.ts (+127 -2)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 37386,
+      "title": "fix(nuxt): avoid redeclaring auto-import globals in generated types",
+      "url": "https://github.com/nuxt/nuxt/pull/37386",
+      "author": "danielroe",
+      "mergedAt": "2026-12-05T09:46:20Z",
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "### 📚 Description\n\nwith `skipLibCheck: false`, the app program reports around 20 redeclared globals, along with a couple of other auto-import errors:\n\n```\n.nuxt/types/imports.d.ts:8:9 TS2451: Cannot redeclare block-scoped variable 'cancelIdleCallback'.\n.nuxt/types/imports.d.ts:13:9 TS2451: Cannot redeclare block-scoped variable 'createError'.\n.nuxt/types/app.config.d.ts:8:9 TS2451: Cannot redeclare block-scoped variable 'defineAppConfig'.\n.nuxt/types/server-imports.d.ts:2:65 TS2694: Namespace '\"#internal/nuxt/paths\"' has no exported member 'buildAssetsURL'.\n.nuxt/types/imports.d.ts:198:3 TS1036: Statements are not allowed in ambient contexts.\n```\n\nthis resolves each of the issues:\n\n- we avoid re-declaring the polyfilled `setInterval`, `requestIdleCallback` and `cancelIdleCallback` over the DOM globals\n-  we don't declare `defineAppConfig` twice\n- we don't include the server imports twice in the app program\n- we don't include `__buildAssetsURL` and `__publicAssetsURL` in types (as they aren't user facing)\n- we work around the bare `import()` unimport writes next to each type re-export in `declare global` (PR open upstream at https://github.com/unjs/unimport/pull/591)\n\n<br>\n<p align=\"center\"><a href=\"https://prlens.dev/s/nuxt/nuxt/37386?utm_source=github&amp;utm_medium=pr_description#architecture&amp;s=1\"><picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://prlens.dev/comment/cta/read-pr-faster-outline-dark.svg\"></picture></a>&nbsp;&nbsp;&nbsp;&nbsp;<a href=\"h\n…(truncated)",
+      "files": [
+        "packages/kit/src/internal/index.ts (+2 -0)",
+        "packages/kit/src/internal/type-reexports.ts (+10 -0)",
+        "packages/nitro-server/src/auto-imports.ts (+34 -18)",
+        "packages/nitro-server/src/index.ts (+5 -4)",
+        "packages/nuxt/src/imports/module.ts (+34 -7)",
+        "packages/nuxt/src/imports/presets.ts (+10 -1)",
+        "packages/schema/src/types/nuxt.ts (+6 -0)",
+        "packages/kit/test/type-reexports.test.ts (+28 -0)",
+        "packages/nitro-server/test/auto-imports.test.ts (+46 -9)",
+        "packages/nuxt/test/server-import-declarations.test.ts (+73 -0)"
+      ],
+      "filesTotal": 10
+    },
+    {
+      "number": 37381,
+      "title": "test: typecheck generated declarations with `skipLibCheck: false`",
+      "url": "https://github.com/nuxt/nuxt/pull/37381",
+      "author": "danielroe",
+      "mergedAt": "2026-12-05T10:13:53Z",
+      "hint": "other",
+      "release": "⏳ 未リリース",
+      "filesTotal": 10
+    },
+    {
+      "number": 37391,
+      "title": "refactor(kit,nitro,vite): share dev ssr css collection",
+      "url": "https://github.com/nuxt/nuxt/pull/37391",
+      "author": "danielroe",
+      "mergedAt": "2026-12-05T11:36:54Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "### 📚 Description\n\n`@nuxt/vite-builder` and `@nuxt/nitro-server` both collect the CSS to inline into the ssr html from the vite module graph, and the copies drifted. so this shares it in an internal kit util.\n\n<br>\n<p align=\"center\"><a href=\"https://prlens.dev/s/nuxt/nuxt/37391?utm_source=github&amp;utm_medium=pr_description#architecture&amp;s=1\"><picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://prlens.dev/comment/cta/read-pr-faster-outline-dark.svg\"></picture></a></p>",
+      "files": [
+        "packages/kit/src/internal/dev-css.ts (+26 -17)",
+        "packages/kit/src/internal/index.ts (+3 -0)",
+        "packages/nitro-server/src/vite.ts (+4 -75)",
+        "packages/vite/src/plugins/client-manifest.ts (+2 -3)",
+        "packages/vite/src/plugins/vite-node.ts (+1 -2)",
+        "packages/kit/test/dev-css.test.ts (+25 -8)"
+      ],
+      "filesTotal": 6
+    },
+    {
+      "number": 37385,
+      "title": "fix(nuxt): preserve explicit extensions for server types",
+      "url": "https://github.com/nuxt/nuxt/pull/37385",
+      "author": "danielroe",
+      "mergedAt": "2026-12-05T11:36:55Z",
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "### 🔗 Linked issue\n\n### 📚 Description\n\nthis adds type support for mjs, cjs, mts and cts extensions for server routes, auto-imports, etc.\n\n<br>\n<p align=\"center\"><a href=\"https://prlens.dev/s/nuxt/nuxt/37385?utm_source=github&amp;utm_medium=pr_description#architecture&amp;s=1\"><picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://prlens.dev/comment/cta/read-pr-faster-outline-dark.svg\"></picture></a></p>",
+      "files": [
+        "packages/kit/src/internal/index.ts (+1 -0)",
+        "packages/kit/src/internal/type-specifier.ts (+84 -0)",
+        "packages/nitro-server/src/auto-imports.ts (+51 -9)",
+        "packages/nuxt/src/core/utils/server-routes.ts (+2 -3)",
+        "packages/nitro-server/test/auto-imports.test.ts (+262 -2)",
+        "packages/nuxt/test/server-routes.test.ts (+145 -1)",
+        "test/fixtures/server-module-imports/server/types.ts (+9 -0)",
+        "test/fixtures/server-module-imports/types.ts (+6 -0)"
+      ],
+      "filesTotal": 8
+    },
+    {
+      "number": 37388,
+      "title": "refactor!: remove `_majorVersion` option and drop `nuxt3` package handling",
+      "url": "https://github.com/nuxt/nuxt/pull/37388",
+      "author": "danielroe",
+      "mergedAt": "2026-12-05T11:36:55Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "### 🔗 Linked issue\n\n### 📚 Description\n\nthese are a few minor breaking changes for nuxt v5\n\n<br>\n<p align=\"center\"><a href=\"https://prlens.dev/s/nuxt/nuxt/37388?utm_source=github&amp;utm_medium=pr_description#architecture&amp;s=1\"><picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://prlens.dev/comment/cta/read-pr-faster-outline-dark.svg\"></picture></a>&nbsp;&nbsp;&nbsp;&nbsp;<a href=\"https://prlens.dev/s/nuxt/nuxt/37388?utm_source=github&amp;utm_medium=pr_description#data-flow\"><picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://prlens.dev/comment/cta/data-flow-outline-dark.svg\"></picture></a></p>",
+      "files": [
+        "packages/kit/src/diagnostics/config.ts (+5 -0)",
+        "packages/nitro-server/src/index.ts (+1 -2)",
+        "packages/nuxt/src/config/resolve/index.ts (+1 -2)",
+        "packages/nuxt/src/core/nuxt.ts (+7 -2)",
+        "packages/nuxt/src/core/plugins/import-protection.ts (+1 -1)",
+        "packages/nuxt/src/utils.ts (+1 -1)",
+        "packages/schema/src/types/schema.ts (+0 -6)",
+        "packages/vite/src/shared/server.ts (+1 -1)",
+        "packages/webpack/src/utils/server-externals.ts (+0 -1)",
+        "packages/nuxt/test/__snapshots__/options-resolution.test.ts.snap (+0 -1)"
+      ],
+      "filesTotal": 12
+    },
+    {
+      "number": 37390,
+      "title": "fix(nitro): exclude server runtime frames from dev log traces",
+      "url": "https://github.com/nuxt/nuxt/pull/37390",
+      "author": "danielroe",
+      "mergedAt": "2026-12-05T11:39:36Z",
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "### 📚 Description\n\nserver logs forwarded to the browser in dev sometimes point at nuxt's own server runtime instead of the user's code, with a `file://` prefix on the path.\n\nthis is a stale path in `dev-server-logs` - our regexp still mentions `core/runtime/nitro`, which doesn't exist any more.\n\n<br>\n<p align=\"center\"><a href=\"https://prlens.dev/s/nuxt/nuxt/37390?utm_source=github&amp;utm_medium=pr_description#architecture&amp;s=1\"><picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://prlens.dev/comment/cta/read-pr-faster-outline-dark.svg\"></picture></a>&nbsp;&nbsp;&nbsp;&nbsp;<a href=\"https://prlens.dev/s/nuxt/nuxt/37390?utm_source=github&amp;utm_medium=pr_description#data-flow\"><picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://prlens.dev/comment/cta/data-flow-outline-dark.svg\"></picture></a></p>",
+      "files": [
+        "packages/nitro-server/src/runtime/plugins/dev-server-logs.ts (+14 -8)",
+        "packages/nitro-server/test/dev-server-logs.test.ts (+64 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 37389,
+      "title": "fix(kit): only list a module's own declarations in generated tsconfig `files`",
+      "url": "https://github.com/nuxt/nuxt/pull/37389",
+      "author": "danielroe",
+      "mergedAt": "2026-12-05T11:48:17Z",
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "### 🔗 Linked issue\n\nfollow-up to #37377\n\n### 📚 Description\n\nthis only adds the the type files that belong to a module: ie the ones named after its entry file, like `module.d.mts` for `module.mjs`, to avoid dragging in too many declarations\n\nit also handles cross-drive references on windows\n\n<br>\n<p align=\"center\"><a href=\"https://prlens.dev/s/nuxt/nuxt/37389?utm_source=github&amp;utm_medium=pr_description#architecture&amp;s=1\"><picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://prlens.dev/comment/cta/read-pr-faster-outline-dark.svg\"></picture></a></p>",
+      "files": [
+        "packages/kit/src/module/install.ts (+15 -5)",
+        "packages/kit/src/template.ts (+32 -23)",
+        "packages/kit/test/generate-types.test.ts (+77 -0)"
+      ],
+      "filesTotal": 3
+    },
+    {
+      "number": 37392,
+      "title": "refactor(nitro,nitro-compat): move nitro v2 compat layer into its own package",
+      "url": "https://github.com/nuxt/nuxt/pull/37392",
+      "author": "danielroe",
+      "mergedAt": "2026-12-05T14:34:07Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "### 📚 Description\n\nthe Nitro v2 compatibility layer behind `nitroLegacy` has been spread across `@nuxt/nitro-server` - and growing ever larger - and this PR isolates it into its own package, `@nuxt/nitro-compat`\n\nfirst, we give the layer a single seam inside nitro-server.\n\nat build time, `bundle()` creates one object and calls its methods at the points where the compat code ran before: around `nitro:config` and `createNitro`, after `nitro:init`, for the server types and for the auto-import presets.\n\n```ts\nconst compat = createNitroCompat(nuxt, { nuxt4Host, migratedPlugins, hostH3Entry, runtimeDir, routeRules, host, imports })\n\ncompat.beforeNitroConfig(nitroConfig)\nawait nuxt.callHook('nitro:config', nitroConfig)\nawait compat.afterNitroConfig(nitroConfig, { installedModules, unusedVariants })\n// ...\nawait compat.afterCreateNitro(nitro, sourceKV)\ncompat.afterNitroInit(nitro)\n```\n\nthen, at runtime, the renderer, error handler, renderer options and dev hooks plugin import from a single `#nuxt-compat/runtime` virtual, which lets us tree-shake the compat layer fully when it isn't used...\n\n<br>\n<p align=\"center\"><a href=\"https://prlens.dev/s/nuxt/nuxt/37392?utm_source=github&amp;utm_medium=pr_description#architecture&amp;s=1\"><picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://prlens.dev/comment/cta/read-pr-faster-outline-dark.svg\"></picture></a>&nbsp;&nbsp;&nbsp;&nbsp;<a href=\"https://prlens.dev/s/nuxt/nuxt/37392?utm_source=github&amp;utm_medium=pr_description#da\n…(truncated)",
+      "files": [
+        "eslint.config.mjs (+1 -1)",
+        "knip.json (+5 -0)",
+        "packages/nitro-compat/.attw.json (+3 -0)",
+        "packages/nitro-compat/package.json (+65 -0)",
+        "packages/nitro-compat/src/diagnostics.ts (+63 -0)",
+        "packages/nitro-compat/src/imports.ts (+104 -0)",
+        "packages/nitro-compat/src/index.ts (+210 -0)",
+        "packages/nitro-compat/src/internal.d.ts (+19 -0)",
+        "packages/nitro-compat/src/paths.ts (+37 -0)",
+        "packages/nitro-compat/src/runtime/cache-control-plugin.ts (+0 -0)"
+      ],
+      "filesTotal": 88
+    },
+    {
+      "number": 37393,
+      "title": "fix(nuxt): fetch a shared async data key once per server render",
+      "url": "https://github.com/nuxt/nuxt/pull/37393",
+      "author": "danielroe",
+      "mergedAt": "2026-12-05T14:34:07Z",
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "### 🔗 Linked issue\n\n### 📚 Description\n\ncall sites that share a key share the entry but not the request in a server render...\n\nthis makes two changes:\n\n1. we always share in-flight requests for the same key\n2. a key whose handler has already settled in this render is reused\n\n<br>\n<p align=\"center\"><a href=\"https://prlens.dev/s/nuxt/nuxt/37393?utm_source=github&amp;utm_medium=pr_description#architecture&amp;s=1\"><picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://prlens.dev/comment/cta/read-pr-faster-outline-dark.svg\"></picture></a>&nbsp;&nbsp;&nbsp;&nbsp;<a href=\"https://prlens.dev/s/nuxt/nuxt/37393?utm_source=github&amp;utm_medium=pr_description#data-flow\"><picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://prlens.dev/comment/cta/data-flow-outline-dark.svg\"></picture></a></p>",
+      "files": [
+        "packages/nuxt/src/app/composables/asyncData.ts (+11 -5)",
+        "packages/nuxt/src/app/nuxt.ts (+2 -0)",
+        "test/fixtures/standalone-renderer/app/app.vue (+6 -0)",
+        "test/fixtures/standalone-renderer/app/components/SharedFetchKeyCacheMissPanel.vue (+20 -0)",
+        "test/fixtures/standalone-renderer/app/components/SharedFetchKeyChild.vue (+12 -0)",
+        "test/fixtures/standalone-renderer/app/components/SharedFetchKeyPanel.vue (+19 -0)",
+        "test/fixtures/standalone-renderer/app/components/SharedFetchKeyStaticPanel.vue (+20 -0)",
+        "test/renderer/composables.test.ts (+46 -0)"
+      ],
+      "filesTotal": 8
+    },
+    {
+      "number": 37395,
+      "title": "refactor(nuxt,nitro,vite,kit)!: remove vite-node ssr path",
+      "url": "https://github.com/nuxt/nuxt/pull/37395",
+      "author": "danielroe",
+      "mergedAt": "2026-12-05T18:12:16Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "### 🔗 Linked issue\n\n### 📚 Description\n\nwith Vite, Nuxt 5 builds the server as a Nitro Vite environment by default, but we were still maintaining the old vite-node runner behind `experimental.nitroViteEnvironment: false`.\n\nthis PR removes it (although it will shortly be resurrected in slightly different form for nitropack v2 compat).\n\nthe option itself remains stays, deprecated, because modules like i18n and storybook use it (cc: @BobbieGoede @huang-julien), but `false` is now ignored.\n\n`@nuxt/test-utils` turns the option off; we fix that on our side by applying Nitro's Vite plugins only for the command Nuxt was loaded for.\n\n> [!NOTE]\n> in dev, an extensionless path under `buildAssetsDir` (like `/_nuxt/foo`) is now rendered by Nitro instead of returning a plain 404. missing assets like `/_nuxt/missing.js` still 404.\n\n<br>\n<p align=\"center\"><a href=\"https://prlens.dev/s/nuxt/nuxt/37395?utm_source=github&amp;utm_medium=pr_description#architecture&amp;s=1\"><picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://prlens.dev/comment/cta/read-pr-faster-outline-dark.svg\"></picture></a>&nbsp;&nbsp;&nbsp;&nbsp;<a href=\"https://prlens.dev/s/nuxt/nuxt/37395?utm_source=github&amp;utm_medium=pr_description#data-flow\"><picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://prlens.dev/comment/cta/data-flow-outline-dark.svg\"></picture></a></p>",
+      "files": [
+        "eslint.config.mjs (+1 -3)",
+        "knip.json (+0 -2)",
+        "packages/kit/src/diagnostics/bundler.ts (+5 -15)",
+        "packages/kit/src/internal/server-build.ts (+1 -1)",
+        "packages/nitro-server/src/app-manifest.ts (+3 -4)",
+        "packages/nitro-server/src/diagnostics.ts (+1 -1)",
+        "packages/nitro-server/src/index.ts (+13 -12)",
+        "packages/nitro-server/src/runtime/plugins/dev-server-logs.ts (+0 -7)",
+        "packages/nitro-server/src/utils.ts (+9 -0)",
+        "packages/nitro-server/src/vite.ts (+14 -2)"
+      ],
+      "filesTotal": 71
+    },
+    {
+      "number": 37398,
+      "title": "refactor(nuxt): convert plugins to object form",
+      "url": "https://github.com/nuxt/nuxt/pull/37398",
+      "author": "lutejka",
+      "mergedAt": "2026-12-05T19:51:17Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "### 📚 Description\n\nConvert all plugins to object form, so their name shows up when they are traced\n\nBefore\n```\nGET / 200 98ms\n+0.0ms request GET / 98ms\n+19ms compile 203 modules 27ms\n+18ms middleware GET / 0.5ms\n+19ms middleware GET / 0.1ms\n+19ms route GET / 200 76ms\n+31ms render renderToString 29ms\n+57ms plugin nuxt:head 0.2ms\n+57ms plugin nuxt:router 0.5ms\n+57ms plugin anonymous 0.0ms\n+57ms plugin nuxt:revive-payload:server 0.1ms\n+57ms plugin nuxt:global-components 0.0ms\n+57ms plugin anonymous 0.2ms\n+58ms plugin anonymous 0.0ms\n+58ms plugin nuxt:checkIfLayoutUsed 0.0ms\n+58ms hook app:created 0.5ms\n...\n```\n\nAfter\n```\nGET / 200 13ms\n+0.0ms request GET / 13ms\n+5.9ms compile 4 modules 0.1ms\n+5.3ms middleware GET / 0.1ms\n+5.4ms middleware GET / 0.0ms\n+5.5ms route GET / 200 6.5ms\n+5.8ms render renderToString 2.7ms\n+7.7ms plugin nuxt:head 0.0ms\n+7.7ms plugin nuxt:router 0.1ms\n+7.9ms plugin nuxt:dev-server-logs 0.0ms\n+7.9ms plugin nuxt:revive-payload:server 0.0ms\n+7.9ms plugin nuxt:global-components 0.0ms\n+7.9ms plugin anonymous 0.0ms\n+8.0ms plugin nuxt:warn 0.0ms\n+8.0ms plugin nuxt:checkIfLayoutUsed 0.0ms\n+8.0ms hook app:created 0.1ms\n...\n```\n\nNow the only anonymous plugin left comes from nuxt devtools\n\n<br>\n<p align=\"center\"><a href=\"https://prlens.dev/s/nuxt/nuxt/37398?utm_source=github&amp;utm_medium=pr_description#architecture&amp;s=1\"><picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://prlens.dev/comment/cta/read-pr-faster-outline-dark.svg\"></picture></a></\n…(truncated)",
+      "files": [
+        "packages/nuxt/src/app/plugins/check-outdated-build.client.ts (+30 -27)",
+        "packages/nuxt/src/app/plugins/dev-server-logs.ts (+17 -14)",
+        "packages/nuxt/src/app/plugins/navigation-repaint.client.ts (+29 -26)",
+        "packages/nuxt/src/app/plugins/view-transitions.client.ts (+107 -104)",
+        "packages/nuxt/src/app/plugins/warn.dev.server.ts (+7 -4)",
+        "packages/nuxt/src/pages/runtime/plugins/prerender.server.ts (+11 -8)",
+        "test/bundle.test.ts (+2 -2)"
+      ],
+      "filesTotal": 7
+    },
+    {
+      "number": 37400,
+      "title": "fix(nuxt): re-read dev css after the app renders",
+      "url": "https://github.com/nuxt/nuxt/pull/37400",
+      "author": "danielroe",
+      "mergedAt": "2026-12-06T07:10:42Z",
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "### 📚 Description\n\nthe first server-rendered response for a route on nuxt v5/nitro v3 is missing stylesheet links for anything Vite loaded for the first time during that render.\n\nthis is because `@nuxt/nitro-server` records the dev css list in a middleware and the renderer patches it into the manifest before the app renders, so it can't include modules that render includes.\n\nthis PR lets a server builder put a `~getDevClientCss` getter on the request state alongside `~devClientCss`, which can be called before and after render\n\n<br>\n<p align=\"center\"><a href=\"https://prlens.dev/s/nuxt/nuxt/37400?utm_source=github&amp;utm_medium=pr_description#architecture&amp;s=1\"><picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://prlens.dev/comment/cta/read-pr-faster-outline-dark.svg\"></picture></a>&nbsp;&nbsp;&nbsp;&nbsp;<a href=\"https://prlens.dev/s/nuxt/nuxt/37400?utm_source=github&amp;utm_medium=pr_description#data-flow\"><picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://prlens.dev/comment/cta/data-flow-outline-dark.svg\"></picture></a></p>",
+      "files": [
+        "packages/nitro-server/src/runtime/utils/renderer/dev-client-css.ts (+2 -1)",
+        "packages/nuxt/src/runtime/server/renderer/dev-css.ts (+26 -1)",
+        "packages/nuxt/src/runtime/server/renderer/index.ts (+6 -2)",
+        "packages/nuxt/src/runtime/server/renderer/runtime.ts (+2 -0)",
+        "packages/nuxt/src/runtime/server/renderer/stream.ts (+4 -0)",
+        "packages/schema/src/types/server.ts (+6 -0)",
+        "packages/nuxt/test/renderer/dev-css.test.ts (+49 -0)",
+        "test/dev-css.test.ts (+46 -0)"
+      ],
+      "filesTotal": 8
+    },
+    {
+      "number": 37401,
+      "title": "fix(kit): include `future` when resolving layer options",
+      "url": "https://github.com/nuxt/nuxt/pull/37401",
+      "author": "danielroe",
+      "mergedAt": "2026-12-06T07:41:07Z",
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "### 🔗 Linked issue\n\n### 📚 Description\n\nthis fixes an issue with using kit to load a nuxt v3 project\n\n<br>\n<p align=\"center\"><a href=\"https://prlens.dev/s/nuxt/nuxt/37401?utm_source=github&amp;utm_medium=pr_description#architecture&amp;s=1\"><picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://prlens.dev/comment/cta/read-pr-faster-outline-dark.svg\"></picture></a></p>",
+      "files": [
+        "packages/kit/src/loader/config.ts (+17 -2)",
+        "packages/kit/test/load-nuxt-config.test.ts (+30 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 37397,
+      "title": "fix(vite): resolve externalised ssr dependencies through plugins in dev",
+      "url": "https://github.com/nuxt/nuxt/pull/37397",
+      "author": "danielroe",
+      "mergedAt": "2026-12-06T09:05:03Z",
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "### 📚 Description\n\nthe `duplicate-vue` fixture currently errors in dev:\n\n```\nTypeError (500): Cannot read properties of null (reading 'ce')\n  <nuxt-root> › <app> › <SlotWrapper>\n```\n\nthis is because in dev vite never runs plugins for a bare import it can externalise. the module runner calls `fetchModule` and vite resolves it with node from the importing file. so the import never reaches `nuxt:vue-packages`, and we end up with a second copy of vue. it's not vue-specific: any plugin that redirects a dependency with `resolveId` is ignored in dev but applied in the build.\n\nthis PR wraps `fetchModule` on server environments in dev so plugins get the first pass for bare imports, like they do in a build. whatever the plugins return is used:\n\n| plugins return | dev loads it |\n| --- | --- |\n| nothing, the same id, or an external | with node resolution from the importer |\n| a file in `node_modules` (any package, including the one imported) | as an external file with node |\n| a file in `node_modules` with a query, or in a `noExternal` package | through vite |\n| a project file or a virtual module | through vite |\n\nit does mean patching a method on vite's environment object, which I am reluctant to do, but 🤷\n\n> [!NOTE]\n> `nuxt:inlined-vue` exists for when vite inlines `vue`, and points it at the bundler build. this PR stops it responding in place of an externalised `vue`, which otherwise gets loaded natively by node. on vue 3.5 that happens to work, but on 3.6 the bundler build pulls in\n…(truncated)",
+      "files": [
+        "knip.json (+12 -0)",
+        "packages/vite/src/plugins/inlined-vue.ts (+5 -1)",
+        "packages/vite/src/plugins/ssr-external-resolve.ts (+94 -0)",
+        "packages/vite/src/vite.ts (+2 -0)",
+        "pnpm-lock.yaml (+9 -0)",
+        "docs/1.getting-started/20.upgrade.md (+18 -0)",
+        "packages/vite/test/inlined-vue.test.ts (+16 -3)",
+        "packages/vite/test/ssr-external-resolve.test.ts (+211 -0)",
+        "test/duplicate-vue.test.ts (+2 -2)",
+        "test/fixtures/ssr-external-resolve/app.vue (+22 -0)"
+      ],
+      "filesTotal": 16
+    },
+    {
+      "number": 37403,
+      "title": "refactor(kit,nuxt,schema,nitro,vite): declare server builder capabilities in meta",
+      "url": "https://github.com/nuxt/nuxt/pull/37403",
+      "author": "danielroe",
+      "mergedAt": "2026-12-06T12:56:25Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "### 📚 Description\n\nthis is groundwork for picking a server builder in Nuxt 5. until now, kit and core worked out what a server builder could do by matching its package name (a regex for `nitro-server`, a hardcoded Nitro major, `builder === '@nuxt/vite-builder'`).\n\nthis PR means we now _declare_ it directly from the builder, in a `meta` export beside `bundle`:\n\n```ts\nexport const meta: NuxtServerBuilderMeta = {\n  contract: 1,\n  serverApis: ['nitro3', 'nuxt', 'nitro2'],\n  engine: { name: 'nitro', major: 3 },\n  serverBuild: 'either', // or 'separate' / 'environment'\n}\n```\n\napp builders declare whether they can host the server build as an environment of their own build, so for example `@nuxt/vite-builder` exports `meta = { serverEnvironment: true }`.\n\nif no meta is supplied, the default is `{ serverApis: ['nuxt'], serverBuild: 'separate' }` with no engine.\n\nthere are some changes to when in the nuxt lifecycle things are available, but to make sure modules have currect information, nuxt now loads the server builder at the start of init, before any module runs, and keeps it on `nuxt._serverBuilder`.\n\n| app builder | server builder | `buildsSeparately` | `_nitroMajor` | server APIs |\n| --- | --- | --- | --- | --- |\n| vite | `@nuxt/nitro-server` | false | 3 | nitro3, nuxt, nitro2 |\n| webpack, rspack, rsbuild | `@nuxt/nitro-server` | true | 3 | nitro3, nuxt, nitro2 |\n| vite | `@nuxt/vite-server` | false | 3 before, undefined after | nuxt |\n| webpack, rspack, rsbuild | `@nuxt/vite-ser\n…(truncated)",
+      "files": [
+        "packages/kit/src/compatibility.ts (+10 -3)",
+        "packages/kit/src/diagnostics/build.ts (+22 -0)",
+        "packages/kit/src/diagnostics/bundler.ts (+1 -1)",
+        "packages/kit/src/internal/index.ts (+5 -1)",
+        "packages/kit/src/internal/server-build.ts (+15 -5)",
+        "packages/kit/src/internal/server-builder.ts (+45 -0)",
+        "packages/kit/src/internal/vite-plugin.ts (+13 -0)",
+        "packages/kit/src/nitro.ts (+7 -2)",
+        "packages/nitro-server/src/index.ts (+8 -2)",
+        "packages/nitro-server/src/utils.ts (+4 -4)"
+      ],
+      "filesTotal": 33
+    },
+    {
+      "number": 37402,
+      "title": "feat(kit,schema)!: accept a Standard Schema in `defineNuxtModule`",
+      "url": "https://github.com/nuxt/nuxt/pull/37402",
+      "author": "danielroe",
+      "mergedAt": "2026-12-06T16:29:05Z",
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "### 📚 Description\n\n> [!IMPORTANT]\n> **note to self:** rebase merge\n\nthis PR makes it possible for module authors to pass a [Standard Schema](https://standardschema.dev) (Zod, Valibot, ArkType, etc.) to `schema` in `defineNuxtModule`:\n\n```ts\nimport { defineNuxtModule } from '@nuxt/kit'\nimport { z } from 'zod'\n\nexport default defineNuxtModule({\n  meta: { name: '@nuxtjs/my-api', configKey: 'myApi' },\n  schema: z.object({\n    apiKey: z.string(),\n    baseURL: z.url().default('https://api.example.com'),\n    timeout: z.coerce.number().int().positive().default(5000),\n  }),\n  setup (options) {\n    // { apiKey: string, baseURL: string, timeout: number }\n  },\n})\n```\n\nNuxt merges the inline options, the config and the defaults, then validates the result. `setup` gets the output of the schema, and users get the input type in their config:\n\n| where | type |\n| --- | --- |\n| `setup`, `onUpgrade`, `getOptions()` | schema output |\n| `nuxt.config`, `moduleDependencies`, `defaults` | partial schema input |\n\n`@nuxt/schema` also exports `StandardSchema`, `StandardJSONSchema`, `InferInput` and `InferOutput`.\n\ninvalid options stop Nuxt from starting, with every issue listed:\n\n```\n ERROR  [NUXT_B8026] The options for module @nuxtjs/my-api do not match its schema:\n  - apiKey: Invalid input: expected string, received undefined\n  - timeout: Too small: expected number to be >0\n╰▶ fix: Update myApi in nuxt.config, or the inline options passed with the module, to match the schema. Report it to the module \n…(truncated)",
+      "files": [
+        "packages/kit/src/diagnostics/kit-api.ts (+10 -0)",
+        "packages/kit/src/module/define.ts (+75 -8)",
+        "packages/nuxt/src/core/templates.ts (+5 -2)",
+        "packages/schema/src/index.ts (+1 -0)",
+        "packages/schema/src/types/module.ts (+10 -5)",
+        "packages/schema/src/types/standard-schema.ts (+45 -0)",
+        "docs/1.getting-started/20.upgrade.md (+34 -0)",
+        "docs/4.api/5.kit/1.modules.md (+49 -1)",
+        "packages/kit/test/module-schema.test.ts (+369 -0)",
+        "test/fixtures/basic-types/config-types.ts (+18 -1)"
+      ],
+      "filesTotal": 11
+    },
+    {
+      "number": 37405,
+      "title": "fix(nuxt,kit): report a required runtime config value left empty by a default",
+      "url": "https://github.com/nuxt/nuxt/pull/37405",
+      "author": "danielroe",
+      "mergedAt": "2026-12-06T16:29:05Z",
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "### 🔗 Linked issue\n\n### 📚 Description\n\nwith this PR, a required plain string that only got an empty default from a module fails at startup. that would include the empty placeholders nuxt-auth-utils writes for every OAuth provider (cc: @atinux).\n\nnow, we throw if a required key declared with a schema has a non-explicit empty string. an explicitly empty env value at runtime (e.g. `SOMETHING= node .output/server/index.mjs`) still counts as 'set'.\n\n```\n$ node .output/server/index.mjs\nError: [NUXT_E8014] The runtime config does not match its schema:\n  - `oauth.github.clientId` is required. Set `NUXT_OAUTH_GITHUB_CLIENT_ID` or provide a default.\n  - `oauth.github.clientSecret` is required. Set `NUXT_OAUTH_GITHUB_CLIENT_SECRET` or provide a default.\n```\n\n<br>\n<p align=\"center\"><a href=\"https://prlens.dev/s/nuxt/nuxt/37405?utm_source=github&amp;utm_medium=pr_description#architecture&amp;s=1\"><picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://prlens.dev/comment/cta/read-pr-faster-outline-dark.svg\"></picture></a>&nbsp;&nbsp;&nbsp;&nbsp;<a href=\"https://prlens.dev/s/nuxt/nuxt/37405?utm_source=github&amp;utm_medium=pr_description#data-flow\"><picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://prlens.dev/comment/cta/data-flow-outline-dark.svg\"></picture></a></p>",
+      "files": [
+        "packages/kit/src/internal/runtime-config.ts (+31 -0)",
+        "packages/nuxt/src/runtime/server/runtime-config/prerender.ts (+35 -11)",
+        "packages/nuxt/src/runtime/server/runtime-config/schema.ts (+6 -3)",
+        "docs/3.guide/6.going-further/10.runtime-config.md (+1 -1)",
+        "docs/errors/e8014.md (+1 -1)",
+        "packages/kit/test/runtime-config-schema.test.ts (+45 -2)",
+        "packages/kit/test/runtime-config.test.ts (+1 -1)",
+        "packages/nuxt/test/runtime-config-schema.test.ts (+116 -0)",
+        "packages/nuxt/test/update-runtime-config.test.ts (+23 -1)"
+      ],
+      "filesTotal": 9
+    },
+    {
+      "number": 37415,
+      "title": "fix(vite-server): supply dev css to the renderer",
+      "url": "https://github.com/nuxt/nuxt/pull/37415",
+      "author": "danielroe",
+      "mergedAt": "2026-12-06T18:07:29Z",
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "### 🔗 Linked issue\n\n### 📚 Description\n\nwith `server.builder: 'vite'`, pages rendered in dev come back without their `<style>` blocks.\n\nthis is because nothing sets `~getDevClientCss` on the request state. the renderer then only has the global CSS from the dev client manifest and never sees the styles in the ssr module graph.\n\nso this PR passes a `~getDevClientCss` getter which reads the ssr module graph with the same `collectDevCss` from `@nuxt/kit/internal` used by the nitro renderer\n\n> [!NOTE]\n> with `ssr: false`, the dev server serves the document without the renderer, and the client entry injects the styles as it does in a plain vite app. a deploy target that renders in its own environment probably still renders without page styles in dev.\n\n<br>\n<p align=\"center\"><a href=\"https://prlens.dev/s/nuxt/nuxt/37415?utm_source=github&amp;utm_medium=pr_description#architecture&amp;s=1\"><picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://prlens.dev/comment/cta/read-pr-faster-outline-dark.svg\"></picture></a>&nbsp;&nbsp;&nbsp;&nbsp;<a href=\"https://prlens.dev/s/nuxt/nuxt/37415?utm_source=github&amp;utm_medium=pr_description#data-flow\"><picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://prlens.dev/comment/cta/data-flow-outline-dark.svg\"></picture></a></p>",
+      "files": [
+        "packages/vite-server/src/dev.ts (+4 -4)",
+        "packages/vite-server/src/runtime/renderer.ts (+4 -0)",
+        "packages/vite-server/test/dev.test.ts (+25 -3)",
+        "packages/vite-server/test/renderer-error.test.ts (+17 -0)",
+        "test/fixtures/vite-server-ssr/app/assets/global.css (+3 -0)",
+        "test/fixtures/vite-server-ssr/app/pages/styled.vue (+11 -0)",
+        "test/fixtures/vite-server-ssr/nuxt.config.ts (+1 -0)",
+        "test/vite-server-ssr.test.ts (+33 -2)"
+      ],
+      "filesTotal": 8
+    },
+    {
+      "number": 37419,
+      "title": "refactor(kit,nuxt,schema): let server builders supply route rule matching",
+      "url": "https://github.com/nuxt/nuxt/pull/37419",
+      "author": "danielroe",
+      "mergedAt": "2026-12-06T19:18:08Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "### 🔗 Linked issue\n\n### 📚 Description\n\nthis is groundwork for running a Nitro v2 server builder against Nuxt 5 core\n\nas things stand, core uses rou3 v1 directly to build the client route rules matcher, the prerender list, the early 404 patterns, the link matcher and the page coverage for client-only and no-scripts rules, and reads the resolved rules off `nitro.routing` (also when deciding on the prerender plugin and payload extraction).\n\nbut all of that is specific to Nitro v3, and there are some significant differences between this and rou3 0.x/radix3/nitropack v2\n\nso instead this PR moves matching behind a `RouteRulesMatching` object in `@nuxt/kit/internal`. that allows a server builder to supply its own as a `routeRulesMatching` export beside `bundle` and `meta`:\n\n```ts\nimport type { RouteRulesMatching } from '@nuxt/kit/internal'\n\nexport const meta = { contract: 1, serverApis: ['nitro2', 'nuxt'], engine: { name: 'nitro', major: 2 } }\nexport const routeRulesMatching: RouteRulesMatching = { /* nitropack semantics */ }\nexport async function bundle (nuxt) { /* ... */ }\n```\n\nit's kept on `nuxt._serverBuilder` when the builder loads, so it's available for our own internal modules.\n\n<br>\n<p align=\"center\"><a href=\"https://prlens.dev/s/nuxt/nuxt/37419?utm_source=github&amp;utm_medium=pr_description#architecture&amp;s=1\"><picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://prlens.dev/comment/cta/read-pr-faster-outline-dark.svg\"></picture></a>&nbsp;&nbsp;&nbsp;&nb\n…(truncated)",
+      "files": [
+        "packages/kit/src/diagnostics/kit-api.ts (+10 -0)",
+        "packages/kit/src/internal/index.ts (+2 -0)",
+        "packages/kit/src/internal/route-rules-matching.ts (+101 -0)",
+        "packages/kit/src/module/define.ts (+75 -8)",
+        "packages/nuxt/package.json (+1 -1)",
+        "packages/nuxt/src/core/server.ts (+6 -4)",
+        "packages/nuxt/src/core/templates.ts (+22 -15)",
+        "packages/nuxt/src/pages/module.ts (+17 -18)",
+        "packages/nuxt/src/pages/route-coverage.ts (+20 -13)",
+        "packages/schema/src/index.ts (+1 -0)"
+      ],
+      "filesTotal": 22
+    },
+    {
+      "number": 37421,
+      "title": "refactor(nuxt): import framework-neutral head utilities from unhead",
+      "url": "https://github.com/nuxt/nuxt/pull/37421",
+      "author": "danielroe",
+      "mergedAt": "2026-12-06T19:18:08Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "### 🔗 Linked issue\n\n### 📚 Description\n\nthis moves to import head utils directly from `unhead` rather than from `@unhead/vue`\n\n<br>\n<p align=\"center\"><a href=\"https://prlens.dev/s/nuxt/nuxt/37421?utm_source=github&amp;utm_medium=pr_description#architecture&amp;s=1\"><picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://prlens.dev/comment/cta/read-pr-faster-outline-dark.svg\"></picture></a></p>",
+      "files": [
+        "packages/kit/src/diagnostics/kit-api.ts (+10 -0)",
+        "packages/kit/src/module/define.ts (+75 -8)",
+        "packages/nuxt/src/core/templates.ts (+5 -2)",
+        "packages/nuxt/src/runtime/server/renderer-config.ts (+1 -2)",
+        "packages/nuxt/src/runtime/server/renderer/app.ts (+3 -2)",
+        "packages/nuxt/src/runtime/server/renderer/build-files.ts (+1 -1)",
+        "packages/nuxt/src/runtime/server/renderer/document.ts (+2 -2)",
+        "packages/nuxt/src/runtime/server/renderer/head.ts (+2 -2)",
+        "packages/nuxt/src/runtime/server/renderer/index.ts (+2 -2)",
+        "packages/nuxt/src/runtime/server/renderer/inline-styles.ts (+1 -1)"
+      ],
+      "filesTotal": 21
+    },
+    {
+      "number": 37422,
+      "title": "fix(webpack): define vue hydration mismatch flag as a boolean",
+      "url": "https://github.com/nuxt/nuxt/pull/37422",
+      "author": "danielroe",
+      "mergedAt": "2026-12-06T19:18:08Z",
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "### 🔗 Linked issue\n\n### 📚 Description\n\nthis could end up `undefined` which would make Vue warn in dev:\n\n```\nFeature flag __VUE_PROD_HYDRATION_MISMATCH_DETAILS__ is not explicitly defined. You are running the esm-bundler build of Vue, which expects these compile-time feature flags to be globally injected via the bundler config in order to get better tree-shaking in the production bundle.\n```",
+      "files": [
+        "packages/kit/src/diagnostics/kit-api.ts (+10 -0)",
+        "packages/kit/src/module/define.ts (+75 -8)",
+        "packages/nuxt/src/core/templates.ts (+5 -2)",
+        "packages/schema/src/index.ts (+1 -0)",
+        "packages/schema/src/types/module.ts (+10 -5)",
+        "packages/schema/src/types/standard-schema.ts (+45 -0)",
+        "packages/webpack/src/presets/vue.ts (+1 -1)",
+        ".github/workflows/autofix.yml (+1 -0)",
+        "docs/1.getting-started/20.upgrade.md (+34 -0)",
+        "docs/4.api/5.kit/1.modules.md (+49 -1)"
+      ],
+      "filesTotal": 13
+    },
+    {
+      "number": 37423,
+      "title": "fix(rsbuild): use the async entry in dev",
+      "url": "https://github.com/nuxt/nuxt/pull/37423",
+      "author": "danielroe",
+      "mergedAt": "2026-12-06T19:18:09Z",
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "### 🔗 Linked issue\n\n### 📚 Description\n\nin dev, the Vite and webpack builders bundle `entry.async` whatever `experimental.asyncEntry` is set to, but the Rsbuild builder only does it when the option is on, so this makes it keep the same behaviour...",
+      "files": [
+        "packages/kit/src/diagnostics/kit-api.ts (+10 -0)",
+        "packages/kit/src/module/define.ts (+75 -8)",
+        "packages/nuxt/src/core/templates.ts (+5 -2)",
+        "packages/rsbuild/src/config.ts (+1 -1)",
+        "packages/schema/src/index.ts (+1 -0)",
+        "packages/schema/src/types/module.ts (+10 -5)",
+        "packages/schema/src/types/standard-schema.ts (+45 -0)",
+        ".github/workflows/autofix.yml (+1 -0)",
+        "docs/1.getting-started/20.upgrade.md (+34 -0)",
+        "docs/4.api/5.kit/1.modules.md (+49 -1)"
+      ],
+      "filesTotal": 13
+    },
+    {
+      "number": 37424,
+      "title": "refactor(vite): move vue wiring into one module",
+      "url": "https://github.com/nuxt/nuxt/pull/37424",
+      "author": "danielroe",
+      "mergedAt": "2026-12-06T19:58:17Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "### 🔗 Linked issue\n\n### 📚 Description\n\nthe Vue parts of the Vite builder are spread between `bundle()` and the client and server environment config: the Vue and JSX plugins, the `vue/compiler-sfc` lookup, the Vue packages in the dedupe, noExternal and exclude lists, and the dev plugin that reports compiler warnings.\n\nthis PR moves them into `resolveVueIntegration` in a new `vue.ts`, which returns the plugins and the config that `bundle()` merges in.\n\n<br>\n<p align=\"center\"><a href=\"https://prlens.dev/s/nuxt/nuxt/37424?utm_source=github&amp;utm_medium=pr_description#architecture&amp;s=1\"><picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://prlens.dev/comment/cta/read-pr-faster-outline-dark.svg\"></picture></a>&nbsp;&nbsp;&nbsp;&nbsp;<a href=\"https://prlens.dev/s/nuxt/nuxt/37424?utm_source=github&amp;utm_medium=pr_description#data-flow\"><picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://prlens.dev/comment/cta/data-flow-outline-dark.svg\"></picture></a></p>",
+      "files": [
+        "packages/kit/src/diagnostics/kit-api.ts (+10 -0)",
+        "packages/kit/src/module/define.ts (+75 -8)",
+        "packages/nuxt/src/core/templates.ts (+5 -2)",
+        "packages/schema/src/index.ts (+1 -0)",
+        "packages/schema/src/types/module.ts (+10 -5)",
+        "packages/schema/src/types/standard-schema.ts (+45 -0)",
+        "packages/vite/src/shared/client.ts (+1 -13)",
+        "packages/vite/src/shared/server.ts (+0 -1)",
+        "packages/vite/src/vite.ts (+7 -23)",
+        "packages/vite/src/vue.ts (+79 -0)"
+      ],
+      "filesTotal": 17
+    },
+    {
+      "number": 37420,
+      "title": "refactor(ui-templates): escape generated templates with `unhead`",
+      "url": "https://github.com/nuxt/nuxt/pull/37420",
+      "author": "danielroe",
+      "mergedAt": "2026-12-06T20:09:59Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "### 🔗 Linked issue\n\n### 📚 Description\n\nthis moves to use unhead's `escapeHtml` helper in our templates\n\n<br>\n<p align=\"center\"><a href=\"https://prlens.dev/s/nuxt/nuxt/37420?utm_source=github&amp;utm_medium=pr_description#architecture&amp;s=1\"><picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://prlens.dev/comment/cta/read-pr-faster-outline-dark.svg\"></picture></a></p>",
+      "files": [
+        "knip.json (+1 -1)",
+        "packages/nuxt/src/config/templates/loading.ts (+2 -2)",
+        "packages/nuxt/src/runtime/server/renderer/error-template.ts (+2 -2)",
+        "packages/nuxt/tsdown.config.ts (+3 -4)",
+        "packages/ui-templates/lib/render.ts (+2 -2)",
+        "packages/ui-templates/package.json (+1 -1)",
+        "pnpm-lock.yaml (+3 -6)",
+        "pnpm-workspace.yaml (+0 -1)",
+        "packages/ui-templates/test/templates.test.ts (+22 -0)",
+        "test/bundle.test.ts (+4 -4)"
+      ],
+      "filesTotal": 10
+    }
+  ],
+  "errors": [],
+  "excluded": {
+    "bots": {
+      "renovate[bot]": 2
+    }
+  }
+}

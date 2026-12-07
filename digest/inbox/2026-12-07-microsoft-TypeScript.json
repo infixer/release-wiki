@@ -1,0 +1,305 @@
+{
+  "kind": "repo",
+  "repo": "microsoft/TypeScript",
+  "branch": "main",
+  "collectedAt": "2026-12-07T02:39:34Z",
+  "range": {
+    "from": "2026-12-03T22:44:13Z",
+    "to": "2026-12-07T02:39:34Z"
+  },
+  "maxPrs": 60,
+  "latest": {
+    "stable": {
+      "tag": "v7.0.2",
+      "publishedAt": "2026-08-20T18:09:49Z",
+      "url": "https://github.com/microsoft/TypeScript/releases/tag/v7.0.2"
+    },
+    "prerelease": {
+      "tag": "v7.1-rc",
+      "publishedAt": "2026-12-04T18:25:42Z",
+      "url": "https://github.com/microsoft/TypeScript/releases/tag/v7.1-rc"
+    }
+  },
+  "releasesInRange": [
+    {
+      "tag": "v7.1-rc",
+      "name": "TypeScript 7.1.1 RC",
+      "publishedAt": "2026-12-04T18:25:42Z",
+      "url": "https://github.com/microsoft/TypeScript/releases/tag/v7.1-rc",
+      "prerelease": true
+    }
+  ],
+  "prs": [
+    {
+      "number": 65665,
+      "title": "Fix more LS escaping related bugs",
+      "url": "https://github.com/microsoft/TypeScript/pull/65665",
+      "author": "jakebailey",
+      "mergedAt": "2026-12-04T17:42:25Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "More stuff similar to the last PR but in other areas.\n\nTests and fixes are split apart, so I would recommend just looking at the fix commits, which are all isolated. That split makes the PR look bigger than it is.",
+      "files": [
+        "tsc/internal/checker/nodebuilderimpl.go (+33 -13)",
+        "tsc/internal/checker/symbolaccessibility.go (+19 -6)",
+        "tsc/internal/fourslash/fourslash.go (+7 -3)",
+        "tsc/internal/ls/autoimport/fix.go (+7 -11)",
+        "tsc/internal/ls/autoimport/view.go (+1 -2)",
+        "tsc/internal/ls/codeactions_fixmissingtypeannotation.go (+6 -2)",
+        "tsc/internal/ls/codeactions_missingmemberfixer.go (+21 -4)",
+        "tsc/internal/ls/completions.go (+45 -16)",
+        "tsc/internal/ls/file_rename.go (+31 -3)",
+        "tsc/internal/ls/lsutil/utilities.go (+32 -0)"
+      ],
+      "filesTotal": 61
+    },
+    {
+      "number": 65777,
+      "title": "Keep target type parameters when relating generic signatures",
+      "url": "https://github.com/microsoft/TypeScript/pull/65777",
+      "author": "jakebailey",
+      "mergedAt": "2026-12-04T18:50:24Z",
+      "labels": [
+        "Author: Team",
+        "For Backlog Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "This is a followup to #65754.\n\nAlso, fixes #25373!\n\nInstantiating a generic interface clones the type parameters of its generic methods so each instantiation gets fresh type identities. When relating a generic source signature to an instantiated generic target signature, the checker previously replaced each unconstrained clone on the target with the original declared type parameter.\n\nThis substitution caused two bugs:\n\n1. Variable capture in recursive interfaces. Given:\n\n   ```ts\n   interface X<T> { h<M>(a: M, b: T): [X<M>, T]; }\n   interface Y<T> { h<M>(a: M, b: T): [Y<M>, M | string]; }\n   ```\n\n   Assigning `X<string>` to `Y<string>` should fail. Comparing `X<string>` to `Y<string>` substituted `Y.h`'s original `M` and recursed into `X<M>` versus `Y<M>`. At that second level, `Y<M>.h` has a fresh clone `M2`, and `T` is the outer `M`. Replacing `M2` with the original `M` made the inner and outer `M` the same type. That made `[X<M>, M]` appear assignable to `[Y<M>, M | string]` and hid the error.\n\n2. Broken sibling constraints. Given:\n\n   ```ts\n   interface Source<K> {\n     backward<A, B extends A>(a: A, b: B, k: K): B;\n   }\n   interface Target<K> {\n     backward<A, B extends A>(a: A, b: B, k: K): A;\n   }\n   ```\n\n   Assigning `Source<0>` to `Target<0>` is valid. Instantiating `Target<0>` cloned `<A, B extends A>` to `<A1, B1 extends A1>`. Replacing the unconstrained `A1` with original `A` while keeping the constrained `B1` left `B1` constrained to `A1` while parameter `a` use\n…(truncated)",
+      "files": [
+        "tsc/internal/checker/checker.go (+4 -34)",
+        "tsc/internal/checker/relater.go (+0 -1)",
+        "tsc/testdata/baselines/reference/compiler/genericSignatureTypeParameterCapture.errors.txt (+110 -0)",
+        "tsc/testdata/baselines/reference/compiler/genericSignatureTypeParameterCapture.symbols (+279 -0)",
+        "tsc/testdata/baselines/reference/compiler/genericSignatureTypeParameterCapture.types (+141 -0)",
+        "tsc/testdata/baselines/reference/compiler/signatureHelpInNestedCallbackCheckOrder(checkorder=default).errors.txt (+10 -1)",
+        "tsc/testdata/baselines/reference/compiler/signatureHelpInNestedCallbackCheckOrder(checkorder=typesfirst).errors.txt (+10 -1)",
+        "tsc/testdata/tests/cases/compiler/genericSignatureTypeParameterCapture.ts (+70 -0)"
+      ],
+      "filesTotal": 8
+    },
+    {
+      "number": 65776,
+      "title": "Skip return-type inference once parameters infer all type arguments",
+      "url": "https://github.com/microsoft/TypeScript/pull/65776",
+      "author": "jakebailey",
+      "mergedAt": "2026-12-04T18:51:18Z",
+      "labels": [
+        "Domain: Performance",
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "When checking if one generic function is assignable to another, the checker fixes the target's type parameters and infers type arguments for the source. It infers from parameter types first. It then infers from return types using `InferencePriorityReturnType`.\n\nType inference ranks candidates by priority. Parameter inferences have higher priority than return-type inferences. Once a type parameter has a higher-priority candidate, any later lower-priority candidate is ignored. When every type parameter already has a candidate with higher priority than `ReturnType`, walking the return types cannot change any inferred type.\n\nRunning that walk still resolves members of the return types and instantiates the types it visits. Consider relating `call<T>(x: T): SourceResult<T, 1000>` to `call<U>(x: U): TargetResult<U>`, where `SourceResult` has `early: 1` and `late: Run<T, 1000>` while `TargetResult` has `early: 2` and `late: U`. Parameter inference already infers `T` as `U`. Walking the return types then instantiates the recursive alias `Run<T, 1000>` and reports a spurious TS2589 during overload resolution, even though `early` fails assignability before `late` is ever checked. The same wasted walk also dominates checking time on recursive generic collections whose methods return the collection type.\n\nSo, skip the return-type inference pass when every type parameter already has a candidate of higher priority than `ReturnType`, which fixes the spurious error and also improves perf.\n\nSe\n…(truncated)",
+      "files": [
+        "tsc/internal/checker/checker.go (+3 -1)",
+        "tsc/testdata/baselines/reference/compiler/genericSignatureReturnTypeInference.symbols (+88 -0)",
+        "tsc/testdata/baselines/reference/compiler/genericSignatureReturnTypeInference.types (+52 -0)",
+        "tsc/testdata/tests/cases/compiler/genericSignatureReturnTypeInference.ts (+27 -0)"
+      ],
+      "filesTotal": 4
+    },
+    {
+      "number": 65778,
+      "title": "astnav: Expand coverage, remove Node dependency, fix bugs",
+      "url": "https://github.com/microsoft/TypeScript/pull/65778",
+      "author": "andrewbranch",
+      "mergedAt": "2026-12-04T19:39:00Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Deletes the Go-instrumenting-Node test that compares token navigation functions directly against Strada in favor of expanding the set of token baselines manually checked for consistency with Strada to include a JSX baseline and a JSDoc in JS baseline. The new baselines found two bugs, one fixed per follow-up commit.",
+      "files": [
+        "packages/typescript/src/ast/astnav.ts (+26 -13)",
+        "tsc/internal/astnav/tokens.go (+40 -10)",
+        "tsc/internal/astnav/tokens_test.go (+101 -544)",
+        "tsc/testdata/baselines/reference/astnav/FindNextToken.jsdocInJs.js.baseline.json (+5805 -0)",
+        "tsc/testdata/baselines/reference/astnav/FindNextToken.jsxReactTestSuite.tsx.baseline.json (+3621 -0)",
+        "tsc/testdata/baselines/reference/astnav/FindPrecedingToken.jsdocInJs.js.baseline.json (+5378 -0)",
+        "tsc/testdata/baselines/reference/astnav/FindPrecedingToken.jsxReactTestSuite.tsx.baseline.json (+3880 -0)",
+        "tsc/testdata/baselines/reference/astnav/FindPrecedingToken.mapCode.ts.baseline.txt (+0 -29)",
+        "tsc/testdata/baselines/reference/astnav/GetTokenAtPosition.jsdocInJs.js.baseline.json (+7856 -0)",
+        "tsc/testdata/baselines/reference/astnav/GetTokenAtPosition.jsxReactTestSuite.tsx.baseline.json (+4111 -0)"
+      ],
+      "filesTotal": 20
+    },
+    {
+      "number": 65340,
+      "title": "Skip URI-like module names in typings-location resolution",
+      "url": "https://github.com/microsoft/TypeScript/pull/65340",
+      "author": "RyanCavanaugh",
+      "mergedAt": "2026-12-04T21:33:45Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Part of #65068 (`panic: path must not contain a URL query or fragment` in `tryResolveFromTypingsLocation` during program construction, which takes down the language server)\n\n## Analysis\n\nWhen automatic type acquisition is on (for example, in inferred projects), `DefaultResolver.resolveModuleName` runs a second resolution pass against the global typings cache for any non-relative import that didn't resolve to a TS file (`tryResolveFromTypingsLocation`). That pass calls `loadModuleFromImmediateNodeModulesDirectory(extensionsDeclaration, typingsLocation, ...)`, which calls `resolutionCandidateFromDirectoryPath(nodeModulesDir, moduleName)` and then `RootedDirectoryPath.ResolveDirectory`.\n\nIf the module name is an absolute URL with a query or fragment, it hits the panic in `tspath.ToRootedPath`, because the URL can't be a rooted path:\n\n```ts\n// index.ts, opened in an inferred project with a typings cache\nimport \"https://esm.sh/preact?dev\";\nimport \"https://esm.sh/preact#main\";\n```\n\nThe primary lookup avoids this. `resolveNodeLikeWorker` returns early for any non-relative name containing `:` and logs \"Skipping module '...' that looks like an absolute URI\". The typings-location pass had no matching check, so it was the first code to build a node_modules path from these names.\n\nIn Strada, `loadModuleFromGlobalCache` also lacked the check. It didn't crash only because `combinePaths` returns the URL unchanged and the resulting `fileExists` checks fail, so the module stays unresolved.\n\n#\n…(truncated)",
+      "files": [
+        "tsc/internal/module/resolver.go (+5 -0)",
+        "tsc/internal/project/session_test.go (+24 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 65606,
+      "title": "Keep renamed reserved-word expando locals private in declaration emit",
+      "url": "https://github.com/microsoft/TypeScript/pull/65606",
+      "author": "RyanCavanaugh",
+      "mergedAt": "2026-12-04T21:40:59Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "For expando hosts with reserved-word members, declaration emit exported the generated local from the second reserved-word member onward. Consumers could then type-check `decl._b`, which is `undefined` at runtime.\n\n```ts\nexport function decl() {}\ndecl.default = 1;\ndecl.class = 2;\n```\n\n```diff\n export declare namespace decl {\n     var _a: number;\n     export { _a as default };\n-    export var _b: number;\n+    var _b: number;\n     export { _b as class };\n }\n```\n\n**Cause**\n\n`transformExpandoAssignment` adds members one at a time. Once the namespace already contains an `export { … }`, its members are no longer exported implicitly, so each later variable gets an explicit `export`. That modifier was also applied to renamed locals, which should only be reachable through their alias.\n\nThe same path leaks the *first* renamed local when an earlier member is an identifier alias (`decl.x = someIdent` emits `export { someIdent as x }` first).\n\n**Change**\n\n- A variable gets `export` only if the namespace already contains an `export { … }` **and** its local name equals its exported name. Renamed locals stay private.\n- Aliases are still emitted as one `export { … }` per member rather than 6.0's single combined statement. The set of exported names now matches 6.0.\n\n**Tests**\n\n- New: `declarationEmitExpandoReservedWordMembers.ts`. It covers function and `const` arrow hosts, reserved-word members mixed with ordinary ones, and a host whose first member is an identifier alias.\n- Updated baselines:\n…(truncated)",
+      "files": [
+        "tsc/internal/transformers/declarations/transform.go (+5 -2)",
+        "tsc/testdata/baselines/reference/compiler/declarationEmitExpandoReservedWordMembers.js (+70 -0)",
+        "tsc/testdata/baselines/reference/compiler/declarationEmitExpandoReservedWordMembers.symbols (+94 -0)",
+        "tsc/testdata/baselines/reference/compiler/declarationEmitExpandoReservedWordMembers.types (+125 -0)",
+        "tsc/testdata/baselines/reference/conformance/jsDeclarationsFunctionKeywordPropExhaustive(target=es2015).js (+45 -45)",
+        "tsc/testdata/baselines/reference/conformance/nullPropertyName.js (+45 -45)",
+        "tsc/testdata/tests/cases/compiler/declarationEmitExpandoReservedWordMembers.ts (+27 -0)"
+      ],
+      "filesTotal": 7
+    },
+    {
+      "number": 65733,
+      "title": "Fix invalid `export default namespace` in declaration emit for expandos on JS `export default class`",
+      "url": "https://github.com/microsoft/TypeScript/pull/65733",
+      "author": "RyanCavanaugh",
+      "mergedAt": "2026-12-04T21:42:33Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "In JS, a property assigned to a default-exported class (an expando) made declaration emit produce `export default namespace X`, which is a syntax error. Because it is a syntax error, `skipLibCheck` doesn't suppress it, so every consumer of such a `.d.ts` fails to type-check. This regressed from 6.0.\n\n```js\nexport default class Holidays {}\nHolidays.normalize = function (country) { return country.toUpperCase() }\n```\n\nBefore:\n```ts\nexport default class Holidays {}\nexport default namespace Holidays {   // TS1005\n    var normalize: (country: any) => any;\n}\n```\n\nAfter:\n```ts\ndeclare class Holidays {}\nexport default Holidays;\ndeclare namespace Holidays {\n    var normalize: (country: any) => any;\n}\n```\n\n**Cause**\n\n`createFullExpandoBlock` copies the host's modifiers onto the synthesized namespace. `transformExpandoHost` already handles default-exported *function* hosts: it emits `declare function f` plus `export default f;`. Class hosts went through the generic `else` branch, so they kept `export default`, and the namespace got a copy of it.\n\n**Change (`transformExpandoHost`)**\n\n- New branch for `defaultExport && IsClassDeclaration`. It transforms the class as usual, then replaces the class's modifiers with the computed `declare` modifiers.\n- The synthesized `X_base` variable emitted for `extends <expression>` is kept.\n- The branch then goes through the shared tail used by function hosts: it appends `export default X;`, sets the external-module and scope-marker flags, and refreshes `\n…(truncated)",
+      "files": [
+        "tsc/internal/transformers/declarations/transform.go (+22 -1)",
+        "tsc/testdata/baselines/reference/compiler/declarationEmitJsDefaultExportClassExpando.js (+75 -0)",
+        "tsc/testdata/baselines/reference/compiler/declarationEmitJsDefaultExportClassExpando.symbols (+90 -0)",
+        "tsc/testdata/baselines/reference/compiler/declarationEmitJsDefaultExportClassExpando.types (+105 -0)",
+        "tsc/testdata/tests/cases/compiler/declarationEmitJsDefaultExportClassExpando.ts (+42 -0)"
+      ],
+      "filesTotal": 5
+    },
+    {
+      "number": 65760,
+      "title": "Respect lexical shadowing when binding expando assignments",
+      "url": "https://github.com/microsoft/TypeScript/pull/65760",
+      "author": "RyanCavanaugh",
+      "mergedAt": "2026-12-04T21:50:25Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Fixes #65747\n\nThis is an automated PR authored by **GitHub Copilot**.\n\n## Motivation & Guidance\n\n**Motivation:** Address the reported declaration-emit panic, also reachable through incremental `noEmit` signature generation.\n\n**Guidance:** No additional implementation guidance.\n\n## Analysis\n\nExpando lookup skipped intervening lexical scopes, incorrectly attaching property assignments to an outer function. Declaration emit then resolved the actual destructured binding and panicked on `KindBindingElement`.\n\n```ts\nexport function f(m: any[]) {\n    function r() {}\n    for (const { r } of m) {\n        r.uri = 1;\n    }\n}\n```\n\n## Fix\n\n- **Lookup:** Search intervening scopes through the existing function/module boundary. Stop at value bindings; skip type-only names.\n- **Regressions:** Cover object/array destructuring, nested and module-level shadowing, valid expandos, type-only names, and warm incremental `noEmit` rebuilds.\n\n- Fixes #65747",
+      "files": [
+        "tsc/internal/binder/binder.go (+13 -9)",
+        "tsc/internal/execute/incremental/affectedfileshandler_internal_test.go (+15 -0)",
+        "tsc/testdata/baselines/reference/compiler/expandoFunctionDestructuringShadowing.js (+70 -0)",
+        "tsc/testdata/baselines/reference/compiler/expandoFunctionDestructuringShadowing.symbols (+101 -0)",
+        "tsc/testdata/baselines/reference/compiler/expandoFunctionDestructuringShadowing.types (+127 -0)",
+        "tsc/testdata/tests/cases/compiler/expandoFunctionDestructuringShadowing.ts (+55 -0)"
+      ],
+      "filesTotal": 6
+    },
+    {
+      "number": 65764,
+      "title": "Don't treat U+0085 and U+200B as whitespace",
+      "url": "https://github.com/microsoft/TypeScript/pull/65764",
+      "author": "RyanCavanaugh",
+      "mergedAt": "2026-12-04T22:07:29Z",
+      "labels": [
+        "Author: Team",
+        "For Backlog Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Fixes #65730\n\n## Analysis\n\n`IsWhiteSpaceSingleLine` (Go) and `isWhiteSpaceSingleLine` (TS API scanner) included U+0085 NEXT LINE (category `Cc`) and U+200B ZERO WIDTH SPACE (category `Cf`). ECMAScript |WhiteSpace| is TAB, VT, FF, ZWNBSP, and `Zs` only, so neither code point is whitespace. As a result, `var<U+0085>x;` and `var<U+200B>x;` were accepted, while the equivalent U+180E case already reports TS1127.\n\nThese functions are shared, so the wrong definition also affected trivia skipping, comment-range scanning, the formatter's trailing-whitespace trimming (which would delete these characters), and JSX text trimming (which removed them from emitted string content). Babel's JSX text cleaning trims only space and tab, so it keeps these characters.\n\n## Fix\n\nRemove U+0085 and U+200B from the shared whitespace definition in both the Go and TS scanners. The Go scanner's special case for `0x0085` is removed, and so is the TS scanner's explicit `zeroWidthSpace` case. Making the change in the shared function keeps the scanner, formatter, and JSX emit consistent with each other.\n\nAn alternative, proposed in #65741, is a separate scanner-only predicate. That would leave the formatter and JSX transform treating these characters as whitespace even though the language doesn't.\n\nTests:\n- New `nonWhitespaceUnicodeSeparators` covers NEL and ZWSP in `.ts` and `.js` (now TS1127, matching the existing U+180E control) and in JSX text next to newlines (now preserved in emit).\n- `fileWithNextLine2\n…(truncated)",
+      "files": [
+        "packages/typescript/src/ast/scanner.ts (+1 -3)",
+        "tsc/internal/scanner/scanner.go (+1 -2)",
+        "tsc/internal/stringutil/util.go (+2 -4)",
+        "tsc/testdata/baselines/reference/compiler/fileWithNextLine2.errors.txt (+12 -0)",
+        "tsc/testdata/baselines/reference/compiler/fileWithNextLine2.js (+4 -3)",
+        "tsc/testdata/baselines/reference/compiler/fileWithNextLine2.symbols (+1 -1)",
+        "tsc/testdata/baselines/reference/compiler/fileWithNextLine2.types (+3 -2)",
+        "tsc/testdata/baselines/reference/compiler/fileWithNextLine3.errors.txt (+4 -4)",
+        "tsc/testdata/baselines/reference/compiler/fileWithNextLine3.js (+4 -3)",
+        "tsc/testdata/baselines/reference/compiler/fileWithNextLine3.symbols (+1 -1)"
+      ],
+      "filesTotal": 20
+    },
+    {
+      "number": 65762,
+      "title": "Avoid qualifying intrinsic JSX tag names",
+      "url": "https://github.com/microsoft/TypeScript/pull/65762",
+      "author": "RyanCavanaugh",
+      "mergedAt": "2026-12-05T00:03:45Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Fixes #65694\n\nThis is an automated PR authored by **GitHub Copilot** using the session’s configured model and reasoning settings.\n\n## Motivation & Guidance\n\n**Motivation**: User-requested fix for the JSX namespace emit regression from 6.0.\n\n**Guidance**: Keep changes minimal and add focused regression coverage.\n\n## Analysis\n\nNamespace qualification runs before JSX lowering. Treating intrinsic tag names as value references turns `<label>` into `App.label` when the namespace exports a matching member, affecting both classic and automatic JSX runtimes.\n\n## Fix\n\n- **Classification**: Exclude intrinsic names from identifier references for opening, closing, and self-closing JSX tags. The shared check also prevents CommonJS qualification under `preserve`.\n- **Coverage**: Exercise namespace exports, cross-file namespace merging, and import/export collisions across all three JSX modes; retain qualification for components and JSX expressions.\n\n```js\n// <label>{label}</label> inside namespace App\nReact.createElement(\"label\", null, App.label);\n```\n\n- Fixes #65694",
+      "files": [
+        "tsc/internal/transformers/utilities.go (+2 -3)",
+        "tsc/testdata/baselines/reference/compiler/jsxIntrinsicTagNamespace(jsx=preserve).js (+74 -0)",
+        "tsc/testdata/baselines/reference/compiler/jsxIntrinsicTagNamespace(jsx=react).js (+82 -0)",
+        "tsc/testdata/baselines/reference/compiler/jsxIntrinsicTagNamespace(jsx=react-jsx).js (+76 -0)",
+        "tsc/testdata/tests/cases/compiler/jsxIntrinsicTagNamespace.tsx (+42 -0)"
+      ],
+      "filesTotal": 5
+    },
+    {
+      "number": 65813,
+      "title": "Delete redundant unit tests and convert some to baseline tests",
+      "url": "https://github.com/microsoft/TypeScript/pull/65813",
+      "author": "andrewbranch",
+      "mergedAt": "2026-12-05T00:31:02Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "I had Copilot go through and try to find unit tests that were already redundant or could be converted to compiler/fourslash baseline tests. Each commit explains why it's safe to remove that group. Another review agent measured coverage profiles against each change to ensure there's no actual code coverage regression.\n\nI think a lot of these unit test matrixes got started in early porting days, when individuals were working on components like the parser and printer, but we had no way of running full compiler tests yet, and needed something to ensure the porting was plausibly correct. They became redundant later, but agents noticed the pattern and continued to add to them.",
+      "files": [
+        "tsc/internal/format/comment_test.go (+0 -380)",
+        "tsc/internal/lsp/server_projectinfo_test.go (+0 -25)",
+        "tsc/internal/parser/parser_test.go (+6 -370)",
+        "tsc/internal/printer/printer_test.go (+5 -574)",
+        "tsc/internal/sourcemap/generator_test.go (+0 -201)",
+        "tsc/internal/transformers/tstransforms/importelision_test.go (+0 -279)",
+        "tsc/internal/transformers/tstransforms/typeeraser_test.go (+0 -94)",
+        "tsc/internal/vfs/vfsmatch/vfsmatch_test.go (+2 -270)",
+        "tsc/testdata/baselines/reference/compiler/sourcePhaseImports.errors.txt (+52 -0)",
+        "tsc/testdata/baselines/reference/compiler/sourcePhaseImports.js (+55 -0)"
+      ],
+      "filesTotal": 12
+    }
+  ],
+  "errors": [],
+  "excluded": {
+    "bots": {
+      "Copilot": 2
+    }
+  }
+}

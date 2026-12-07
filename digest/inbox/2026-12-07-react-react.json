@@ -1,0 +1,46 @@
+{
+  "kind": "repo",
+  "repo": "react/react",
+  "branch": "main",
+  "collectedAt": "2026-12-07T02:39:34Z",
+  "range": {
+    "from": "2026-12-03T21:37:58Z",
+    "to": "2026-12-07T02:39:34Z"
+  },
+  "maxPrs": 60,
+  "latest": {
+    "stable": {
+      "tag": "v19.3.1",
+      "publishedAt": "2026-10-14T17:06:15Z",
+      "url": "https://github.com/react/react/releases/tag/v19.3.1"
+    },
+    "prerelease": null
+  },
+  "releasesInRange": [],
+  "prs": [
+    {
+      "number": 38546,
+      "title": "[compiler] Keep labels on breaks out of a loop from inside a switch",
+      "url": "https://github.com/react/react/pull/38546",
+      "author": "dhruv-techdev",
+      "mergedAt": "2026-12-04T16:17:45Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nFixes #38545\n\nReact Compiler drops the label from `break label` when the `break` is inside a `switch` that is inside the labeled loop:\n\n```js\nloop: for (const item of items) {\n  switch (item) {\n    case 'stop':\n      break loop;\n    default:\n      log.push(item);\n  }\n}\n```\n\ncompiles to a bare `break;`, which only exits the `switch`, so the loop keeps running after `'stop'`.\n\n`getBreakTarget` in `BuildReactiveFunction.ts` only keeps the label for a break that targets a loop if another loop sits between the break and its target. An enclosing `switch` also captures an unlabeled `break`, so it has to count too. That alone isn't enough: when no case falls through to the code after the switch, the switch's fallthrough is unreachable and the switch is never pushed onto the control-flow stack, so `getBreakTarget` can't see it. The switch is now scheduled whenever its fallthrough isn't already scheduled. The emitted label and the visited fallthrough block are unchanged.\n\n`getContinueTarget` is unchanged, since a `switch` doesn't capture `continue`.\n\nThe Rust port had the same logic, so `build_reactive_function.rs` gets the matching change to keep the two compilers in sync and keep `yarn snap --rust` passing on the shared fixtures.\n\nSnapshot changes:\n- `reactive-control-dependency-reactive-after-fixpoint`: `break loop;` was compiled to `break;`. It is now `break bb0;` with the label on the loop. Its eval output happened to match either way, which is why this wasn't caught.\n\n…(truncated)",
+      "files": [
+        "compiler/crates/react_compiler_reactive_scopes/src/build_reactive_function.rs (+5 -3)",
+        "compiler/packages/babel-plugin-react-compiler/src/ReactiveScopes/BuildReactiveFunction.ts (+9 -7)",
+        "compiler/packages/babel-plugin-react-compiler/src/__tests__/fixtures/compiler/labeled-break-loop-from-nested-switch.expect.md (+103 -0)",
+        "compiler/packages/babel-plugin-react-compiler/src/__tests__/fixtures/compiler/labeled-break-loop-from-nested-switch.js (+35 -0)",
+        "compiler/packages/babel-plugin-react-compiler/src/__tests__/fixtures/compiler/labeled-break-loop-from-switch-last-case.expect.md (+84 -0)",
+        "compiler/packages/babel-plugin-react-compiler/src/__tests__/fixtures/compiler/labeled-break-loop-from-switch-last-case.js (+27 -0)",
+        "compiler/packages/babel-plugin-react-compiler/src/__tests__/fixtures/compiler/labeled-break-loop-from-switch-loop-kinds.expect.md (+125 -0)",
+        "compiler/packages/babel-plugin-react-compiler/src/__tests__/fixtures/compiler/labeled-break-loop-from-switch-loop-kinds.js (+47 -0)",
+        "compiler/packages/babel-plugin-react-compiler/src/__tests__/fixtures/compiler/labeled-break-loop-from-switch.expect.md (+92 -0)",
+        "compiler/packages/babel-plugin-react-compiler/src/__tests__/fixtures/compiler/labeled-break-loop-from-switch.js (+30 -0)"
+      ],
+      "filesTotal": 14
+    }
+  ],
+  "errors": []
+}

@@ -1,0 +1,132 @@
+{
+  "kind": "repo",
+  "repo": "adobe/react-spectrum",
+  "branch": "main",
+  "collectedAt": "2026-12-07T02:39:34Z",
+  "range": {
+    "from": "2026-12-04T01:47:28Z",
+    "to": "2026-12-07T02:39:34Z"
+  },
+  "maxPrs": 60,
+  "latest": {
+    "stable": {
+      "tag": "react-aria-components@1.23.0",
+      "publishedAt": "2026-12-02T17:20:59Z",
+      "url": "https://github.com/adobe/react-spectrum/releases/tag/react-aria-components%401.23.0"
+    },
+    "prerelease": null
+  },
+  "releasesInRange": [],
+  "prs": [
+    {
+      "number": 11085,
+      "title": "fix: OG image emoji rendering",
+      "url": "https://github.com/adobe/react-spectrum/pull/11085",
+      "author": "reidbarber",
+      "mergedAt": "2026-12-04T19:32:35Z",
+      "labels": [
+        "small review"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Follow-up to https://github.com/adobe/react-spectrum/pull/11076\n\nCloses\n\n## Summary\n\nWe sometimes have emojis in our Release notes descriptions, so this adds an emoji font to our CI so those render.\n\nThe other alternative is to just not render them, but this seems better.\n\n| Before | After |\n| --- | --- |\n|  |  |\n|  |  |\n\n## 📝 Test Instructions\n\n## Release impact\n\n- [ ] Only changes docs, tests, CI, or development tools. Nothing shipped to users changes.\n- [ ] Fixes a bug or improves existing code without changing how apps use it.\n- [ ] Adds a feature or API while keeping existing usage working.\n- [ ] May break existing usage or require changes in apps that use this code.\n\n## ✅ PR Checklist\n\n- [ ] I followed the [contributing guide](https://github.com/adobe/react-spectrum/blob/main/CONTRIBUTING.md).\n- [ ] I tested this change locally and included the results in Test Instructions, or explained why testing does not apply.\n- [ ] I understand and can explain every change in this PR. If I used AI assistance, I followed the [AI contribution guidance](https://github.com/adobe/react-spectrum/blob/main/CONTRIBUTING.md#ai-assisted-contributions).\n\n## 🧢 Your Project",
+      "files": [
+        ".circleci/config.yml (+12 -6)",
+        "packages/dev/s2-docs/scripts/generateOGImages.mjs (+2 -2)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 11052,
+      "title": "fix(ListBox): render Separator as presentational inside ListBox",
+      "url": "https://github.com/adobe/react-spectrum/pull/11052",
+      "author": "harshrajput018",
+      "mergedAt": "2026-12-06T23:12:59Z",
+      "labels": [
+        "ListBox",
+        "RAC",
+        "Separator",
+        "needs decision"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Closes #11045\n\n## Summary\n\n**Problem:** inside a `ListBox`, `<Separator />` renders `<div role=\"separator\">`. ARIA 1.2 only allows `option` and `group` (plus presentational elements) as children of `listbox`, so axe reports `aria-required-children`, and assistive tech may count the separator as a list item.\n\n**Intent:** separators in a ListBox should stay visual only, with no change to `Separator` anywhere else. This follows @snowystinger's suggestion in #11045: set the role through context and keep the default.\n\n**How:**\n- `Separator` gets an optional `role?: 'separator' | 'presentation'` prop, defaulting to `'separator'`. With `'presentation'` it renders `role=\"presentation\"` and drops `aria-orientation`.\n- `ListBox` already passes `{elementType: 'div'}` through `SeparatorContext`. It now passes `{elementType: 'div', role: 'presentation'}`.\n- Standalone separators and `Menu` separators, where `separator` is allowed, render exactly as before. A user-supplied `role` still overrides the context value, because of `useContextProps`.\n\n## 📝 Test Instructions\n\n**Regression test:** `ListBox.test.js` → \"should not expose separators as role=\"separator\" inside the listbox\". It **fails on `main`** and **passes with this change**. Both were run locally.\n\n**Other tests added or updated:**\n- `Separator.test.js`: `role=\"presentation\"` on the hr, div and vertical variants, and the role coming from `SeparatorContext`.\n- `AriaAutocomplete.test-util.tsx`: the shared section/divider assertions \n…(truncated)",
+      "files": [
+        "packages/react-aria-components/src/ListBox.tsx (+1 -1)",
+        "packages/react-aria-components/src/Separator.tsx (+11 -1)",
+        "packages/react-aria-components/test/AriaAutocomplete.test-util.tsx (+13 -6)",
+        "packages/react-aria-components/test/ListBox.test.js (+17 -0)",
+        "packages/react-aria-components/test/Separator.test.js (+24 -0)"
+      ],
+      "filesTotal": 5
+    },
+    {
+      "number": 11050,
+      "title": "fix: focusscope's restore focus active scope tracking",
+      "url": "https://github.com/adobe/react-spectrum/pull/11050",
+      "author": "snowystinger",
+      "mergedAt": "2026-12-07T00:07:42Z",
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Found while reviewing changes in FocusScope. Realised we were casting `!!restoreFocus` which now could be a function that returned `false` or some other falsy value. That means that the active scope tracker might be wrong. I had AI create tests for me which compare passing the boolean value we've always supported as well as the equivalent function.\n\nFrom talking with the AI, I've yet to come up with a way for users to encounter these bugs with the current supported patterns for our components however. So this probably low priority.",
+      "files": [
+        "packages/react-aria/src/focus/FocusScope.tsx (+5 -1)",
+        "packages/react-aria/test/focus/FocusScope.test.js (+105 -1)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 11053,
+      "title": "fix: let Escape propagate when selection can't be emptied",
+      "url": "https://github.com/adobe/react-spectrum/pull/11053",
+      "author": "codingwolf-at",
+      "mergedAt": "2026-12-07T00:08:39Z",
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Closes #11047\n\n## Summary\n\n**Problem.** In a `Table`, `GridList` or `Tree` with `disallowEmptySelection` and a selected item, the collection handles Escape even though it can't clear the selection. Escape never reaches an enclosing `Dialog`, so the dialog stays open.\n\n**Cause.** `useSelectableCollection`'s Escape handler checks its own `disallowEmptySelection` option. That option defaults to `false`. `useGrid` and `useGridList` build their options explicitly and don't forward it, so the guard passes. The handler calls `manager.clearSelection()`, which does nothing because the state disallows an empty selection. The key has already been marked as handled, though, so propagation stops. `useListBox` isn't affected because it spreads `...props`.\n\n**Fix.** The Escape handler now also checks `manager.disallowEmptySelection`. When the selection can't be emptied, the handler returns `false` and Escape propagates. `useSelectableItem` already reads the same flag from the manager.\n\nThe fix goes in the shared hook, not in `useGrid` (the option the issue suggests first). That way Grid/Table, GridList and Tree are all covered, along with any future caller that forgets to forward the option. The existing `disallowEmptySelection` option stays and is still respected, so callers that pass it without setting it on the state keep working (`useTabList`, `useComboBox`).\n\n## 📝 Test Instructions\n\nNew regression tests:\n- `Table.test.js`: \"should let Escape close a parent dialog when the selection ca\n…(truncated)",
+      "files": [
+        "packages/react-aria/src/selection/useSelectableCollection.ts (+1 -0)",
+        "packages/react-aria-components/test/GridList.test.js (+21 -0)",
+        "packages/react-aria-components/test/Table.test.js (+38 -0)"
+      ],
+      "filesTotal": 3
+    },
+    {
+      "number": 11077,
+      "title": "fix: animation transition end stuck",
+      "url": "https://github.com/adobe/react-spectrum/pull/11077",
+      "author": "snowystinger",
+      "mergedAt": "2026-12-07T00:08:56Z",
+      "labels": [
+        "ready for review",
+        "no testing",
+        "rsp-core"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Closes https://github.com/adobe/react-spectrum/issues/11074\n\n## Summary\n\nAdds a transition end on the target because cancel isn't called necessarily by a removed element. The transition end fired on that element never makes it to the document level listener because it's detached.\n\n## 📝 Test Instructions\n\n## Release impact\n\n- [ ] Only changes docs, tests, CI, or development tools. Nothing shipped to users changes.\n- [ ] Fixes a bug or improves existing code without changing how apps use it.\n- [ ] Adds a feature or API while keeping existing usage working.\n- [ ] May break existing usage or require changes in apps that use this code.\n\n## ✅ PR Checklist\n\n- [ ] I followed the [contributing guide](https://github.com/adobe/react-spectrum/blob/main/CONTRIBUTING.md).\n- [ ] I tested this change locally and included the results in Test Instructions, or explained why testing does not apply.\n- [ ] I understand and can explain every change in this PR. If I used AI assistance, I followed the [AI contribution guidance](https://github.com/adobe/react-spectrum/blob/main/CONTRIBUTING.md#ai-assisted-contributions).\n\n## 🧢 Your Project",
+      "files": [
+        "packages/react-aria/src/utils/runAfterTransition.ts (+6 -4)",
+        "packages/react-aria/test/utils/runAfterTransition.test.ts (+44 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 11073,
+      "title": "fix: popover max height in portal containers on scrolled pages",
+      "url": "https://github.com/adobe/react-spectrum/pull/11073",
+      "author": "okeken",
+      "mergedAt": "2026-12-07T00:54:25Z",
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Closes #11072\n\n## Summary\n\nWhen overlays are portalled into a positioned container, a popover's `max-height` shrinks by the page scroll and can reach 0. It should use the space visible below its trigger.\n\n`getMaxHeight` compared the bottom of the window with the popover's position in the container. This subtracts the container's top in the viewport, so both use the same coordinates.\n\nThe one-line change in the issue fixes the reported case, but makes popovers too tall with a scrolled `position: relative` body, or with a portal container when pinch zoomed.\n\n## 📝 Test Instructions\n\n1. Run `yarn start-parcel3` and open [React Aria Components → Popover → Scrolled Portal Container](http://localhost:9003/?path=/story/react-aria-components-popover--scrolled-portal-container).\n2. With `isBodyPositioned` off, scroll until the button is near the top, then open the popover. It should fill the space below the button. Without this fix, it collapses to an empty sliver.\n3. Turn `isBodyPositioned` on and repeat. It should look the same. This case already works on `main`, and checks that the fix doesn't break it.\n\n[This StackBlitz](https://stackblitz.com/edit/xkpwqa7x?file=src%2Fmain.jsx) compares the released code, the one-line change and this fix.\n\n`yarn test:browser useOverlayPosition` passes in Chromium and Firefox locally, and in WebKit on CI. The new portal container test fails without this fix. Pinch zoom is tested with a mocked viewport, not on a real device.\n\n## Release impact\n\n- [ \n…(truncated)",
+      "files": [
+        "packages/react-aria-components/stories/Popover.stories.tsx (+58 -1)",
+        "packages/react-aria/src/overlays/calculatePosition.ts (+9 -3)",
+        "packages/react-aria/test/overlays/useOverlayPosition.browser.test.tsx (+80 -1)"
+      ],
+      "filesTotal": 3
+    }
+  ],
+  "errors": []
+}
