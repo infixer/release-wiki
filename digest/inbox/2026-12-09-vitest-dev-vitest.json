@@ -1,0 +1,154 @@
+{
+  "kind": "repo",
+  "repo": "vitest-dev/vitest",
+  "branch": "main",
+  "collectedAt": "2026-12-09T05:54:52Z",
+  "range": {
+    "from": "2026-12-04T14:18:02Z",
+    "to": "2026-12-09T05:54:52Z"
+  },
+  "maxPrs": 60,
+  "latest": {
+    "stable": {
+      "tag": "v5.1.2",
+      "publishedAt": "2026-11-25T11:42:58Z",
+      "url": "https://github.com/vitest-dev/vitest/releases/tag/v5.1.2"
+    },
+    "prerelease": {
+      "tag": "v5.2.0-beta.1",
+      "publishedAt": "2026-11-30T18:01:55Z",
+      "url": "https://github.com/vitest-dev/vitest/releases/tag/v5.2.0-beta.1"
+    }
+  },
+  "releasesInRange": [],
+  "prs": [
+    {
+      "number": 12211,
+      "title": "docs: stabilize snapshot matchers and aria snapshots",
+      "url": "https://github.com/vitest-dev/vitest/pull/12211",
+      "author": "hi-ogawa",
+      "mergedAt": "2026-12-07T02:59:40Z",
+      "hint": "other",
+      "release": "⏳ 未リリース",
+      "filesTotal": 7
+    },
+    {
+      "number": 12226,
+      "title": "fix(experimental): fix trace timeline with fake timer",
+      "url": "https://github.com/vitest-dev/vitest/pull/12226",
+      "author": "hi-ogawa",
+      "mergedAt": "2026-12-07T08:44:39Z",
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "- follow-up to https://github.com/vitest-dev/vitest/pull/11753\n\nPreviously, the trace timeline read `performance.now()` directly, so it was affected by fake timers and the timings could get skewed. This PR fixes it by stashing `performance.now` like we do in other places.\n\nRepro:\n\n```ts\ntest('fake timers', async () => {\n  vi.useFakeTimers()\n  await vi.waitFor(() => {}, { timeout: 100 })\n  await expect.poll(() => 1, { timeout: 200 }).toBe(2)\n})\n```\n\n| 🔴 Before | 🟢 After |\n| --- | --- |\n|  |  |\n\nBefore shows `+-43ms` (negative number with `+` prefix) because it computes `(faked now at vi.waitFor) - (real now at test start)` and \"faked now\" is zero initially while \"real now\" is non-zero.",
+      "files": [
+        "packages/vitest/src/runtime/trace-timeline.ts (+4 -2)",
+        "test/e2e/test/trace-timeline.test.ts (+38 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 11960,
+      "title": "feat(experimental): add the `fakeTimers` test option",
+      "url": "https://github.com/vitest-dev/vitest/pull/11960",
+      "author": "sheremet-va",
+      "mergedAt": "2026-12-08T11:22:50Z",
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "Stacked on #11943.\n\nAdds the experimental `fakeTimers` test option. Vitest calls `vi.useFakeTimers()` before the `aroundEach`, `beforeEach` and `afterEach` hooks and the test fixtures, and `vi.useRealTimers()` after them. Each retry and each repeat gets a new clock.\n\n- `true` uses the `fakeTimers` options of the config. An object is merged with them.\n- In the test option, `now` can be a range. Then the clock starts at a time from the seed of the test, so each repeat tests another date, and `--replay-seed` starts at the same date on any day. The first and the last day of a month, midnight and the last millisecond of a day are more likely (edge cases of `int`).\n- The test fails if the timers are already fake when it starts, or if a fixture of file or worker scope throws before the clock starts. Then its hooks, retries and repeats do not run.\n- `beforeAll` and `afterAll` hooks, and fixtures of file and worker scope, start with real timers.\n- Concurrent tests cannot use the option. `false` turns off the option of a suite or a tag.\n\n```ts\ntest('a subscription renews in the next month', {\n  repeats: 100,\n  fakeTimers: {\n    now: { min: new Date('2024-01-01'), max: new Date('2027-12-31') },\n  },\n}, () => {\n  const subscription = subscribe()\n  vi.advanceTimersByTime(31 * DAY)\n  expect(subscription.invoices).toHaveLength(2)\n})\n```",
+      "files": [
+        "packages/vitest/src/integrations/vi.ts (+9 -5)",
+        "packages/vitest/src/runtime/runner/fakes.ts (+94 -4)",
+        "packages/vitest/src/runtime/runner/fixture.ts (+67 -26)",
+        "packages/vitest/src/runtime/runner/hooks.ts (+33 -22)",
+        "packages/vitest/src/runtime/runner/run.ts (+6 -1)",
+        "packages/vitest/src/runtime/runner/suite.ts (+10 -7)",
+        "packages/vitest/src/runtime/runner/types.ts (+13 -0)",
+        "packages/vitest/src/runtime/runners/test.ts (+32 -1)",
+        "docs/api/test.md (+51 -0)",
+        "docs/api/vi.md (+2 -0)"
+      ],
+      "filesTotal": 15
+    },
+    {
+      "number": 12238,
+      "title": "feat(experimental): add `string` and `subset`",
+      "url": "https://github.com/vitest-dev/vitest/pull/12238",
+      "author": "sheremet-va",
+      "mergedAt": "2026-12-08T14:31:11Z",
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "The parts of #12195 that do not depend on the stack:\n\n- `random.string(length, alphabet?)` with a fixed length and a string or array alphabet, and `random.subset(items)`\n- `random.float()` without arguments returns a float in `[0, 1)`, and `random.next()` is removed\n- a fixture named `random` prints a warning, because Vitest 6 will not allow it\n\nA random length for `string`, `unique` for `many`, and shrinking stay in #12195.",
+      "files": [
+        "packages/utils/src/random-source.ts (+101 -18)",
+        "packages/vitest/src/integrations/mock/random.ts (+1 -1)",
+        "packages/vitest/src/runtime/runner/fixture.ts (+6 -0)",
+        "docs/api/random.md (+65 -72)",
+        "docs/guide/test-context.md (+7 -1)",
+        "test/e2e/test/config/seed.test.ts (+54 -2)",
+        "test/unit/test/fake-random.test.ts (+7 -7)",
+        "test/unit/test/random-source.test.ts (+105 -7)"
+      ],
+      "filesTotal": 8
+    },
+    {
+      "number": 11862,
+      "title": "fix(cache): re-resolve imports of cached modules",
+      "url": "https://github.com/vitest-dev/vitest/pull/11862",
+      "author": "sheremet-va",
+      "mergedAt": "2026-12-08T14:47:43Z",
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "In SSR, Vite keeps an import that did not resolve as written, and the cache check resolved it from the root. Now it is resolved from the cached module, so the module is transformed again once the import resolves.\n\nThe import specifier check moved to #12187.\n\nFixes #11789",
+      "files": [
+        "packages/vitest/src/node/environments/transformService.ts (+4 -0)",
+        "test/e2e/test/fs-module-cache-invalidation.test.ts (+72 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 12186,
+      "title": "fix(cache): keep a module cache folder per lockfile",
+      "url": "https://github.com/vitest-dev/vitest/pull/12186",
+      "author": "sheremet-va",
+      "mergedAt": "2026-12-08T15:01:32Z",
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Fixes #11748\n\nCached modules are stored in a folder per lockfile inside the cache directory. A lockfile change removes only the previous folder of that lockfile.",
+      "files": [
+        "packages/vitest/src/node/cache/fsModuleCache.ts (+71 -75)",
+        "packages/vitest/src/node/cache/index.ts (+1 -1)",
+        "docs/config/fsmodulecache.md (+5 -3)",
+        "docs/config/fsmodulecachepath.md (+2 -2)",
+        "test/e2e/test/fs-module-cache-invalidation.test.ts (+4 -2)",
+        "test/e2e/test/fs-module-cache-manifest.test.ts (+7 -5)",
+        "test/e2e/test/fs-module-cache-resiliency.test.ts (+150 -5)",
+        "test/e2e/test/module-source-map.test.ts (+5 -3)",
+        "test/test-utils/index.ts (+7 -0)"
+      ],
+      "filesTotal": 9
+    },
+    {
+      "number": 12240,
+      "title": "fix: support import() in generated functions in vm pools",
+      "url": "https://github.com/vitest-dev/vitest/pull/12240",
+      "author": "sheremet-va",
+      "mergedAt": "2026-12-08T17:54:25Z",
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Compile inlined module scripts in vm pools with the static `importModuleDynamically` callback, so `import()` inside `new Function`/`AsyncFunction` works again (regressed in v4).\n\nFixes #12209",
+      "files": [
+        "packages/vitest/src/runtime/external-executor.ts (+5 -0)",
+        "packages/vitest/src/runtime/moduleRunner/moduleEvaluator.ts (+8 -2)",
+        "test/e2e/test/vm-threads.test.ts (+39 -0)"
+      ],
+      "filesTotal": 3
+    }
+  ],
+  "errors": [],
+  "excluded": {
+    "bots": {
+      "renovate[bot]": 3
+    }
+  }
+}

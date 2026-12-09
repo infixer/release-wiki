@@ -1,0 +1,169 @@
+{
+  "kind": "repo",
+  "repo": "microsoft/TypeScript",
+  "branch": "main",
+  "collectedAt": "2026-12-09T05:54:52Z",
+  "range": {
+    "from": "2026-12-05T00:31:02Z",
+    "to": "2026-12-09T05:54:52Z"
+  },
+  "maxPrs": 60,
+  "latest": {
+    "stable": {
+      "tag": "v7.0.2",
+      "publishedAt": "2026-08-20T18:09:49Z",
+      "url": "https://github.com/microsoft/TypeScript/releases/tag/v7.0.2"
+    },
+    "prerelease": {
+      "tag": "v7.1-rc",
+      "publishedAt": "2026-12-04T18:25:42Z",
+      "url": "https://github.com/microsoft/TypeScript/releases/tag/v7.1-rc"
+    }
+  },
+  "releasesInRange": [],
+  "prs": [
+    {
+      "number": 65650,
+      "title": "Coalesce concurrent async source file requests",
+      "url": "https://github.com/microsoft/TypeScript/pull/65650",
+      "author": "emerardd",
+      "mergedAt": "2026-12-07T17:30:59Z",
+      "labels": [
+        "Domain: Performance",
+        "For Backlog Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Fixes #65503.\n\nConcurrent `Program.getSourceFile()` calls for the same uncached file each request and decode the entire file. The async API now shares one in-flight request per canonical path within a program. It clears the pending entry when the request settles so failed reads can be retried.\n\nThe regression test checks the underlying request count for equivalent paths, retry after a shared failure, and the cache hit after a successful fetch.\n\nValidation: the regression fails before the fix and passes after it. The 13 related async and sync API tests passed with the November 23 native nightly, along with the JavaScript API build and formatting checks.\n\nAI assistance: Codex helped implement the change and write and run the regression test.\n\nFull repository validation (hereby validate --api) has not completed.",
+      "files": [
+        "packages/typescript/src/api/async/api.ts (+14 -2)",
+        "packages/typescript/test/async/api.test.ts (+28 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 65847,
+      "title": "Generate compiler options schema and reference it in content mapper schema",
+      "url": "https://github.com/microsoft/TypeScript/pull/65847",
+      "author": "gabritto",
+      "mergedAt": "2026-12-07T23:55:22Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "I discovered in https://github.com/microsoft/TypeScript/pull/65582#discussion_r4824358919 that we were describing the type of `compilerOptions` with `unknown` in the content mapper JSON schema.\n\nThis PR addresses this by modifying the existing `generateCompilerOptionsAPI` function in `generate_options.ts`, which generated the TypeScript `CompilerOptions` type that is used in the API, to also generate JSON schema definitions for compiler options, which we then reference in the content mapper schema.",
+      "files": [
+        "Herebyfile.mjs (+3 -2)",
+        "packages/typescript/package.json (+1 -0)",
+        "packages/typescript/schemas/compileroptions.schema.json (+720 -0)",
+        "packages/typescript/schemas/contentmapper.schema.json (+6 -0)",
+        "tools/scripts/tsc/generate-contentmapper.ts (+69 -5)",
+        "tools/scripts/tsc/generate-enums.ts (+1 -1)",
+        "tools/scripts/tsc/generate-options.ts (+143 -11)",
+        "tools/scripts/tsc/options-schema.ts (+2 -0)",
+        "tools/scripts/tsc/options.test.ts (+155 -8)"
+      ],
+      "filesTotal": 9
+    },
+    {
+      "number": 65849,
+      "title": "Allow `tsc --lsp` to accept `--runExternalCode`",
+      "url": "https://github.com/microsoft/TypeScript/pull/65849",
+      "author": "subils",
+      "mergedAt": "2026-12-08T01:07:58Z",
+      "labels": [
+        "For Backlog Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Fixes #65845\n\n## Problem\n\n`tsc` and `tsc --api` accept `--runExternalCode`, but `tsc --lsp` rejects it:\n\n```\n$ tsc --lsp --stdio --runExternalCode\nflag provided but not defined: -runExternalCode\n```\n\nThe language server only enables content mappers through `runExternalCode: true` in the `initialize` request's `initializationOptions`. Editors and generic LSP clients that let you configure the server's command line but not its `initializationOptions` therefore have no way to opt in.\n\n## Implementation\n\n- `cmd/tsc/lsp.go`: the flag parsing in `runLSP` is moved into `parseLSPFlags`, mirroring `parseAPIFlags` in `api.go`, and gains a `--runExternalCode` flag with the same description as the API one. The existing flags are unchanged.\n- `internal/lsp/server.go`: new `ServerOptions.RunExternalCode`. In `handleInitialized`, external code is enabled if either the server option or the `runExternalCode` initialization option is `true`.\n\nWhen both are given, either one enables it. In particular, `--runExternalCode` on the command line is not turned off by a client that sends `runExternalCode: false`: the flag is an explicit opt-in by whoever launches the server, the same authorization as `tsc --runExternalCode`, while a client-sent `false` is usually just its default. VS Code is unaffected, since it never passes the flag and keeps gating the initialization option on workspace trust. I considered letting an explicit `false` initialization option override the flag, but that would make the f\n…(truncated)",
+      "files": [
+        "tsc/cmd/tsc/lsp.go (+32 -14)",
+        "tsc/cmd/tsc/lsp_test.go (+42 -0)",
+        "tsc/internal/lsp/server.go (+9 -3)",
+        "tsc/internal/lsp/server_contentmapper_test.go (+89 -0)"
+      ],
+      "filesTotal": 4
+    },
+    {
+      "number": 65848,
+      "title": "Fix content mapper bugs with project references",
+      "url": "https://github.com/microsoft/TypeScript/pull/65848",
+      "author": "andrewbranch",
+      "mergedAt": "2026-12-08T17:38:20Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "- Fixes #65706: supplemental outputs belonging to a referenced project weren't recognized as such, so they triggered a false alarm of being a program input not listed in `files`/`include`\n- Fixes #65707: referenced projects weren't passed `runExternalCode` for their config parsing, which broke their ability to determine config file inclusion of content-mapped extensions. For this fix, I changed where the `runExternalCode` error happens. Previously, the error was issued during config loading, and the program would see a config without `contentMappers` specified at all. Now, config parsing always works, and the failure comes when the program actually needs to run a content mapper. This way, when a program has a referenced project that registers a content mapper, the referenced project's config can be used to determine input/output file name mappings (which may depend on `contentMappers`' `include` and `outputExtensions`), even when `--runExternalCode` isn't passed. Loading a project reference with `-p` never executes that referenced project's content mappers, so determining whether it's built, and which files belong to it, shouldn't require `--runExternalCode`. This changes module resolution and the program shape for a program built without `--runExternalCode` that needs it—previously, the would-be content mapped files were absent from the program; now, module resolution succeeds but the virtual file contents are empty, the same thing that happens when a content mapper process \n…(truncated)",
+      "files": [
+        "tsc/internal/api/module_resolution.go (+5 -3)",
+        "tsc/internal/checker/checker.go (+22 -13)",
+        "tsc/internal/compiler/emitter.go (+5 -1)",
+        "tsc/internal/compiler/fileloader.go (+34 -23)",
+        "tsc/internal/compiler/projectreferencefilemapper.go (+31 -0)",
+        "tsc/internal/execute/tsctests/contentmapper_inclusion_test.go (+176 -0)",
+        "tsc/internal/ls/sourcedefinition.go (+7 -5)",
+        "tsc/internal/lsp/server_contentmapper_test.go (+8 -1)",
+        "tsc/internal/module/cache.go (+23 -18)",
+        "tsc/internal/module/resolver.go (+88 -26)"
+      ],
+      "filesTotal": 43
+    },
+    {
+      "number": 65834,
+      "title": "Allow reading an inherited property redeclared with declare in a field initializer",
+      "url": "https://github.com/microsoft/TypeScript/pull/65834",
+      "author": "par333k",
+      "mergedAt": "2026-12-08T18:19:12Z",
+      "labels": [
+        "For Backlog Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Fixes #65514\n\n## Problem\n\n```ts\nclass Base {\n    b: number = 1;\n}\n\nclass Narrowed extends Base {\n    declare b: 1 | 2;\n    d = this.b; // error TS2729: Property 'b' is used before its initialization.\n}\n```\n\nA `declare` field emits nothing, so `b` still holds the value `Base` assigned when `d` is initialized. Without the `declare` line there is no error.\n\n## Cause\n\n#43194 stopped applying the \"declared in an ancestor class\" exemption under `useDefineForClassFields`, because a field redeclared without an initializer is redefined as `undefined`. That also caught `declare` redeclarations, which redefine nothing.\n\n## Fix\n\n`checkPropertyNotUsedBeforeDeclaration` now keeps the ancestor-class exemption when the declaration is an instance property with `declare`.\n\n- Static `declare` fields keep the old behavior. `isPropertyDeclaredInAncestorClass` looks at the base class's instance type, so a static field would match an unrelated instance property.\n- The check is limited to property declarations, so other ambient declarations never reach the ancestor lookup.\n\n## Tests\n\n`useBeforeDeclaration_declareProperty.ts` runs with `useDefineForClassFields` on and off. The first commit adds it with baselines for the current behavior. In the second commit, three TS2729 errors disappear from the `true` baseline (`Narrowed`, `DeclaredAfterUse`, `Leaf`) and nothing else changes. The cases that must keep the error still report it: a redeclaration without `declare`, a `declare` field no base class decl\n…(truncated)",
+      "files": [
+        "tsc/internal/checker/checker.go (+6 -1)",
+        "tsc/testdata/baselines/reference/compiler/useBeforeDeclaration_declareProperty(usedefineforclassfields=false).errors.txt (+67 -0)",
+        "tsc/testdata/baselines/reference/compiler/useBeforeDeclaration_declareProperty(usedefineforclassfields=false).symbols (+138 -0)",
+        "tsc/testdata/baselines/reference/compiler/useBeforeDeclaration_declareProperty(usedefineforclassfields=false).types (+139 -0)",
+        "tsc/testdata/baselines/reference/compiler/useBeforeDeclaration_declareProperty(usedefineforclassfields=true).errors.txt (+75 -0)",
+        "tsc/testdata/baselines/reference/compiler/useBeforeDeclaration_declareProperty(usedefineforclassfields=true).symbols (+138 -0)",
+        "tsc/testdata/baselines/reference/compiler/useBeforeDeclaration_declareProperty(usedefineforclassfields=true).types (+139 -0)",
+        "tsc/testdata/tests/cases/compiler/useBeforeDeclaration_declareProperty.ts (+60 -0)"
+      ],
+      "filesTotal": 8
+    },
+    {
+      "number": 65865,
+      "title": "Comment enums and schemas that are part of content mapper protocol",
+      "url": "https://github.com/microsoft/TypeScript/pull/65865",
+      "author": "andrewbranch",
+      "mergedAt": "2026-12-08T22:52:11Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "In the event that we remove a compiler option or enum value in a future major TS release, we'll preserve the old values in the schema by moving them directly into the schema generation script like the tsconfig schema generator does with `schemaOnlyOptions`.",
+      "files": [
+        "packages/typescript/schemas/compileroptions.schema.json (+1 -1)",
+        "packages/typescript/schemas/contentmapper.schema.json (+1 -0)",
+        "tools/scripts/tsc/generate-options.ts (+2 -2)",
+        "tsc/internal/core/options_generated.go (+12 -0)"
+      ],
+      "filesTotal": 4
+    }
+  ],
+  "errors": [],
+  "excluded": {
+    "bots": {
+      "Copilot": 1
+    }
+  }
+}

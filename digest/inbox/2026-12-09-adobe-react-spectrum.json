@@ -1,0 +1,112 @@
+{
+  "kind": "repo",
+  "repo": "adobe/react-spectrum",
+  "branch": "main",
+  "collectedAt": "2026-12-09T05:54:52Z",
+  "range": {
+    "from": "2026-12-07T00:54:25Z",
+    "to": "2026-12-09T05:54:52Z"
+  },
+  "maxPrs": 60,
+  "latest": {
+    "stable": {
+      "tag": "react-aria-components@1.23.0",
+      "publishedAt": "2026-12-02T17:20:59Z",
+      "url": "https://github.com/adobe/react-spectrum/releases/tag/react-aria-components%401.23.0"
+    },
+    "prerelease": null
+  },
+  "releasesInRange": [],
+  "prs": [
+    {
+      "number": 11071,
+      "title": "fix: flaky chromatic test",
+      "url": "https://github.com/adobe/react-spectrum/pull/11071",
+      "author": "snowystinger",
+      "mergedAt": "2026-12-07T04:43:34Z",
+      "labels": [
+        "no testing"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Fixes the dialog story where we weren't waiting long enough for the component to become visible\n\nFailing:\nhttps://www.chromatic.com/test?appId=5f0dd5ad2b5fc10022a2e320&id=6b0f7346925a89b22c0cd354\n\nLatest commit passes and doesn't flag it as flaky",
+      "files": [
+        "packages/@react-spectrum/ai/chromatic/Lightbox.stories.tsx (+4 -3)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 10961,
+      "title": "chore: stabilize number and list formatter options",
+      "url": "https://github.com/adobe/react-spectrum/pull/10961",
+      "author": "snowystinger",
+      "mergedAt": "2026-12-07T04:52:06Z",
+      "labels": [
+        "ready for review",
+        "no testing"
+      ],
+      "hint": "other",
+      "release": "⏳ 未リリース",
+      "filesTotal": 6
+    },
+    {
+      "number": 11017,
+      "title": "fix: only select input text in FocusScope when it still has focus",
+      "url": "https://github.com/adobe/react-spectrum/pull/11017",
+      "author": "okeken",
+      "mergedAt": "2026-12-07T04:52:06Z",
+      "labels": [
+        "small review",
+        "ready for review"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Closes #11016\n\n## Summary\n\nIn a Dialog or Popover, tabbing back into a GridList or Tree with selection checkboxes should focus the last focused row. In Chrome, focus flashes on the first row's checkbox, and sometimes stays there.\n\nOn Tab, FocusScope focuses the checkbox, the collection moves focus to the row, and then FocusScope calls `select()` on the checkbox, which in Chrome focuses it again. This change only calls `select()` if the input still has focus. Tabbing into a text input still selects its text (#8903).\n\n## 📝 Test Instructions\n\nAdded a browser test in `GridList.browser.test.tsx` that follows the issue's steps. Jest can't catch this because jsdom's `select()` doesn't move focus. The test fails on `main` and passes with the fix in Chromium and Firefox.\n\n- `yarn test` (Node 24) and `yarn test:ssr`: pass\n- Browser tests (Chromium, Firefox): pass, except 11 TokenField copy/paste tests that also fail on `main`\n- `yarn lint`: passes, except a type error in `node_modules/@mdx-js/react` that also happens on `main`\n\n## Release impact\n\n- [ ] Only changes docs, tests, CI, or development tools. Nothing shipped to users changes.\n- [x] Fixes a bug or improves existing code without changing how apps use it.\n- [ ] Adds a feature or API while keeping existing usage working.\n- [ ] May break existing usage or require changes in apps that use this code.\n\n## ✅ PR Checklist\n\n- [x] I followed the [contributing guide](https://github.com/adobe/react-spectrum/blob/main/CONTRIBUTING.md).\n- \n…(truncated)",
+      "files": [
+        "packages/react-aria/src/focus/FocusScope.tsx (+7 -1)",
+        "packages/react-aria-components/test/GridList.browser.test.tsx (+60 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 10997,
+      "title": "feat: add focus events to ColorSwatchPickerItem",
+      "url": "https://github.com/adobe/react-spectrum/pull/10997",
+      "author": "bellussi1",
+      "mergedAt": "2026-12-07T17:20:37Z",
+      "labels": [
+        "ready for review",
+        "RAC",
+        "ColorSwatchPicker"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "Refs https://github.com/adobe/react-spectrum/issues/6460\n\n## Summary\n\n`ColorSwatchPickerItem` already supports `HoverEvents` and `PressEvents`, so adding `FocusEvents` gives keyboard and focus users parity with hover interactions and matches the collection items updated for `#6460` (`#10822` for `GridListItem`, `#10857` for `Table` rows, and `#10993` for `TreeItem`). This lets callers attach `onFocus`, `onBlur`, and `onFocusChange` directly to `ColorSwatchPickerItem` without tracking focus state manually via render props.\n\nBecause `ColorSwatchPickerItem` already forwards its props to `ListBoxItem` (which calls `useFocus(props)` and filters DOM focus handlers via `filterDOMProps`), the implementation only needs `ColorSwatchPickerItemProps` to extend `FocusEvents<HTMLDivElement>`. Alongside the type update in `packages/react-aria-components/src/ColorSwatchPicker.tsx`, I added a `React Aria Components/ColorSwatchPicker` Storybook file with an `ItemFocusEvents` story and unit tests in `ColorSwatchPicker.test.js`.\n\n## 📝 Test Instructions\n\nBefore updating `ColorSwatchPickerItemProps`, adding the `ItemFocusEvents` story caused `corepack yarn check-types` to fail with `TS2322: Property 'onFocus' does not exist on type 'IntrinsicAttributes & ColorSwatchPickerItemProps & RefAttributes<HTMLDivElement>'`.\n\nAfter updating `packages/react-aria-components/src/ColorSwatchPicker.tsx`:\n\n- `corepack yarn format packages/react-aria-components/src/ColorSwatchPicker.tsx packages/react-aria-compon\n…(truncated)",
+      "files": [
+        "packages/react-aria-components/src/ColorSwatchPicker.tsx (+2 -0)",
+        "packages/react-aria-components/stories/ColorSwatchPicker.stories.tsx (+121 -0)",
+        "packages/react-aria-components/test/ColorSwatchPicker.test.js (+110 -0)"
+      ],
+      "filesTotal": 3
+    },
+    {
+      "number": 11090,
+      "title": "fix(RadioGroup): follow name prop changes after the first render",
+      "url": "https://github.com/adobe/react-spectrum/pull/11090",
+      "author": "imssurya",
+      "mergedAt": "2026-12-07T18:11:01Z",
+      "labels": [
+        "no testing"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Closes #11087\n\n## Summary\n\n**Intent:** a `RadioGroup`'s radios should use the current `name` prop on every render, like a native `<input name>` and like `CheckboxGroup` already does. This matters for forms that name fields by position (`rows.0.side`, `rows.1.side`): when a row is removed, the rows below get new names, but today their radios keep the old ones and post under another row's key.\n\n**Cause:** `useRadioGroup` did `let groupName = useId(name)`. `useId` keeps its argument in `useState`, so it only reads `name` on mount and ignores later values. That's on purpose for generated ids, which must stay stable, so I didn't change `useId`.\n\n**Fix:** use the `name` prop directly, and only fall back to a generated id when no name is given:\n\n```ts\nlet defaultGroupName = useId();\nlet groupName = name || defaultGroupName;\n```\n\nGroups without a `name` behave as before (a stable generated name).\n\n## 📝 Test Instructions\n\nRegression test: `should update the name of the radios when the name prop changes` in `packages/react-aria-components/test/RadioGroup.test.js` (runs for both RadioGroup and RadioField). It renders with `name=\"rows.1.side\"`, rerenders with `name=\"rows.0.side\"` and checks every radio's `name`.\n- Before the fix: fails (`Expected the element to have attribute: name=\"rows.0.side\"`, received `name=\"rows.1.side\"`).\n- After the fix: passes.\n\nOther results:\n- Radio suites (RSP v3, S2, RAC) with `STRICT_MODE=1 VIRT_ON=1`: 135 passed.\n- `yarn test`: 393 suites, 8474 passed, 16\n…(truncated)",
+      "files": [
+        "packages/react-aria/src/radio/useRadioGroup.ts (+2 -1)",
+        "packages/react-aria-components/test/RadioGroup.test.js (+12 -0)"
+      ],
+      "filesTotal": 2
+    }
+  ],
+  "errors": []
+}

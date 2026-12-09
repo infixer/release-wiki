@@ -1,0 +1,76 @@
+{
+  "kind": "repo",
+  "repo": "vuejs/core",
+  "branch": "main",
+  "collectedAt": "2026-12-09T05:54:52Z",
+  "range": {
+    "from": "2026-12-06T00:36:11Z",
+    "to": "2026-12-09T05:54:52Z"
+  },
+  "maxPrs": 60,
+  "latest": {
+    "stable": {
+      "tag": "v3.5.47",
+      "publishedAt": "2026-12-03T07:08:42Z",
+      "url": "https://github.com/vuejs/core/releases/tag/v3.5.47"
+    },
+    "prerelease": {
+      "tag": "v3.6.0-rc.18",
+      "publishedAt": "2026-12-04T07:55:46Z",
+      "url": "https://github.com/vuejs/core/releases/tag/v3.6.0-rc.18"
+    }
+  },
+  "releasesInRange": [],
+  "prs": [
+    {
+      "number": 16584,
+      "title": "fix(hydration): skip re-assigning unchanged innerHTML / textContent",
+      "url": "https://github.com/vuejs/core/pull/16584",
+      "author": "ondrhn",
+      "mergedAt": "2026-12-08T08:24:53Z",
+      "labels": [
+        "ready to merge",
+        ":hammer: p3-minor-bug",
+        "scope:hydration"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "When a `v-html` (or `v-text`) binding is dynamic, it compiles to a dynamic `innerHTML` / `textContent` prop, and `hydrateElement` force-patches every key listed in `dynamicProps`. `patchDOMProp` assigns those two keys unconditionally, so hydration re-assigns the same string the server already rendered and the browser discards and re-parses the whole subtree. Every node the server rendered is replaced on hydration — listeners attached before mount, measured layout, focus and selection inside the block are lost — plus the parse cost on each cold load. A literal value compiles to a static prop and is unaffected, which is why this only shows up with a reactive source.\n\nThe force-patch itself is needed (#9083 / #9033): a client value that differs from the server's has to win. So instead of changing `patchDOMProp`, this adds `isUnchangedContentProp` next to `isUnchangedResourceProp` in `packages/runtime-core/src/hydration.ts` and skips the `patchProp` call when the key is `innerHTML` or `textContent` and the element's current content already equals the client value. Differing values are still patched exactly as before, and if the comparison fails for any serialization reason (`<pre>` newline handling, `\\r\\n` normalization, attribute quoting) it just falls back to re-assigning, so there is no behavioral risk — only the optimization is missed.\n\nThis follows the same read-compare-skip shape as #15105 (`a7513a1a3`), which did this for `src` / `srcset` / `href` / `poster`.\n\nfix #16583\n\n\n…(truncated)",
+      "files": [
+        "packages/runtime-core/src/hydration.ts (+19 -1)",
+        "packages/runtime-core/__tests__/hydration.spec.ts (+67 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 16622,
+      "title": "test(e2e): wait for the end state in the out-in KeepAlive include test",
+      "url": "https://github.com/vuejs/core/pull/16622",
+      "author": "edison1105",
+      "mergedAt": "2026-12-08T09:42:24Z",
+      "hint": "other",
+      "release": "⏳ 未リリース",
+      "filesTotal": 1
+    },
+    {
+      "number": 16621,
+      "title": "fix(suspense): release the dep of an async child unmounted by a timeout fallback",
+      "url": "https://github.com/vuejs/core/pull/16621",
+      "author": "edison1105",
+      "mergedAt": "2026-12-08T09:47:43Z",
+      "labels": [
+        "scope: suspense",
+        ":hammer: p3-minor-bug"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "## Summary by CodeRabbit\n\n* **Bug Fixes**\n  * Fixed a Suspense display issue when an async component is added to a retained branch while the boundary is pending. The fallback now gives way to the new branch once the relevant async work resolves, even if an earlier discarded branch still has unresolved content.",
+      "files": [
+        "packages/runtime-core/src/components/Suspense.ts (+12 -6)",
+        "packages/runtime-core/__tests__/components/Suspense.spec.ts (+55 -0)"
+      ],
+      "filesTotal": 2
+    }
+  ],
+  "errors": []
+}

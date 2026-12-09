@@ -1,0 +1,109 @@
+{
+  "kind": "repo",
+  "repo": "react/react",
+  "branch": "main",
+  "collectedAt": "2026-12-09T05:54:52Z",
+  "range": {
+    "from": "2026-12-04T16:17:45Z",
+    "to": "2026-12-09T05:54:52Z"
+  },
+  "maxPrs": 60,
+  "latest": {
+    "stable": {
+      "tag": "v19.3.1",
+      "publishedAt": "2026-10-14T17:06:15Z",
+      "url": "https://github.com/react/react/releases/tag/v19.3.1"
+    },
+    "prerelease": null
+  },
+  "releasesInRange": [],
+  "prs": [
+    {
+      "number": 38509,
+      "title": "Preserve Fabric text instance identity across updates",
+      "url": "https://github.com/react/react/pull/38509",
+      "author": "javache",
+      "mergedAt": "2026-12-07T11:57:21Z",
+      "labels": [
+        "CLA Signed"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nFabric currently creates a new native family when a text leaf changes, which can be costly for frequently-updating text. For a matched text instance, pass the current instance to the Fabric host config and clone its shadow node with the new text. The clone preserves the family and shares a record that caches the public text object. Committed shadow-node versions remain immutable; replacing the key still creates a distinct instance.\n\nThis uses an optional React Native feature flag. If the flag is missing or off, Fabric keeps the existing behaviour. Other renderers keep their existing paths, and custom renderers do not need a new host config method.\n\n## How did you test this change?\n\n- Ran the React Fabric and persistence suites in stable development, stable production, and experimental development, plus the Fabric suites in the www-modern configuration.\n- Added coverage for both flag values, cloning the current version across repeated updates, keyed replacement, and discarding a suspended transition.\n- Ran `yarn flow fabric` and `yarn linc`; built all six stable Fabric renderer bundle variants and the Node reconciler bundles.",
+      "files": [
+        "packages/react-native-renderer/src/ReactFiberConfigFabric.js (+55 -14)",
+        "packages/react-native-renderer/src/ReactNativePublicCompat.js (+1 -0)",
+        "packages/react-noop-renderer/src/ReactFiberConfigNoopNoPersistence.js (+1 -0)",
+        "packages/react-noop-renderer/src/createReactNoop.js (+1 -0)",
+        "packages/react-reconciler/src/ReactFiberCompleteWork.js (+16 -7)",
+        "packages/react-reconciler/src/ReactFiberConfigWithNoPersistence.js (+1 -0)",
+        "packages/react-reconciler/src/forks/ReactFiberConfig.custom.js (+1 -0)",
+        "scripts/flow/react-native-host-hooks.js (+1 -0)",
+        "packages/react-native-renderer/src/__tests__/ReactFabric-test.internal.js (+129 -0)",
+        "packages/react-native-renderer/src/__tests__/ReactFabricFragmentRefs-test.internal.js (+30 -0)"
+      ],
+      "filesTotal": 10
+    },
+    {
+      "number": 38549,
+      "title": "[compiler] Reference the global Symbol when it is shadowed",
+      "url": "https://github.com/react/react/pull/38549",
+      "author": "thegoddo",
+      "mergedAt": "2026-12-07T13:58:22Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Fixes #35379.\n\nCompiled code calls `Symbol.for(...)`. If the file declares its own `Symbol`, that call resolves to the wrong value and crashes with `Symbol.for is not a function`:\n\n```js\nconst Symbol = '₹';\n\nfunction Price() {\n  return <b>Price</b>;\n}\n```\n\nThe compiler now emits `globalThis.Symbol.for(...)` when the program declares `Symbol`. Output for all other files is unchanged. The same fix is applied to the TypeScript and Rust compilers.\n\nThis builds on hlysine's work and the review feedback in #35553.\n\nNot covered: a TypeScript `enum Symbol` still crashes, as it did before. I can follow up separately.\n\n## How did you test this change?\n\nAdded two fixtures. Both fail on `main` with the error above and pass with this change.\n\n- `yarn snap`: 1853 passed\n- `yarn snap --rust`: 1853 passed\n- `compiler/scripts/test-rust-port.sh`: 1852 passed, 0 failed",
+      "files": [
+        "compiler/crates/react_compiler/src/entrypoint/pipeline.rs (+35 -3)",
+        "compiler/crates/react_compiler_ast/src/scope.rs (+15 -0)",
+        "compiler/crates/react_compiler_reactive_scopes/src/codegen_reactive_function.rs (+30 -38)",
+        "compiler/crates/react_compiler_reactive_scopes/src/propagate_early_returns.rs (+55 -5)",
+        "compiler/packages/babel-plugin-react-compiler/src/HIR/Environment.ts (+26 -0)",
+        "compiler/packages/babel-plugin-react-compiler/src/ReactiveScopes/CodegenReactiveFunction.ts (+12 -15)",
+        "compiler/packages/babel-plugin-react-compiler/src/ReactiveScopes/PropagateEarlyReturns.ts (+22 -2)",
+        "compiler/packages/babel-plugin-react-compiler/src/__tests__/fixtures/compiler/shadowed-symbol-jsx-outlining.expect.md (+127 -0)",
+        "compiler/packages/babel-plugin-react-compiler/src/__tests__/fixtures/compiler/shadowed-symbol-jsx-outlining.js (+30 -0)",
+        "compiler/packages/babel-plugin-react-compiler/src/__tests__/fixtures/compiler/shadowed-symbol-nested-scope.expect.md (+77 -0)"
+      ],
+      "filesTotal": 15
+    },
+    {
+      "number": 38590,
+      "title": "[Fiber] Fix Activity revealed without an update from its own transition",
+      "url": "https://github.com/react/react/pull/38590",
+      "author": "gaearon",
+      "mergedAt": "2026-12-07T17:18:46Z",
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "An update to a hidden Activity could be left out of the transition that revealed it.\n\n```js\n<>\n  <Outer />\n  <Activity mode={mode}>\n    <Child />\n  </Activity>\n</>\n```\n\nThe Activity is hidden.\n\n```js\n// A transition updates Child, and Outer, which suspends.\nstartTransition(() => {\n  setOuter(1);\n  setChild(text => text + 'A');\n});\n// A second transition updates Child too, and reveals the Activity.\nstartTransition(() => {\n  setChild(text => text + 'B');\n  setMode('visible');\n});\n```\n\nThen the data for `Outer` arrives.\n\nPreviously, the Activity was revealed showing `A`, and `AB` rendered right after. Now the Activity is revealed showing `AB`.\n\n## What went wrong\n\nBoth transitions updated `Child`, so React renders and commits them together. When the data for `Outer` arrived, one render had both transitions in it, and it revealed the Activity.\n\nWhen an update is made inside a hidden Activity, React marks it as \"made while hidden\". When a render reveals the Activity, it applies a marked update only if the update's batch is part of that render. That keeps the update from showing up ahead of the rest of its batch.\n\nTo decide whether the batch is part of the render, React compared the update's lane to the lanes the render started with at the root. Since #27505, that set does not include the lanes that are rendered along with them because they are entangled. Those are only in `entangledRenderLanes`, which cannot be used for this check: inside a revealed tree it also has the tree's own\n…(truncated)",
+      "files": [
+        "packages/react-reconciler/src/ReactFiberClassUpdateQueue.js (+5 -3)",
+        "packages/react-reconciler/src/ReactFiberHooks.js (+5 -2)",
+        "packages/react-reconciler/src/ReactFiberWorkLoop.js (+16 -1)",
+        "packages/react-reconciler/src/__tests__/ActivityLegacySuspense-test.js (+78 -0)",
+        "packages/react-reconciler/src/__tests__/ActivitySuspense-test.js (+78 -0)"
+      ],
+      "filesTotal": 5
+    },
+    {
+      "number": 38666,
+      "title": "[eprh] Replace hermes-parser with flow-parser",
+      "url": "https://github.com/react/react/pull/38666",
+      "author": "noschiff",
+      "mergedAt": "2026-12-07T21:52:45Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nThe compiler rules parse each JavaScript file a second time with hermes-parser and skip the file when that parse fails. The plugin depends on hermes-parser ^0.25.1, which doesn't support newer Flow syntax such as `match` expressions, records or `value!: T` fields, so a file that uses any of them gets no compiler diagnostics:\n\n```js\nfunction label(kind: string): string {\n  return match (kind) { // with this match expression, nothing in the file is reported\n    'one' => 'One',\n    _ => 'Other',\n  };\n}\n\ncomponent Counter() {\n  const [count, setCount] = useState(0);\n  setCount(count + 1); // react-hooks/set-state-in-render is not reported\n  return <div>{count}</div>;\n}\n```\n\nThis switches that parse to flow-parser, which supports all of it. Everything else is read as before: it uses `flow: 'detect'`, so ambiguous syntax like `foo<T>(x)` is read as Flow only in files with `@flow`. TypeScript files still go through `@babel/parser`. flow-parser is about 1 MB larger unpacked than hermes-parser 0.25.1 (2.0 MB vs 1.0 MB).\n\n## How did you test this change?\n\n- `yarn workspace eslint-plugin-react-hooks test`: 5,095 passed (5,088 on main, plus 7 in the new `ReactCompilerRuleFlowSyntax-test.ts`, one per syntax: `match`, records, decorators, `value!: T`, `readonly`, `in`/`out` variance and `export async component`, each linted with flow-eslint as the ESLint parser). With today's hermes-parser, all 7 fail.\n- `yarn workspace eslint-plugin-react-hooks typecheck` and `yarn linc` pass;\n…(truncated)",
+      "files": [
+        "packages/eslint-plugin-react-hooks/package.json (+2 -1)",
+        "packages/eslint-plugin-react-hooks/src/shared/RunReactCompiler.ts (+2 -2)",
+        "packages/eslint-plugin-react-hooks/src/types/flow-parser.d.ts (+4 -4)",
+        "scripts/rollup/bundles.js (+1 -1)",
+        "yarn.lock (+21 -12)",
+        "packages/eslint-plugin-react-hooks/__tests__/ReactCompilerRuleFlowSyntax-test.ts (+51 -0)"
+      ],
+      "filesTotal": 6
+    }
+  ],
+  "errors": []
+}
