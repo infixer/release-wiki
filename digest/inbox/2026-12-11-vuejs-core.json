@@ -1,0 +1,207 @@
+{
+  "kind": "repo",
+  "repo": "vuejs/core",
+  "branch": "main",
+  "collectedAt": "2026-12-11T10:56:25Z",
+  "range": {
+    "from": "2026-12-08T09:47:43Z",
+    "to": "2026-12-11T10:56:25Z"
+  },
+  "maxPrs": 60,
+  "latest": {
+    "stable": {
+      "tag": "v3.5.47",
+      "publishedAt": "2026-12-03T07:08:42Z",
+      "url": "https://github.com/vuejs/core/releases/tag/v3.5.47"
+    },
+    "prerelease": {
+      "tag": "v3.6.0-rc.19",
+      "publishedAt": "2026-12-11T08:36:36Z",
+      "url": "https://github.com/vuejs/core/releases/tag/v3.6.0-rc.19"
+    }
+  },
+  "releasesInRange": [
+    {
+      "tag": "v3.6.0-rc.19",
+      "name": "v3.6.0-rc.19",
+      "publishedAt": "2026-12-11T08:36:36Z",
+      "url": "https://github.com/vuejs/core/releases/tag/v3.6.0-rc.19",
+      "prerelease": true
+    }
+  ],
+  "prs": [
+    {
+      "number": 16629,
+      "title": "fix(compat): avoid caching parent and propsData in optionsCache (fix #16628)",
+      "url": "https://github.com/vuejs/core/pull/16629",
+      "author": "kgaries-hue",
+      "mergedAt": "2026-12-09T06:17:07Z",
+      "labels": [
+        "ready to merge",
+        ":hammer: p3-minor-bug",
+        "scope: v2 compat"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\n- Remove the obsolete `__COMPAT__` `PRIVATE_APIS` branch in `resolveMergedOptions` that wrote `instance.parent.proxy` and `instance.vnode.props` onto the cached options object stored in `appContext.optionsCache`.\n- Instance-specific `off on off off off off off off off off on off on off off off off off on off off off on on off off off off on off off off off off off off off off off off off on off off off off off off off on off on on off off off on off off on off off on off off on off on off off on off on off off off off on off off off on off off on off off off off off off off off on off on off off on off off off off on off off off off off off off on off off off on off on off on on off off off off on on off off on on off on off on on off off off off on on off off on off off off off off on off off on off off on off off off off off off on off off off off on on off on off off off off off on off on off off off off off off off off off off on on off on off off off.parent` and `off on off off off off off off off off on off on off off off off off on off off off on on off off off off on off off off off off off off off off off off off on off off off off off off off on off on on off off off on off off on off off on off off on off on off off on off on off off off off on off off off on off off on off off off off off off off off on off on off off on off off off off on off off off off off off off on off off off on off on off on on off off off off on on off off on on off on off on o\n…(truncated)",
+      "files": [
+        "packages/runtime-core/src/compat/props.ts (+14 -3)",
+        "packages/runtime-core/src/componentOptions.ts (+1 -10)",
+        "packages/vue-compat/__tests__/instance.spec.ts (+59 -0)"
+      ],
+      "filesTotal": 3
+    },
+    {
+      "number": 16627,
+      "title": "fix(types): preserve declared members when RawBindings is any (fix #16626)",
+      "url": "https://github.com/vuejs/core/pull/16627",
+      "author": "abdul-karim-mia",
+      "mergedAt": "2026-12-09T07:10:50Z",
+      "labels": [
+        "ready to merge",
+        "scope: types"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Fixes #16626\n\n## Summary\n- Guard `B` (`RawBindings`) with `IfAny<B, ...>` in `ComponentPublicInstance` (`packages/runtime-core/src/componentPublicInstance.ts`) so `RawBindings = any` no longer evaluates `ShallowUnwrapRef<B>` to `any`, which previously absorbed `$slots`, `$props`, and other declared component instance members when intersected, and no longer omits declared props via `keyof ShallowUnwrapRef<any>` (`PropertyKey`).\n- Preserve untyped setup property access (`Record<PropertyKey, any>`) when `RawBindings = any`, while keeping concrete `ShallowReactive` / `ShallowUnwrapRef<B>` behavior unchanged.\n- Add type regression tests in `packages-private/dts-test/defineComponent.test-d.tsx` covering `DefineComponent<..., any, ..., SlotsType<...>>`, `defineComponent({ setup(): any { ... } })`, and `shallowReactive(...)` setup bindings.\n\n## Test plan\n- [x] `pnpm exec prettier --check packages/runtime-core/src/componentPublicInstance.ts packages-private/dts-test/defineComponent.test-d.tsx` passed\n- [x] `pnpm exec eslint packages/runtime-core/src/componentPublicInstance.ts packages-private/dts-test/defineComponent.test-d.tsx` passed\n- [x] `pnpm check` passed\n- [x] `pnpm test-dts` passed\n\n## Summary by CodeRabbit\n\n* **Bug Fixes**\n  * Improved component type inference when setup bindings are typed as `any`, preserving specific instance, prop, and slot types.\n  * Preserved `any` for setup-returned properties explicitly typed as `any`.\n  * Nested refs in `shallowReactive` setup results\n…(truncated)",
+      "files": [
+        "packages-private/dts-test/defineComponent.test-d.tsx (+90 -0)",
+        "packages/runtime-core/src/componentPublicInstance.ts (+3 -2)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 16567,
+      "title": "fix(runtime-core): scope the scheduler flush during hydration",
+      "url": "https://github.com/vuejs/core/pull/16567",
+      "author": "MonchiLin",
+      "mergedAt": "2026-12-09T07:12:04Z",
+      "labels": [
+        "ready to merge",
+        ":hammer: p3-minor-bug"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Hydrating a root with `createSSRApp().mount()` runs its `mounted` hooks before a default watcher triggered in `setup()`. It can also run an already-mounted app's pending post watcher before that app's pre watcher has had a chance to run.\n\n### Reproduction\n\n```js\nimport { createSSRApp, h, onMounted, ref, watch } from 'vue'\n\nconst el = document.createElement('div')\nel.innerHTML = '<div></div>'\nconst order = []\n\ncreateSSRApp({\n  setup() {\n    const count = ref(0)\n    watch(count, () => order.push('pre'))\n    count.value++\n    onMounted(() => order.push('mounted'))\n    return () => h('div')\n  },\n}).mount(el)\n\nconsole.log([...order])\n```\n\nThe snapshot on `main` is `['mounted']`. With `createApp()` the same component produces `['pre', 'mounted']` before `mount()` returns.\n\n### Fix\n\n`hydrate()` drains the shared post-flush queue and skips the pre-flush queue. Reuse the scoped root-mount flush from #15757 for both hydration and the empty-container fallback. This runs the new tree's pre watchers before its mounted hooks and leaves previously mounted apps' watchers queued.\n\nThe regression tests cover both hydration paths and a second app hydrating while the first app has pre and post watchers pending. All three cases fail on the upstream baseline and pass with the fix.\n\n## Summary by CodeRabbit\n\n* **Bug Fixes**\n  * Watchers created during hydration now run in the expected order relative to the mounted hook, whether the app hydrates existing markup or mounts into an empty container.\n  *\n…(truncated)",
+      "files": [
+        "packages/runtime-core/src/hydration.ts (+15 -16)",
+        "packages/runtime-core/__tests__/apiCreateApp.spec.ts (+0 -1)",
+        "packages/runtime-core/__tests__/hydration.spec.ts (+43 -0)"
+      ],
+      "filesTotal": 3
+    },
+    {
+      "number": 16640,
+      "title": "fix(compiler-core): mark cached single space text vnodes as cached",
+      "url": "https://github.com/vuejs/core/pull/16640",
+      "author": "glhrmoura",
+      "mergedAt": "2026-12-10T06:15:35Z",
+      "labels": [
+        "ready to merge",
+        "scope: compiler",
+        ":hammer: p3-minor-bug"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "A single space between elements inside a keyed `<template v-for>` ends up in the wrong place when the list is reordered:\n\n```vue\n<template v-for=\"i in list\" :key=\"i\"><b>{{ i }}</b> <i>.</i></template>\n```\n\nRendering `['a', 'b', 'c']` shows `a .b .c .`. After `list.reverse()` it shows `c .b.a . `: the space is gone from one item and piles up at the end. It also happens when the item holds a `v-if` or a nested `v-for` next to the space. Other static text (`|`, a word) is not affected. It has been the case since 3.5.18.\n\n[Playground reproduction](https://play.vuejs.org/#eNpVzstqhTAQBuBX+ckmSttkLzH0PEfThaYjTI8mIUZpEd+9qG3hbGaGuXzMJm4pqXUh0Qgz+8ypYKayJOsCTynmgg2ZBuwYcpwg14WkCz6GuWDkuaA9xtWb7OQzZH8EL99rF4y+OOuCC6bQlMaukHUBMP1SSgx49SP7e+vEAalMK+WZqtoJ+1sbfW1eV+lMwD+G9WWIuXWCweH8xgk0d/o+Wk5Y09ttA2Pfje4tDFtlNFujH7/R6c+nr0S+0EeDbTs9NXWpYrQWjCdIKFmrz8ihkrI+2eP0wRP7D23nbvY=) (click `reverse` a few times).\n\nThe same text vnode also keeps detached DOM alive: with `<Comp2/> <Comp2/>` in place of `text node` in the existing memory leak e2e case, the unmounted component is never collected.\n\n### What went wrong\n\nThe fix for detached cached text vnodes taught `cacheStatic` to add `-1 /* CACHED */` to a cached `createTextVNode` call, but only when the call has arguments. A single space is generated as `_createTextVNode()` with no arguments (the helper defaults to `' '`), so that one text vnode is cached without the flag:\n\n```js\n_cache[0] || (_cache[0] = _createTextVNode())\n```\n\nWithout `CACHED`,\n…(truncated)",
+      "files": [
+        "packages/compiler-core/src/transforms/cacheStatic.ts (+6 -4)",
+        "packages/compiler-core/__tests__/transforms/cacheStatic.spec.ts (+11 -0)",
+        "packages/vue/__tests__/e2e/memory-leak.spec.ts (+68 -0)",
+        "packages/vue/__tests__/index.spec.ts (+31 -0)"
+      ],
+      "filesTotal": 4
+    },
+    {
+      "number": 16641,
+      "title": "fix(runtime-core): move stringified static content with its keyed fragment",
+      "url": "https://github.com/vuejs/core/pull/16641",
+      "author": "edison1105",
+      "mergedAt": "2026-12-10T06:58:33Z",
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "## Summary by CodeRabbit\n\n* **Bug Fixes**\n  * Fixed static content becoming associated with the wrong list item when keyed lists are reordered, extended, or replaced.",
+      "files": [
+        "packages/runtime-core/src/renderer.ts (+7 -0)",
+        "packages/vue/__tests__/index.spec.ts (+31 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 16642,
+      "title": "fix(hydration): clone cached vnodes when hydrating optimized children",
+      "url": "https://github.com/vuejs/core/pull/16642",
+      "author": "edison1105",
+      "mergedAt": "2026-12-10T06:58:53Z",
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "## Summary by CodeRabbit\n\n* **Bug Fixes**\n  * Fixed hydration issues that could cause keyed lists with cached content to render incorrectly when items are reordered or added.",
+      "files": [
+        "packages/runtime-core/src/hydration.ts (+4 -3)",
+        "packages/runtime-core/__tests__/hydration.spec.ts (+54 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 16351,
+      "title": "fix(compat): don't leak listeners into $props in PROPS updates (fix #16202)",
+      "url": "https://github.com/vuejs/core/pull/16351",
+      "author": "Ultroncn",
+      "mergedAt": "2026-12-10T07:40:47Z",
+      "labels": [
+        "ready to merge",
+        "has workaround",
+        ":hammer: p3-minor-bug",
+        "scope: v2 compat"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Fixes #16202\n\n### Description\n\nIn compat MODE 2 with `INSTANCE_LISTENERS` enabled, mounting goes through `setFullProps`, which keeps undeclared `on*` listener keys out of both `props` and `attrs` (they stay reachable via `$listeners`). But the `patchFlag & 8` (PROPS) fast path in `updateProps` assumed the init-time props/attrs separation stays consistent and only checked `hasOwn(attrs, key)`; when the key was not in `attrs` it wrote `props[camelizedKey] = resolvePropValue(...)` directly, and `resolvePropValue` returns an undeclared key's value as-is — so the parent listener leaked into the child's `$props`. The same applied to `.native` listeners under their full `xxxNative` key. This only happens in production builds (the PROPS fast path) and bites wrapper components that forward `{...this.$props}`, since the leaked listener then overrides the inner one.\n\nThe fix mirrors `setFullProps` inside the fast path: for keys not declared in `options` under `__COMPAT__`, `xxxNative` keys are stripped to their base name and routed to `attrs`, and keys that `shouldSkipAttr` rejects are skipped. Declared `on*` props are unaffected, and non-compat builds see zero change.\n\n### Tests\n\n- 3 new tests in `packages/vue-compat/__tests__/instance.spec.ts`: undeclared `onChange` stays out of `$props`/`$attrs` across a PROPS update (fails on old code: `expected [Function onChange] to be undefined`), `.native` stays routed to `$attrs` as `onChange`, and a declared `onChange` prop still updates (regr\n…(truncated)",
+      "files": [
+        "packages/runtime-core/src/componentProps.ts (+47 -3)",
+        "packages/vue-compat/__tests__/instance.spec.ts (+292 -1)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 15970,
+      "title": "fix(runtime-core): track cloned component vnodes whose source is outside the current block",
+      "url": "https://github.com/vuejs/core/pull/15970",
+      "author": "ValentinYoushkevich",
+      "mergedAt": "2026-12-10T07:43:47Z",
+      "labels": [
+        "ready to merge",
+        ":hammer: p3-minor-bug"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "A component vnode created in `<script setup>` and rendered as a tag, e.g. `const MyIcon = h(Icon, { name: 'uil:twitter' })` with `<p><MyIcon /></p>` as the [Nuxt Icon README](README.md?plain=1#L620-L631) shows, never makes it into the parent block's dynamic children. Template props on it are never patched, and when the block unmounts the component is skipped, so `onUnmounted` never runs and its effects stay alive ([playground](https://play.vuejs.org/#eNqFUU1PhDAQ/StjL0B2BRPXC4FGoz/AiydrjMKwNEKn6QceCP/dUNjNajbrqe2bee/NvI7sQet08MhyVtjKSO3AovOaCyV7TcbBCO0WDDYwQWOoh2jwGB2rj63s6rWQZuGVLg1CVaSsgyfsCUpo41BMDnBFXjkoZ+X45ojalr5X0BmPiVBFtozFZ8XCYa+7D4dcKIDi0ztHCu6rTlZfpWBBc7MRjIdbDuO4+kxTkS3d55mr79V8CsYd7fcd/qbUcoDhWjZrt2ABBijCgnnwOcwgGGQLK6vlwOctTiZnW3YM6lLupF5UP8th/Sf8Ghup8NmQtvFrFCyjt0SoE0YcJ1BymGOlDtOO9nG0fJY/tETJP/lqXgWGRbRwLlJ9ZrX3AY2VpFjObtO7dLdj0w+iJNQ5)). Real code hits it in a `v-if` tooltip in [kun-galgame-nuxt3](components/kun/milkdown/plugins/Tooltip.vue#L22-L25).\n\nWhen cloning a component vnode, `_createVNode` swaps the source for the clone in `currentBlock` via `indexOf`, which is `-1` when the source was created outside the block. The clone is now pushed in that case, as is already done for element vnodes.\n\n## Summary by CodeRabbit\n\n- **Bug Fixes**\n  - Fixed an issue where cloned components created during dynamic rendering could be tracked incorrectly.\n  - Component cleanup now runs reliably and exactly once when the application is unmounted.\n  - Improved consistency fo\n…(truncated)",
+      "files": [
+        "packages/runtime-core/src/vnode.ts (+8 -2)",
+        "packages/runtime-core/__tests__/vnode.spec.ts (+20 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 16503,
+      "title": "fix(compiler-core): keep the colon before a directive argument in v-pre",
+      "url": "https://github.com/vuejs/core/pull/16503",
+      "author": "fgallaire",
+      "mergedAt": "2026-12-10T07:49:23Z",
+      "labels": [
+        "ready to merge",
+        "scope: compiler",
+        ":cake: p2-nice-to-have"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "```vue\n<template>\n  <div v-pre><button v-on:click=\"go\">Go</button></div>\n</template>\n```\n\n```diff\n- <div><button v-onclick=\"go\">Go</button></div>\n+ <div><button v-on:click=\"go\">Go</button></div>\n```\n\nThe same for every directive written with an argument under `v-pre`: `v-on:click.stop` became `v-onclick.stop`, `v-bind:[b]` became `v-bind[b]`, `v-slot:d` became `v-slotd`. The shorthands `:e`, `@g` and `#h` were already kept as written.\n\n## Summary by CodeRabbit\n\n* **Bug Fixes**\n  * Corrected parsing of directive-like attributes inside `v-pre` regions so their original names are preserved as ordinary attributes, including directive arguments and shorthand forms. Attributes remain literal whether `v-pre` appears before or after them, and repeated literal names are correctly identified as duplicates. This makes attribute handling consistent across different attribute orders and avoids interpreting these names as directives.",
+      "files": [
+        "packages/compiler-core/src/parser.ts (+15 -17)",
+        "packages/compiler-core/__tests__/parse.spec.ts (+49 -0)"
+      ],
+      "filesTotal": 2
+    }
+  ],
+  "errors": []
+}

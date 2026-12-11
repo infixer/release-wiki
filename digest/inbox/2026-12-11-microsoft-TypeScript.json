@@ -1,0 +1,305 @@
+{
+  "kind": "repo",
+  "repo": "microsoft/TypeScript",
+  "branch": "main",
+  "collectedAt": "2026-12-11T10:56:25Z",
+  "range": {
+    "from": "2026-12-08T23:31:32Z",
+    "to": "2026-12-11T10:56:25Z"
+  },
+  "maxPrs": 60,
+  "latest": {
+    "stable": {
+      "tag": "v7.0.2",
+      "publishedAt": "2026-08-20T18:09:49Z",
+      "url": "https://github.com/microsoft/TypeScript/releases/tag/v7.0.2"
+    },
+    "prerelease": {
+      "tag": "v7.1-rc",
+      "publishedAt": "2026-12-04T18:25:42Z",
+      "url": "https://github.com/microsoft/TypeScript/releases/tag/v7.1-rc"
+    }
+  },
+  "releasesInRange": [],
+  "prs": [
+    {
+      "number": 65836,
+      "title": "Unwrap NoInfer when computing awaited types",
+      "url": "https://github.com/microsoft/TypeScript/pull/65836",
+      "author": "Andarist",
+      "mergedAt": "2026-12-09T17:10:11Z",
+      "labels": [
+        "For Backlog Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "fixes https://github.com/microsoft/TypeScript/issues/65742",
+      "files": [
+        "tsc/internal/checker/checker.go (+15 -5)",
+        "tsc/testdata/baselines/reference/compiler/noInferAwaitedType1.errors.txt (+55 -0)",
+        "tsc/testdata/baselines/reference/compiler/noInferAwaitedType1.symbols (+103 -0)",
+        "tsc/testdata/baselines/reference/compiler/noInferAwaitedType1.types (+98 -0)",
+        "tsc/testdata/tests/cases/compiler/noInferAwaitedType1.ts (+38 -0)"
+      ],
+      "filesTotal": 5
+    },
+    {
+      "number": 65866,
+      "title": "Use JSDoc type imports in files mapped to JavaScript",
+      "url": "https://github.com/microsoft/TypeScript/pull/65866",
+      "author": "kokbee",
+      "mergedAt": "2026-12-09T17:40:01Z",
+      "labels": [
+        "For Backlog Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Fixes #65819\n\n## Motivation & Guidance\n\n**Motivation**: I requested an automated fix for the JSDoc auto-import in #65819.\n\n**Guidance**: No specific implementation approach was requested.\n\n## Analysis\n\nA content mapper can expose a `.box` file as JavaScript. The auto-import code checked the original `.box` extension, so completing `Snippet` in a JSDoc annotation added a top-level import.\n\n## Fix\n\nUse `ast.IsSourceFileJS` in `GetFixes` to check the mapped file’s script kind. The completion now produces `@type {import(\"./dep\").Snippet}` in place.\n\n## Tests\n\nThe first commit adds a fourslash test that checks the file after applying the completion. It reproduced the extra import on `main` and passed with the fix.\n\nAll 12 selected tests passed on macOS arm64 with Go 1.27.5:\n\n```sh\nGOMAXPROCS=1 GOMEMLIMIT=640MiB go -C tsc test -p=1 -parallel=1 -count=1 \\\n  -run '^(TestContentMapper.*AutoImport.*|TestCompletionsImport_importType)$' \\\n  ./internal/fourslash/tests\n```\n\n`gofmt` and `git diff --check` passed. Full validation and `tidy` were not run locally.",
+      "files": [
+        "tsc/internal/ls/autoimport/fix.go (+1 -1)",
+        "tsc/internal/fourslash/tests/contentMapperAutoImports_test.go (+23 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 65879,
+      "title": "Ensure content mapper packages are really in the workspace root in the editor",
+      "url": "https://github.com/microsoft/TypeScript/pull/65879",
+      "author": "andrewbranch",
+      "mergedAt": "2026-12-09T19:26:25Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Using the default `fs.CaseSensitivity()` technically isn't enough; NTFS directories can be configured to be case-sensitive, and macOS can mount case-sensitive volumes.\n\nThis makes the workspace-contains-mapper-package check effectively case-sensitive on macOS (i.e., restrictive in the safe/conservative direction, because `fs.Realpath()` uses `filepath.EvalSymlinks` on darwin, which doesn't \"correct\" the input casing when the target isn't a symlink. To do better, it would take some platform-specific code, require expanding the `vfs.FS` interface to expose something like `os.SameFile`, or require doing `os.SameFile` directly here, which can do real file opens on Windows, so not ideal for that to escape our FS interface. I think being case-sensitive here is fine.",
+      "files": [
+        "tsc/internal/project/configfileregistry_test.go (+37 -0)",
+        "tsc/internal/project/configfileregistrybuilder.go (+25 -10)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 65880,
+      "title": "Omit non-identifier names from completions without a property access",
+      "url": "https://github.com/microsoft/TypeScript/pull/65880",
+      "author": "jakebailey",
+      "mergedAt": "2026-12-09T19:53:56Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Non-identifier member names can only be inserted by rewriting a property access into an element access (e.g. `ns[\"a b\"]`). Qualified names in type positions, such as `ns.T`, `typeof ns.obj.x`, or a JSDoc\n`import(\"./dep\").T`, have no element-access syntax, so completions there fell back to inserting the raw name verbatim. That produced invalid syntax and allowed a `*/` in an export or property name to terminate a JSDoc comment early.\n\nOmit these completions when there is no property access to rewrite.",
+      "files": [
+        "tsc/internal/ls/completions.go (+14 -1)",
+        "tsc/internal/fourslash/tests/completionListInvalidMemberNames_escapeQuote_test.go (+119 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 65864,
+      "title": "fix(65862): handle function types in signature list",
+      "url": "https://github.com/microsoft/TypeScript/pull/65864",
+      "author": "a-tarasyuk",
+      "mergedAt": "2026-12-09T20:28:38Z",
+      "labels": [
+        "For Uncommitted Bug"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Fixes #65862",
+      "files": [
+        "tsc/internal/format/indent.go (+1 -0)",
+        "tsc/internal/format/indent_test.go (+16 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 64900,
+      "title": "Fix unused renaming detection in function types",
+      "url": "https://github.com/microsoft/TypeScript/pull/64900",
+      "author": "wickstudio",
+      "mergedAt": "2026-12-09T22:11:57Z",
+      "labels": [
+        "For Backlog Bug"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Fixes #64705\n\n## Analysis\n\nIn generic function types, a type-only reference can incorrectly mark a destructured value binding with the same name as used.\n\nThe existing `referenceKinds == 0` condition treats any reference as a valid use, suppressing the expected TS2842 diagnostic.\n\n## Fix\n\nUpdated the unused-renaming check to examine `SymbolFlagsVariable`, distinguishing value references from type-only references.\n\nAdded regression tests covering generic type parameters, type-only references, `typeof` queries, nested generics, constructor signatures, and ordinary destructuring.\n\n## Validation\n\n- `npx hereby validate` passed.\n- `npx hereby test` passed.\n- `npx hereby test:all` passed.\n- `npx hereby lint` passed.\n- `npx hereby check:format` passed.\n- 168,187 Go tests passed, with 2,145 skipped.\n- 46 extension tests, 37 tools tests, and 976 API tests passed.\n- The regression fails against the original checker and passes with the fix.\n- Verified compilation and regression behavior across the available Windows and Linux environments.\n\nDuring the passing `test:all` run, a native filesystem callback emitted `panic: EOF`. All API tests passed, and the cause of the trace remains unconfirmed.\n\n## Copilot Checklist\n\nI successfully ran the applicable command at the end of my session, and it completed without error:\n\n- [x] `npx hereby validate`\n- [ ] `npx hereby validate --api` (not applicable; no API changes)\n\n## AI Assistance\n\nI selected the issue, directed the investigation, reviewed th\n…(truncated)",
+      "files": [
+        "tsc/internal/checker/checker.go (+1 -1)",
+        "tsc/testdata/baselines/reference/compiler/renamingDestructuredPropertyInFunctionType4.errors.txt (+30 -0)",
+        "tsc/testdata/tests/cases/compiler/renamingDestructuredPropertyInFunctionType4.ts (+13 -0)"
+      ],
+      "filesTotal": 3
+    },
+    {
+      "number": 65881,
+      "title": "Fix referenced projects with content mappers in the editor",
+      "url": "https://github.com/microsoft/TypeScript/pull/65881",
+      "author": "andrewbranch",
+      "mergedAt": "2026-12-09T22:27:45Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "A follow-up to #65848, we need to do a bit more in the editor because of `UseSourceOfProjectReference: true`. In the CLI, a referenced project's content mapper is never executed, but we need to in the editor because we're specifically loading e.g. `.vue` files from referenced projects even when a `.d.vue.ts` output is available. The LSP project system's compiler host gains a `contentmapper.Project` that wraps any referenced projects' `contentmapper.Project`, so any program build has access to run any referenced project's content mapper when it tries to load a content-mapped file belonging to one of those references.",
+      "files": [
+        "tsc/internal/compiler/fileloader.go (+13 -9)",
+        "tsc/internal/compiler/filesparser.go (+2 -1)",
+        "tsc/internal/compiler/program.go (+15 -4)",
+        "tsc/internal/compiler/program_test.go (+21 -0)",
+        "tsc/internal/compiler/projectreferencefilemapper.go (+16 -8)",
+        "tsc/internal/contentmapper/host.go (+1 -1)",
+        "tsc/internal/module/resolver.go (+34 -17)",
+        "tsc/internal/module/resolver_test.go (+34 -0)",
+        "tsc/internal/module/types.go (+3 -0)",
+        "tsc/internal/project/compilerhost.go (+7 -9)"
+      ],
+      "filesTotal": 13
+    },
+    {
+      "number": 65887,
+      "title": "Run transpileModule and transpileDeclaration single-threaded",
+      "url": "https://github.com/microsoft/TypeScript/pull/65887",
+      "author": "jakebailey",
+      "mergedAt": "2026-12-09T22:52:08Z",
+      "labels": [
+        "Author: Team",
+        "For Backlog Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Fixes microsoft/TypeScript#65824\n\n`transpileWorker` creates a multi-threaded `Program` for single-file transpilation, spawning 5 sequential short-lived goroutines per `transpileModule` call (parse, checker creation, bind, transform, and print) and 2 checkers plus 8 goroutines per `transpileDeclaration` call. Each fresh goroutine starts with a 2 KiB stack, triggering repeated stack growth and futex wakeups on every call. Splitting printing onto its own goroutine in microsoft/TypeScript#64922 and larger PGO-inlined recursive AST frames from microsoft/TypeScript#64986 (`(*Node).ForEachChild` frame growing from 344 B to 1,096 B) amplified that overhead into the ~22% regression on repeated `typescript/sync` calls.\n\nSetting `SingleThreaded: core.TSTrue` on the transpile `Program` keeps execution inline on the caller's goroutine. In 15,000-call CPU profiles on `typescript/sync`, `runtime.copystack` drops from 2.68 s to 0.03 s (-98.9%) and `runtime.futex` drops from 2.59 s to 1.00 s (-61%).\n\nInterleaved medians (Linux x64, Go 1.27.4, Node v24.22.3):\n\n| Workload | `v7.1-beta` | `HEAD` (PGO off) | `HEAD` (PGO on) | PR (PGO off) | PR (PGO on) | PR vs beta | PR vs HEAD |\n|---|---:|---:|---:|---:|---:|---:|---:|\n| `sync` 300 small modules (21 rounds) | 190.6 ms | 212.7 ms | 236.6 ms | 146.6 ms | 149.5 ms | -21.5% | -36.8% |\n| `sync` 1,000 small modules (15 rounds) | 632.0 ms | 707.4 ms | 780.5 ms | 494.5 ms | 492.0 ms | -22.2% | -37.0% |\n| `sync` 1,000 empty inputs (15 rounds) | 262.7 ms \n…(truncated)",
+      "files": [
+        "tsc/internal/transpile/transpile.go (+1 -0)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 65718,
+      "title": "Preserve dependency invalidation after large watch batches",
+      "url": "https://github.com/microsoft/TypeScript/pull/65718",
+      "author": "benjibunbun",
+      "mergedAt": "2026-12-09T23:32:55Z",
+      "labels": [
+        "For Backlog Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Fixes #65638\n\nThis PR was co-authored with Codex using GPT-6 (reasoning setting unavailable). Codex implemented and tested the fix under my guidance.\n\n## Motivation & Guidance\n\n**Motivation**: I chose this issue because stale diagnostics make it harder to trust the editor’s feedback. The failure is also reproducible, so there’s a clear way to verify the fix and check that existing behaviour still works.\n\n**Guidance**: Keep the change small, address the underlying cause and test the existing behaviour as well as the fix. Avoid unrelated cleanup.\n\n## Analysis\n\nFor batches of more than 1,000 watch events, `processFileChanges` skips the open/close conversion. When unrelated watch paths are filtered out, the dependency's switch between disk and unsaved contents is lost, leaving importers with stale diagnostics.\n\n## Fix\n\nRun the existing conversion after either watch-processing branch, before evicting open files from the cache. Watch filtering and bulk invalidation stay intact.\n\nTests cover opening and closing at 0, 999, 1,000 and 1,001 events, unrelated diagnostics, disk edits and deletion, and unchanged program/configuration reuse. Both stale-diagnostic regressions fail on the original code and pass with the fix.\n\nValidation passed on macOS arm64:\n\n- `npx hereby validate --all`\n- `npx hereby tidy`\n- `npx hereby check:format`\n- Ten runs of the new regressions with `-race`.\n\nAn existing codegen test needed a resolved `TMPDIR` path on macOS.",
+      "files": [
+        "tsc/internal/lsp/server_watchdiagnostics_test.go (+110 -0)",
+        "tsc/internal/project/bulkcache_test.go (+74 -0)",
+        "tsc/internal/project/snapshot.go (+1 -1)"
+      ],
+      "filesTotal": 3
+    },
+    {
+      "number": 65670,
+      "title": "Let the API build orchestrator run content mappers in trusted sessions",
+      "url": "https://github.com/microsoft/TypeScript/pull/65670",
+      "author": "RyanCavanaugh",
+      "mergedAt": "2026-12-09T23:37:16Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "`api.createBuildOrchestrator(...).build()` could not use content mappers. The orchestrator is the only API path with incremental checking (`.tsbuildinfo`), so API users with mappers had no incremental option. There were two causes:\n\n- `apiBuildSystem.Spawn` always returned `spawning processes is not supported by the API build orchestrator`, so every mapper failed with TS18099.\n- The orchestrator ignored the session's `runExternalCode`. Unless `compilerOptions.runExternalCode` was passed explicitly, builds reported TS18068 and TS6054. Snapshots already inherit this setting in `configfileregistrybuilder.go`.\n\n```ts\nconst api = new API({ cwd, runExternalCode: true });\napi.createBuildOrchestrator([\"tsconfig.json\"], {}).build();\n// before: 6054 + 18068, or 18099 \"could not be started\" with explicit runExternalCode\n// after:  mapper runs, same diagnostics as `tsc -b --runExternalCode`\n```\n\n### Changes\n\n- **`SnapshotHost`**: stores the session's content mapper spawner and adds `RunExternalCode()` and `ContentMapperSpawner()`.\n- **`apiBuildSystem.Spawn`**: uses the session's spawner when the session allows external code. Otherwise it returns an error that says why: the session doesn't allow external code, or it has no spawner (e.g. WASM).\n- **`handleCreateBuildOrchestrator`**: if the session is trusted and the orchestrator options leave `RunExternalCode` unset, it is set to `TSTrue`. An explicit `false` is respected.\n\n### Trust model\n\nWhether mappers may run is decided by the session\n…(truncated)",
+      "files": [
+        "tsc/internal/api/session.go (+12 -1)",
+        "tsc/internal/api/session_build_test.go (+128 -0)",
+        "tsc/internal/project/snapshothost.go (+13 -0)",
+        "packages/typescript/test/async/api.test.ts (+49 -0)",
+        "packages/typescript/test/sync/api.test.ts (+49 -0)"
+      ],
+      "filesTotal": 5
+    },
+    {
+      "number": 65901,
+      "title": "Increase content mapper initialize timeout to 10 seconds",
+      "url": "https://github.com/microsoft/TypeScript/pull/65901",
+      "author": "RyanCavanaugh",
+      "mergedAt": "2026-12-10T20:05:01Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Fixes #65897\n\nValidation:\n- `go -C ./tsc test ./internal/contentmapper` passed.\n- `npx hereby validate` completed, but `internal/fswatch` failed its Windows symlink tests because the environment lacks the required privilege. The remaining validation steps passed.",
+      "files": [
+        "tsc/internal/contentmapper/hostimpl.go (+1 -1)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 65906,
+      "title": "Disallow runExternalCode in response files",
+      "url": "https://github.com/microsoft/TypeScript/pull/65906",
+      "author": "jakebailey",
+      "mergedAt": "2026-12-10T21:51:58Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "The intent of this flag was to opt-in to code execution. Placing it in response files would be great to support, but the edge cases here when combined with the fact that TS 6+'s CLI now loads tsconfig (requries `--ignoreConfig` to override) means a potential for innocuous looking CLI invocations to actually run code (e.g. `tsc *.ts`).\n\nJust ban `--runExternalCode` in response files. Sadly, this means that downstream consumers like MSBuild or Bazel might need to special case this, but I have found no other alternative.",
+      "files": [
+        "tsc/internal/tsoptions/commandlineparser.go (+7 -0)",
+        "tsc/internal/tsoptions/commandlineparser_test.go (+80 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 65908,
+      "title": "Delete sync-wiki workflow",
+      "url": "https://github.com/microsoft/TypeScript/pull/65908",
+      "author": "jakebailey",
+      "mergedAt": "2026-12-10T21:51:58Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "other",
+      "release": "⏳ 未リリース",
+      "filesTotal": 1
+    },
+    {
+      "number": 65894,
+      "title": "Additional test coverage",
+      "url": "https://github.com/microsoft/TypeScript/pull/65894",
+      "author": "RyanCavanaugh",
+      "mergedAt": "2026-12-10T22:15:10Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "These cases exercise checker paths that no existing test covers: destructuring assignments into property and element-access targets, definite assignment of computed property names, constructor resolution on intersections, const enums in spread arguments, rest types of overloads with an any rest, iterator result method types, JSX related info for tag names, late-bound members in noImplicitAny and declaration emit, parameter property optionality in declaration emit, union elaboration, the missing-semicolon hint after a line separator, and type string truncation of multibyte names.",
+      "files": [
+        "tsc/testdata/baselines/reference/compiler/bindingElementInitializerComputedNameDeclarationEmit.errors.txt (+12 -0)",
+        "tsc/testdata/baselines/reference/compiler/bindingElementInitializerComputedNameDeclarationEmit.symbols (+20 -0)",
+        "tsc/testdata/baselines/reference/compiler/bindingElementInitializerComputedNameDeclarationEmit.types (+25 -0)",
+        "tsc/testdata/baselines/reference/compiler/computedPropertyNameDefiniteAssignment.errors.txt (+24 -0)",
+        "tsc/testdata/baselines/reference/compiler/computedPropertyNameDefiniteAssignment.symbols (+36 -0)",
+        "tsc/testdata/baselines/reference/compiler/computedPropertyNameDefiniteAssignment.types (+38 -0)",
+        "tsc/testdata/baselines/reference/compiler/constEnumObjectInSpreadArgument.errors.txt (+16 -0)",
+        "tsc/testdata/baselines/reference/compiler/constEnumObjectInSpreadArgument.symbols (+27 -0)",
+        "tsc/testdata/baselines/reference/compiler/constEnumObjectInSpreadArgument.types (+31 -0)",
+        "tsc/testdata/baselines/reference/compiler/destructuringAssignmentElementAccessTargetGeneric.errors.txt (+20 -0)"
+      ],
+      "filesTotal": 71
+    }
+  ],
+  "errors": []
+}

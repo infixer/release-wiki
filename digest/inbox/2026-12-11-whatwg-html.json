@@ -1,0 +1,98 @@
+{
+  "kind": "repo",
+  "repo": "whatwg/html",
+  "branch": "main",
+  "collectedAt": "2026-12-11T10:56:25Z",
+  "range": {
+    "from": "2026-12-08T11:22:56Z",
+    "to": "2026-12-11T10:56:25Z"
+  },
+  "maxPrs": 60,
+  "latest": {
+    "stable": null,
+    "prerelease": null
+  },
+  "releasesInRange": [],
+  "prs": [
+    {
+      "number": 13316,
+      "title": "Declare the base URL for normalizing an import map’s integrity entries",
+      "url": "https://github.com/whatwg/html/pull/13316",
+      "author": "JinDX",
+      "mergedAt": "2026-12-09T10:54:10Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Declare the base URL already passed by the import map parser so relative integrity keys can be resolved against it.\n\nThe import map parser already passes its base URL, and the normalization steps already use it to resolve each integrity key. This adds the missing parameter to the algorithm declaration.\n\n- [x] Implementer interest: this editorial correction follows the behavior introduced in [#10269](https://github.com/whatwg/html/pull/10269), which records Chromium's implementation and [WebKit's positive position](https://github.com/WebKit/standards-positions/issues/335).\n- [x] [Tests](https://github.com/web-platform-tests/wpt) are written and can be reviewed and commented upon at:\n   * Existing WPTs exercise relative integrity keys for [static imports](https://github.com/web-platform-tests/wpt/blob/master/import-maps/static-integrity.html) and [dynamic imports](https://github.com/web-platform-tests/wpt/blob/master/import-maps/dynamic-integrity.html).\n- [x] [Implementation bugs](https://github.com/whatwg/meta/blob/main/MAINTAINERS.md#handling-pull-requests): no new engine changes are needed. All three implementations already resolve integrity keys against the import map's base URL:\n   * [Chromium](third_party/blink/renderer/core/script/import_map.cc#L359-L365)\n   * [Gecko](js/loader/ImportMap.cpp#L327-L334)\n   * [WebKit](Source/JavaScriptCore/runtime/ImportMap.cpp#L275-L282)\n   * Deno and Node.js: the correction only names an argument the HTML caller already passes. The origi\n…(truncated)",
+      "files": [
+        "source (+2 -1)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 13314,
+      "title": "Pass the navigation timing type when populating a history entry",
+      "url": "https://github.com/whatwg/html/pull/13314",
+      "author": "JinDX",
+      "mergedAt": "2026-12-09T10:55:34Z",
+      "labels": [
+        "topic: navigation"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Pass the computed navigation timing type before the source snapshot parameters when populating a reloaded or traversed history entry.\n\nThe caller already selects `back_forward` when the target entry has no document and `reload` otherwise. This passes the selected value in the position required by the history-entry population algorithm.\n\nFixes #12772.\n\n- [x] At least two implementations already match the specified behavior ([WPT results](https://github.com/whatwg/html/pull/13314#issuecomment-7151595961)):\n   * Chromium passes all five new navigation timing tests.\n   * Gecko also passes all five, including the reload and non-BFCache traversal cases.\n- [x] [Tests](https://github.com/web-platform-tests/wpt) are written and can be reviewed and commented upon at:\n   * [web-platform-tests/wpt#65674](https://github.com/web-platform-tests/wpt/pull/65674) fixes the three fixture URLs and adds regression coverage for top-level reload and non-BFCache history repopulation, `srcdoc`, `blob:` and `data:` documents, and preservation of target snapshot sandboxing flags.\n- [x] [Implementation bugs](https://github.com/whatwg/meta/blob/main/MAINTAINERS.md#handling-pull-requests):\n   * Chromium and Gecko already match in the new tests. No change is needed for this argument correction.\n   * WebKit passes four of five. The initial `srcdoc` document has no navigation timing entry, as tracked in [WebKit bug 332813](https://bugs.webkit.org/show_bug.cgi?id=332813) and discussed in [#12890](https://gith\n…(truncated)",
+      "files": [
+        "source (+3 -3)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 13348,
+      "title": "Check ImageData's pixel format before its dimensions",
+      "url": "https://github.com/whatwg/html/pull/13348",
+      "author": "annevk",
+      "mergedAt": "2026-12-09T14:23:28Z",
+      "labels": [
+        "topic: canvas"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Check ImageData's pixel format before its dimensions\n\nThe `new ImageData(data, sw, sh, settings)` constructor computed the bytes per pixel from `settings[\"pixelFormat\"]` before checking that data's type matches it. A mismatch could therefore throw an \"IndexSizeError\" DOMException rather than an \"InvalidStateError\" one. Check the type first, as Chromium does.\n\nAlso use `<code>` for the enum values in these algorithms.\n\nTests: https://github.com/web-platform-tests/wpt/pull/65878.\n\nFixes #13347.\n\n- [x] At least two implementers are interested (and none opposed):\n   * WebKit\n   * Chromium (already matches)\n- [x] [Tests](https://github.com/web-platform-tests/wpt) are written and can be reviewed and commented upon at:\n   * https://github.com/web-platform-tests/wpt/pull/65878\n- [x] [Implementation bugs](https://github.com/whatwg/meta/blob/main/MAINTAINERS.md#handling-pull-requests) are filed:\n   * Chromium: N/A (already matches)\n   * Gecko: N/A (doesn't support `pixelFormat` yet)\n   * WebKit: https://bugs.webkit.org/show_bug.cgi?id=333554\n- [x] Corresponding [HTML AAM](https://w3c.github.io/html-aam/) & [ARIA in HTML](https://w3c.github.io/html-aria/) issues & PRs: N/A\n- [x] [MDN issue](https://github.com/whatwg/meta/blob/main/MAINTAINERS.md#handling-pull-requests) is filed: N/A\n- [x] The top of this comment includes a [clear commit message](https://github.com/whatwg/meta/blob/main/COMMITTING.md) to use.\n\n(See [WHATWG Working Mode: Changes](https://whatwg.org/working-mode#changes) f\n…(truncated)",
+      "files": [
+        "source (+23 -29)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 13242,
+      "title": "Reset form owners when form-associated elements and forms are moved",
+      "url": "https://github.com/whatwg/html/pull/13242",
+      "author": "lukewarlow",
+      "mergedAt": "2026-12-09T19:29:39Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Reset form owners when form-associated elements and forms are moved\n\nThe moving steps now reset the form owner of a moved form-associated element, as removing and inserting it would. So moving a control, or one of its ancestors, into, out of, or between forms with moveBefore() updates its form owner.\n\nThere is special handling for an element that the parser associated with a form that isn't its ancestor, which keeps its form owner if the form is moved along with it. To tell these cases apart, the moving steps now take the root of the moved subtree, which they also pass to the HTML element moving steps.\n\nThe new form element moving steps reset the form owner of each element the form owns that isn't moved along with it, as the form element removing steps do for removal.\n\nPart of addressing: https://github.com/whatwg/html/issues/13185\n\nDepends on https://github.com/whatwg/dom/pull/1519\n\nCustom-element reaction ordering, and disabledness updates; see https://github.com/whatwg/html/issues/13185.\n\n- [x] At least two implementers are interested (and none opposed):\n   * WebKit\n   * Chromium\n- [x] [Tests](https://github.com/web-platform-tests/wpt) are written and can be reviewed and commented upon at:\n   * https://github.com/web-platform-tests/wpt/pull/65048\n- [x] [Implementation bugs](https://github.com/whatwg/meta/blob/main/MAINTAINERS.md#handling-pull-requests) are filed:\n   * Chromium: https://issues.chromium.org/issues/584647624\n   * Gecko: https://bugzilla.mozilla.org/show_bug.c\n…(truncated)",
+      "files": [
+        "source (+26 -12)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 13146,
+      "title": "Update the contents of the select fallback button text element",
+      "url": "https://github.com/whatwg/html/pull/13146",
+      "author": "JinDX",
+      "mergedAt": "2026-12-10T08:53:17Z",
+      "labels": [
+        "topic: select"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Use string replace all to update the select fallback button text element with the selected option text.\n\nThe rendering section defines select fallback button text as a div element. The existing step assigns the string directly to the element reference instead of updating its contents.\n\nSpec: https://html.spec.whatwg.org/multipage/form-elements.html#clone-selected-option-into-select-button\n\n- [ ] At least two implementers are interested (and none opposed):\n   * …\n   * …\n- [ ] [Tests](https://github.com/web-platform-tests/wpt) are written and can be reviewed and commented upon at:\n   * …\n- [ ] [Implementation bugs](https://github.com/whatwg/meta/blob/main/MAINTAINERS.md#handling-pull-requests) are filed:\n   * Chromium: …\n   * Gecko: …\n   * WebKit: …\n   * Deno (only for timers, structured clone, base64 utils, channel messaging, module resolution, web workers, and web storage): …\n   * Node.js (only for timers, structured clone, base64 utils, channel messaging, and module resolution): …\n- [ ] Corresponding [HTML AAM](https://w3c.github.io/html-aam/) & [ARIA in HTML](https://w3c.github.io/html-aria/) issues & PRs:\n- [ ] [MDN issue](https://github.com/whatwg/meta/blob/main/MAINTAINERS.md#handling-pull-requests) is filed: …\n- [ ] The top of this comment includes a [clear commit message](https://github.com/whatwg/meta/blob/main/COMMITTING.md) to use.\n\n(See [WHATWG Working Mode: Changes](https://whatwg.org/working-mode#changes) for more details.)",
+      "files": [
+        "source (+2 -2)"
+      ],
+      "filesTotal": 1
+    }
+  ],
+  "errors": []
+}

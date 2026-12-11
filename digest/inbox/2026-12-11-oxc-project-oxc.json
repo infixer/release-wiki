@@ -1,0 +1,735 @@
+{
+  "kind": "repo",
+  "repo": "oxc-project/oxc",
+  "branch": "main",
+  "collectedAt": "2026-12-11T10:56:25Z",
+  "range": {
+    "from": "2026-12-09T04:32:50Z",
+    "to": "2026-12-11T10:56:25Z"
+  },
+  "maxPrs": 30,
+  "latest": {
+    "stable": {
+      "tag": "oxlint_v1.97.0",
+      "publishedAt": "2026-12-07T10:40:43Z",
+      "url": "https://github.com/oxc-project/oxc/releases/tag/oxlint_v1.97.0"
+    },
+    "prerelease": null
+  },
+  "releasesInRange": [],
+  "prs": [
+    {
+      "number": 31055,
+      "title": "fix(lexer): end only a bare yield at a line break before a closer",
+      "url": "https://github.com/oxc-project/oxc/pull/31055",
+      "author": "ShanonJackson",
+      "mergedAt": "2026-12-09T06:57:34Z",
+      "labels": [
+        "A-lexer"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "- yield followed by a line break ended its whole statement, even when the next token was a colon, comma or closer that continues the expression around the yield\n- The yield now completes as a value there, so the conditional, declaration list or group goes on\n\n### Example\n\nInput:\n\n```js\nfunction* g(){ x = a ? yield\n : {} / 2 /g }\n```\n\nBefore output:\n\n```text\n2:7 RegExp \"/ 2 /g\"\n```\n\nAfter output:\n\n```text\n2:7 Slash \"/\"\n2:11 Slash \"/\"\n```\n\nThe line break after yield ended the whole statement, so {} after the colon read as a block and the slash as a regex. V8 reads an object and division. No playground link, as the playground doesn't run oxc_lexer.",
+      "files": [
+        "crates/oxc_lexer/src/pipeline/disambiguate/context/step.rs (+17 -2)",
+        "crates/oxc_lexer/src/pipeline/disambiguate/context/tests.rs (+6 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 31056,
+      "title": "fix(lexer): end an export clause without from",
+      "url": "https://github.com/oxc-project/oxc/pull/31056",
+      "author": "ShanonJackson",
+      "mergedAt": "2026-12-09T07:09:24Z",
+      "labels": [
+        "A-lexer"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "- After export { x } the walk still expected an operand, so a let declaration on the next line read as the name let and the slash after its binding as division\n- The clause now ends the declaration unless from follows, on any line\n\n### Example\n\nInput:\n\n```js\nvar x;\nexport { x }\nlet y\n/re/g.test(s);\n```\n\nBefore output:\n\n```text\n4:1 Slash \"/\"\n4:4 Slash \"/\"\n```\n\nAfter output:\n\n```text\n4:1 RegExp \"/re/g\"\n```\n\nAfter the clause the walk still expected an operand, so let read as a name and the slash after y as division. V8 reads a declaration of y, then a regex. No playground link, as the playground doesn't run oxc_lexer.",
+      "files": [
+        "crates/oxc_lexer/src/pipeline/disambiguate/context/punct.rs (+20 -3)",
+        "crates/oxc_lexer/src/pipeline/disambiguate/context/tests.rs (+8 -0)",
+        "crates/oxc_lexer/src/pipeline/disambiguate/context/types.rs (+2 -2)"
+      ],
+      "filesTotal": 3
+    },
+    {
+      "number": 31057,
+      "title": "fix(lexer): continue import and export declarations across line breaks",
+      "url": "https://github.com/oxc-project/oxc/pull/31057",
+      "author": "ShanonJackson",
+      "mergedAt": "2026-12-09T07:20:13Z",
+      "labels": [
+        "A-lexer"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "- ASI ended an import or export declaration at a line break before from, inside its clause, or before with attributes, so the slash after the declaration read as division\n- Nothing ends these declarations before their specifier and attributes now; with opens attributes on any line (assert stays same-line) and no longer anchors a bounded walk, since the with statement anchors at its paren\n\n### Example\n\nInput:\n\n```js\nimport x\nfrom 'm'\n/re/g.test(s);\n```\n\nBefore output:\n\n```text\n3:1 Slash \"/\"\n3:4 Slash \"/\"\n```\n\nAfter output:\n\n```text\n3:1 RegExp \"/re/g\"\n```\n\nThe line break before from ended the import, so the slash after the module specifier read as division. V8 reads a regex. No playground link, as the playground doesn't run oxc_lexer.",
+      "files": [
+        "crates/oxc_lexer/src/pipeline/disambiguate/context/anchor.rs (+2 -1)",
+        "crates/oxc_lexer/src/pipeline/disambiguate/context/step.rs (+7 -2)",
+        "crates/oxc_lexer/src/pipeline/disambiguate/context/tests.rs (+10 -0)"
+      ],
+      "filesTotal": 3
+    },
+    {
+      "number": 31058,
+      "title": "fix(lexer): read words in import and export clauses as names",
+      "url": "https://github.com/oxc-project/oxc/pull/31058",
+      "author": "ShanonJackson",
+      "mergedAt": "2026-12-09T07:29:21Z",
+      "labels": [
+        "A-lexer"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "- Keywords used as names in a clause acted as keywords: in export * as default from, default set the case register, and function opened a function head\n- Every word in a clause but from is now a name\n\n### Example\n\nInput:\n\n```js\nexport * as default from 'm'\n/re/g.test(s);\n```\n\nBefore output:\n\n```text\n2:1 Slash \"/\"\n2:4 Slash \"/\"\n```\n\nAfter output:\n\n```text\n2:1 RegExp \"/re/g\"\n```\n\nHere default is a name, but the walk took it for the keyword and never saw 'm' end the declaration, so the slash read as division. V8 reads a regex. No playground link, as the playground doesn't run oxc_lexer.",
+      "files": [
+        "crates/oxc_lexer/src/pipeline/disambiguate/context/tests.rs (+7 -0)",
+        "crates/oxc_lexer/src/pipeline/disambiguate/context/words.rs (+12 -4)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 31059,
+      "title": "fix(lexer): read let before a reserved word as a name",
+      "url": "https://github.com/oxc-project/oxc/pull/31059",
+      "author": "ShanonJackson",
+      "mergedAt": "2026-12-09T07:38:04Z",
+      "labels": [
+        "A-lexer"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "- let followed by a line break and a reserved word such as this, new or in was read as a declaration, but no binding is a reserved word, so V8 reads the name let and inserts a semicolon\n\n### Example\n\nInput:\n\n```js\nlet\nthis\n/re/g.test(s);\n```\n\nBefore output:\n\n```text\n3:1 RegExp \"/re/g\"\n```\n\nAfter output:\n\n```text\n3:1 Slash \"/\"\n3:4 Slash \"/\"\n```\n\nNo binding can be a reserved word, so let is a name, a semicolon follows it, and the slash divides this. V8 reads division. No playground link, as the playground doesn't run oxc_lexer.",
+      "files": [
+        "crates/oxc_lexer/src/pipeline/disambiguate/context/tests.rs (+7 -0)",
+        "crates/oxc_lexer/src/pipeline/disambiguate/context/words.rs (+4 -2)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 31043,
+      "title": "refactor(minifier): remove redundant `init_is_var` guard in `try_fold_for`",
+      "url": "https://github.com/oxc-project/oxc/pull/31043",
+      "author": "camc314",
+      "mergedAt": "2026-12-09T07:55:05Z",
+      "labels": [
+        "A-minifier"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "",
+      "files": [
+        "crates/oxc_minifier/src/peephole/remove_dead_code.rs (+12 -26)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 31060,
+      "title": "fix(lexer): read let in a single-statement body as a name",
+      "url": "https://github.com/oxc-project/oxc/pull/31060",
+      "author": "ShanonJackson",
+      "mergedAt": "2026-12-09T07:55:06Z",
+      "labels": [
+        "A-lexer"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "- After if (a), a loop head, else, do or a label only a statement can follow, so in JavaScript let followed by a line break there is a name and a semicolon follows it, as V8 and test262 read it\n- A previous-token flag marks those positions, and a short scan back, only on this path, excludes the while (a) of a do-while with a block body, after which a declaration can follow\n- TypeScript keeps the declaration, as tsc does (with an error)\n\n### Example\n\nInput:\n\n```js\nif (a) let\nx\n/re/g.test(s);\n```\n\nBefore output:\n\n```text\n3:1 RegExp \"/re/g\"\n```\n\nAfter output:\n\n```text\n3:1 Slash \"/\"\n3:4 Slash \"/\"\n```\n\nOnly a statement can follow if (a), so let is a name, a semicolon follows it, and the slash divides x. V8 and test262 read it this way; tsc reads a declaration with an error, so TypeScript files are unchanged. No playground link, as the playground doesn't run oxc_lexer.",
+      "files": [
+        "crates/oxc_lexer/src/pipeline/disambiguate/context/punct.rs (+2 -0)",
+        "crates/oxc_lexer/src/pipeline/disambiguate/context/tests.rs (+10 -0)",
+        "crates/oxc_lexer/src/pipeline/disambiguate/context/walker.rs (+4 -0)",
+        "crates/oxc_lexer/src/pipeline/disambiguate/context/words.rs (+34 -4)"
+      ],
+      "filesTotal": 4
+    },
+    {"number":31045,"title":"refactor(minifier): deduplicate IIFE unwrapping in `substitute_iife_call`","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31037,"title":"refactor(minifier): remove redundant `s.handler` re-match in `try_fold_try`","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 31061,
+      "title": "fix(lexer): limit export default to the declaration right after it",
+      "url": "https://github.com/oxc-project/oxc/pull/31061",
+      "author": "ShanonJackson",
+      "mergedAt": "2026-12-09T08:05:06Z",
+      "labels": [
+        "A-lexer"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "- export default stayed in effect until the statement ended, so a function or class anywhere in the default expression, as in a conditional or parentheses, was read as a declaration\n- It now applies to the next token only, or to the function after an async\n\n### Example\n\nInput:\n\n```js\nexport default a ? function(){} / 2 /g : b;\n```\n\nBefore output:\n\n```text\n1:33 RegExp \"/ 2 /g\"\n```\n\nAfter output:\n\n```text\n1:33 Slash \"/\"\n1:37 Slash \"/\"\n```\n\nThe function in the conditional was read as the declaration of export default, so the slash read as a regex. V8 reads division. No playground link, as the playground doesn't run oxc_lexer.",
+      "files": [
+        "crates/oxc_lexer/src/pipeline/disambiguate/context/tests.rs (+8 -0)",
+        "crates/oxc_lexer/src/pipeline/disambiguate/context/walker.rs (+2 -2)",
+        "crates/oxc_lexer/src/pipeline/disambiguate/context/words.rs (+3 -3)"
+      ],
+      "filesTotal": 3
+    },
+    {
+      "number": 31062,
+      "title": "fix(lexer): apply decorators only to the class they decorate",
+      "url": "https://github.com/oxc-project/oxc/pull/31062",
+      "author": "ShanonJackson",
+      "mergedAt": "2026-12-09T08:13:44Z",
+      "labels": [
+        "A-lexer"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "- A pending decorator decided every later function or class until the statement ended, including those in its own arguments and in a decorated member's initializer, and a line break between an expression's decorator and its class ended the statement\n- A class expression's decorators now wait on their frame for the class right after them, a member's decide nothing, and a line break after them goes on\n\n### Example\n\nInput:\n\n```ts\nclass A { @dec x = function(){} / 2 /g }\n```\n\nBefore output:\n\n```text\n1:33 RegExp \"/ 2 /g\"\n```\n\nAfter output:\n\n```text\n1:33 Slash \"/\"\n1:37 Slash \"/\"\n```\n\nThe decorator on the member made the function in its initializer a declaration, so the slash read as a regex. tsc reads division. No playground link, as the playground doesn't run oxc_lexer.",
+      "files": [
+        "crates/oxc_lexer/src/pipeline/disambiguate/context/frame.rs (+2 -0)",
+        "crates/oxc_lexer/src/pipeline/disambiguate/context/punct.rs (+5 -9)",
+        "crates/oxc_lexer/src/pipeline/disambiguate/context/step.rs (+4 -0)",
+        "crates/oxc_lexer/src/pipeline/disambiguate/context/tests.rs (+9 -0)",
+        "crates/oxc_lexer/src/pipeline/disambiguate/context/walker.rs (+8 -4)",
+        "crates/oxc_lexer/src/pipeline/disambiguate/context/words.rs (+4 -10)"
+      ],
+      "filesTotal": 6
+    },
+    {
+      "number": 31063,
+      "title": "fix(lexer): read using declarations in JavaScript",
+      "url": "https://github.com/oxc-project/oxc/pull/31063",
+      "author": "ShanonJackson",
+      "mergedAt": "2026-12-09T08:22:06Z",
+      "labels": [
+        "A-lexer"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "- JavaScript lexes using as a name, so the walk never saw await using of of in a for head as a declaration and read the slash after it as division\n- The walk now reads the spelling as in TypeScript\n\n### Example\n\nInput:\n\n```js\nfor (await using of of /re/) {}\n```\n\nBefore output:\n\n```text\n1:24 Slash \"/\"\n1:27 Slash \"/\"\n```\n\nAfter output:\n\n```text\n1:24 RegExp \"/re/\"\n```\n\nThe walk saw using as a plain name and missed the declaration of a binding named of, so the slash after the second of read as division. V8 reads a regex. No playground link, as the playground doesn't run oxc_lexer.",
+      "files": [
+        "crates/oxc_lexer/src/pipeline/disambiguate/context/tests.rs (+6 -0)",
+        "crates/oxc_lexer/src/pipeline/disambiguate/context/words.rs (+9 -1)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 31039,
+      "title": "fix(react-compiler): hoist temporary declarations from value blocks and for initializers",
+      "url": "https://github.com/oxc-project/oxc/pull/31039",
+      "author": "camc314",
+      "mergedAt": "2026-12-09T10:24:25Z",
+      "labels": [
+        "A-react-compiler"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\n- Hoist compiler-generated temporary declarations out of value blocks (`ReactiveValue::SequenceExpression`) and `for`-loop initializers to a synthetic function-top `let` declaration so codegen emits assignment expressions instead of bailing out.\n- Preserve uppercase `TN` prefixes when hoisting promoted JSX tag temporaries so `<holder.Comp ... />` stays a component tag instead of turning into an intrinsic element.\n- Share `unique_identifiers` and temp-name counters across nested functions (`ox_codegen_inner_function`) to avoid temp name reuse across nesting levels.\n\n## Why\n\nMember update expressions (`++`/`--`) lowered through `bind_temporary` for JS `ToNumeric` semantics (and reused-operand / `promote_used_temporaries` lowerings) introduce `let`/`const` temporaries inside sequence expressions. Previously:\n\n- Value blocks (ternaries, logical arms, loop tests/updates) emitted `VariableDeclaration`s and skipped the component with Todo `Cannot declare variables in a value block`.\n- `for` initializers (`ox_codegen_for_init`) hit Invariant `Expected a variable declaration` when member updates appeared in the `for` header.\n\nDuring `rename_variables`, declarations whose pre-rename `IdentifierName` was `Promoted` are recorded on `Environment::promoted_declarations` so `ox_codegen_for_init` hoists only compiler temporaries while keeping user `let`/`const` loop declarations intact and folding preceding side-effect expressions into the declarator's initializer.\n\n## Example\n\nI\n…(truncated)",
+      "files": [
+        "crates/oxc_react_compiler/src/react_compiler_hir/environment.rs (+11 -0)",
+        "crates/oxc_react_compiler/src/react_compiler_reactive_scopes/codegen_reactive_function.rs (+255 -53)",
+        "crates/oxc_react_compiler/src/react_compiler_reactive_scopes/rename_variables.rs (+4 -1)",
+        "crates/oxc_react_compiler/fixtures/update-expression-member-to-numeric-in-for-init.js (+49 -0)",
+        "crates/oxc_react_compiler/fixtures/update-expression-member-to-numeric-in-loop-test.js (+28 -0)",
+        "crates/oxc_react_compiler/fixtures/update-expression-member-to-numeric-in-value-block.js (+25 -0)",
+        "crates/oxc_react_compiler/fixtures/update-expression-member-value-block-edge-cases.js (+53 -0)",
+        "crates/oxc_react_compiler/fixtures/update-expression-member-value-block-hoisting.js (+43 -0)",
+        "crates/oxc_react_compiler/tests/snapshots/update-expression-member-to-numeric-in-for-init.snap (+83 -0)",
+        "crates/oxc_react_compiler/tests/snapshots/update-expression-member-to-numeric-in-loop-test.snap (+59 -0)"
+      ],
+      "filesTotal": 13
+    },
+    {"number":31079,"title":"refactor(minifier): deduplicate `inject_optional_chaining_if_matched_inner`","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31080,"title":"refactor(minifier): extract function declaration inlining into dedicated module","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31036,"title":"refactor(minifier): simplify class property key substitution","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31081,"title":"refactor(minifier): avoid running boolean-context minimization twice on `!expr`","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31082,"title":"refactor(minifier): remove unreachable `Inequality` branches in `minimize_conditional_expression`","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31083,"title":"refactor(minifier): merge `&&` and `||` arms in `minimize_expression_in_boolean_context`","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31084,"title":"refactor(minifier): deduplicate operand handling in `minimize_loose_boolean`","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31085,"title":"refactor(minifier): deduplicate guard in `try_compress_identifier`","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 31086,
+      "title": "fix(minifier): remove broken operand filter in subtraction folding",
+      "url": "https://github.com/oxc-project/oxc/pull/31086",
+      "author": "camc314",
+      "mergedAt": "2026-12-09T11:13:01Z",
+      "labels": [
+        "A-minifier"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "The first `.filter(...)` in `BinaryOperator::Subtraction` checked `left.is_nan() || left.is_finite() || right.is_nan() || right.is_finite() || (small integer check)`. Because `is_finite()` was used instead of `is_infinite()`:\n\n- The trailing small-integer check was unreachable.\n- The filter already accepted every finite or `NaN` operand (with `folded_numeric_expression_is_shorter` guarding against longer float folds like `0.3 - 0.1`), and only rejected `±Infinity - ±Infinity`.\n\nRemoving the filter drops the dead integer check and cast lint suppression, and allows `±Infinity - ±Infinity` to fold:\n\n```js\n// Before\nx = 1 / 0 - 1 / 0;\nx = 1 / 0 - -1 / 0;\n\n// After\nx = NaN;\nx = 1 / 0;\n```",
+      "files": [
+        "crates/oxc_minifier/src/peephole/fold_constants/binary.rs (+6 -20)",
+        "crates/oxc_minifier/tests/peephole/fold_constants.rs (+4 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {"number":31087,"title":"refactor(minifier): deduplicate helpers in `remove_unused_expression`","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31088,"title":"refactor(minifier): merge mirrored `if`/`break` branches in `minimize_for_statement`","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31089,"title":"refactor(minifier): deduplicate `var` merging for `for-in` and `for-of`","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31090,"title":"refactor(minifier): remove redundant `!lval` check in `try_fold_and_or`","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31091,"title":"chore(minifier): remove unused `oxc_parser` dependency","hint":"other","release":"⏳ 未リリース","brief":true},
+    {"number":31092,"title":"refactor(minifier): merge `undefined` and `void 0` arms in `fold_call_expression`","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31093,"title":"refactor(minifier): avoid re-matching `e.right` in `try_compress_logical_expression_to_assignment_expression`","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 31073,
+      "title": "refactor(allocator): remove `FixedSizeAllocatorMetadata`",
+      "url": "https://github.com/oxc-project/oxc/pull/31073",
+      "author": "overlookmotel",
+      "mergedAt": "2026-12-09T12:43:13Z",
+      "labels": [
+        "A-linter",
+        "A-parser",
+        "A-cli",
+        "A-ast",
+        "A-ast-tools",
+        "L-js-plugins",
+        "A-allocator",
+        "A-napi"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Fixed-size allocators stored a `FixedSizeAllocatorMetadata` struct in an 8-byte slot at the end of the block, between `RawTransferMetadata` and `ChunkFooter`. It holds the allocator's ID, and the `is_double_owned` flag which records whether the block is currently shared with JS.\n\nSimplify the buffer layout by moving these 2 fields into `ChunkFooter`, and remove `FixedSizeAllocatorMetadata`.\n\n`ChunkFooter` has spare padding, so stays the same size.",
+      "files": [
+        "apps/oxlint/src-js/generated/constants.ts (+9 -9)",
+        "apps/oxlint/src-js/generated/deserialize.js (+1 -1)",
+        "apps/oxlint/src-js/package/parse.ts (+1 -1)",
+        "apps/oxlint/src/js_plugins/external_linter.rs (+18 -29)",
+        "crates/oxc_allocator/src/arena/create.rs (+3 -0)",
+        "crates/oxc_allocator/src/arena/fixed_size/mod.rs (+61 -4)",
+        "crates/oxc_allocator/src/arena/fixed_size/unix.rs (+5 -2)",
+        "crates/oxc_allocator/src/arena/fixed_size/windows.rs (+12 -9)",
+        "crates/oxc_allocator/src/arena/from_raw_parts.rs (+6 -1)",
+        "crates/oxc_allocator/src/arena/mod.rs (+19 -0)"
+      ],
+      "filesTotal": 28
+    },
+    {
+      "number": 31100,
+      "title": "fix(codegen): avoid double-parenthesizing pife function and arrow decorators",
+      "url": "https://github.com/oxc-project/oxc/pull/31100",
+      "author": "camc314",
+      "mergedAt": "2026-12-09T17:24:27Z",
+      "labels": [
+        "A-transformer",
+        "A-codegen"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Parenthesized function and arrow decorators such as `@(function() {})` and `@(() => {})` are parsed with `pife = true`. Because `Decorator::gen` wrapped any non-member decorator expression while `Function::gen` and `ArrowFunctionExpression::gen_expr` also wrap whenever `self.pife` is `true`, codegen emitted redundant double parentheses.\n\nSkip the outer wrap in `Decorator::gen` when `self.expression.without_parentheses()` is already a `pife` `FunctionExpression` or `ArrowFunctionExpression` (using `without_parentheses` so TypeScript casts like `@((function() {}) as any)` keep their outer parentheses).\n\n### Example\n\nInput:\n\n```js\n@(function() {\n\treturn 1;\n})\n@(() => 2)\nclass C {}\n```\n\nBefore:\n\n```js\n@((function() {\n\treturn 1;\n})) @((() => 2)) class C {}\n```\n\nAfter:\n\n```js\n@(function() {\n\treturn 1;\n}) @(() => 2) class C {}\n```\n\nThe decorator expression keeps a single pair of parentheses instead of emitting a duplicate pair from both `Decorator` and the `pife` function/arrow printer, and re-parsing + re-printing (`--twice`) is now idempotent.",
+      "files": [
+        "crates/oxc_codegen/src/gen.rs (+5 -1)",
+        "packages/codegen/src-js/print/class.ts (+5 -0)",
+        "crates/oxc_codegen/tests/integration/js.rs (+6 -0)",
+        "crates/oxc_codegen/tests/integration/ts.rs (+6 -0)",
+        "tasks/transform_conformance/snapshots/babel_exec.snap.md (+8 -8)"
+      ],
+      "filesTotal": 5
+    },
+    {"number":31012,"title":"perf(napi/parser): return plain object from eager raw transfer","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 31101,
+      "title": "feat(minifier): classify inline function expressions for pure call folding",
+      "url": "https://github.com/oxc-project/oxc/pull/31101",
+      "author": "camc314",
+      "mergedAt": "2026-12-09T18:17:58Z",
+      "labels": [
+        "A-minifier"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "`remove_unused_call_expression` and `remove_dead_code_call_expression` only looked up `FunctionSummary` for `Identifier` callees. Calling a literal `FunctionExpression` directly could not use the same purity / `returns_undefined` folding, so pure IIFEs with side-effectful arguments or pure default parameters were kept.\n\nThis extracts a shared `is_pure_function_params` helper and adds `classify_function_expression_summary` so both call folders classify inline `FunctionExpression` callees directly (skipped in `tree_shake_only` mode).\n\n### Example\n\nInput:\n\n```js\n(function(a) {\n\treturn a;\n})(sideEffect());\nconsole.log((function(a = 1) {})(sideEffect()));\n```\n\nBefore:\n\n```js\n(function(a) {\n\treturn a;\n})(sideEffect()), console.log((function(a = 1) {})(sideEffect()));\n```\n\nAfter:\n\n```js\nsideEffect(), console.log((sideEffect(), void 0));\n```\n\nThe unused pure IIFE drops while preserving its side-effectful argument, and the empty pure IIFE with a side-effect-free default parameter folds to `(sideEffect(), void 0)`.",
+      "files": [
+        "crates/oxc_minifier/src/peephole/remove_dead_code.rs (+51 -28)",
+        "crates/oxc_minifier/src/peephole/remove_unused_expression.rs (+13 -8)",
+        "crates/oxc_minifier/tests/peephole/remove_unused_expression.rs (+5 -1)"
+      ],
+      "filesTotal": 3
+    },
+    {"number":31013,"title":"perf(napi/parser, linter/plugins): pre-size arrays in raw transfer deserializers","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31017,"title":"perf(napi/parser, linter/plugins): inline primitive and Box helpers in raw transfer deserializers","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 31104,
+      "title": "feat(ecmascript): treat built-in static and prototype property reads as side-effect-free",
+      "url": "https://github.com/oxc-project/oxc/pull/31104",
+      "author": "camc314",
+      "mergedAt": "2026-12-09T20:53:54Z",
+      "labels": [
+        "A-minifier",
+        "A-ecmascript"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\n- Treat safe static and `.prototype` data property reads on standard built-ins (such as `Array.isArray` and `Array.prototype.indexOf`) as side-effect-free under default `PropertyReadSideEffects::All`, unblocking dead-code elimination and tree-shaking in downstream bundlers like Rolldown.\n\n```js\n// Input\nconst is_array = Array.isArray;\nconst index_of = Array.prototype.indexOf;\nconst includes = Array.prototype.includes;\nconst array_from = Array.from;\nconst array_prototype = Array.prototype;\n\n// Before: retained because Array / Array.prototype reads were treated as side-effectful\n// After: dropped by DCE\n```\n\n## Details\n\n- Expanded `is_known_global_property` and `is_known_global_property_deep` in `crates/oxc_ecmascript/src/side_effects/known_globals.rs` to cover standard built-in constructors and `.prototype` data properties (`Array`, `String`, `Function`, `RegExp`, `Map`, `Set`, `Promise`, `Date`, `Error` subclasses, `ArrayBuffer`, `DataView`, TypedArrays, `URL`, `URLSearchParams`, etc.), and added `BigInt64Array`/`BigUint64Array` to `KNOWN_GLOBAL_IDENTIFIERS`.\n- Excluded throwing, brand-checked, and legacy accessors so side effects are preserved (`Function.prototype.{arguments,caller}`, `Object.prototype.__proto__`, `Map.prototype.size`, `Set.prototype.size`, `Symbol.prototype.description`, `ArrayBuffer`/`DataView`/`%TypedArray%` prototype getters, `RegExp` static/prototype getters, `Error.prototype.stack`, `URL` prototype getters, and `URLSearchParams.prototype.si\n…(truncated)",
+      "files": [
+        "crates/oxc_ecmascript/src/side_effects/expressions.rs (+8 -9)",
+        "crates/oxc_ecmascript/src/side_effects/known_globals.rs (+268 -26)",
+        "crates/oxc_minifier/docs/ASSUMPTIONS.md (+10 -1)",
+        "crates/oxc_minifier/tests/ecmascript/may_have_side_effects.rs (+173 -2)",
+        "crates/oxc_minifier/tests/peephole/dead_code_elimination.rs (+29 -0)"
+      ],
+      "filesTotal": 5
+    },
+    {
+      "number": 31105,
+      "title": "feat(formatter): format Angular 22.3's `++` and `--`, and bump `oxc-htmlish-parser` to 0.0.17",
+      "url": "https://github.com/oxc-project/oxc/pull/31105",
+      "author": "leaysgur",
+      "mergedAt": "2026-12-10T00:53:52Z",
+      "labels": [
+        "A-cli",
+        "A-formatter",
+        "F-lang-js"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "This PR bumps `oxc-htmlish-parser` from 0.0.13 to 0.0.17 and formats Angular 22.3's `++` and `--` in templates.\n\n## Bump\n\nThe bump alone changes no output, and no code change in this repo is needed for it.\n\n- oxc-project/oxc-htmlish-parser#75: `++` and `--` are lexed as one operator, so a microsyntax like `*ngIf=\"a-- as c\"` ends its expression where Angular 22.3 does. The Angular oracle there now follows the latest `@angular/compiler` release, and the parser reports an expression error only where printing the expression as TS would change how Angular reads it.\n- oxc-project/oxc-htmlish-parser#73 (Astro spread children) and #76 (oracle bumps) change nothing this crate reads on `main`. Astro is not formatted here yet.\n\n## `++` and `--`\n\n`is_template_expression` now allows `UpdateExpression` on the same targets as `AssignmentExpression`: an identifier or a member. Before this, any code holding `++` or `--` printed as written, which was safe but left it unformatted.\n\n```html\n<button (click)=\"count++;total=count--\">Take</button>\n<button (click)=\"x = - -y\">Two minuses</button>\n\n<button (click)=\"count++; total = count--\">Take</button>\n<button (click)=\"x = -(-y)\">Two minuses</button>\n```\n\n- Angular 22.2 is still supported, and it reads the output the same way it read the input. Tokens are never joined: `- -y` becomes `-(-y)` and never `--y`, and `--count` stays as written.\n- An update outside an action is an error in Angular, but it prints the same as written (`{{ a++ }}`).\n- `a!++` \n…(truncated)",
+      "files": [
+        "Cargo.lock (+2 -2)",
+        "Cargo.toml (+1 -1)",
+        "crates/oxc_formatter/src/print/embedded/template_expressions.rs (+5 -0)",
+        "apps/oxfmt/conformance/fixtures/js-in-angular/update-formatted.component.html (+9 -0)",
+        "apps/oxfmt/conformance/fixtures/js-in-angular/update-formatted.component.html.snap.md (+31 -0)"
+      ],
+      "filesTotal": 5
+    },
+    {"number":31072,"title":"refactor(minifier): prune unused `traverse_context` files and helpers","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 31102,
+      "title": "feat(minifier): inline single-use function declarations in same scope",
+      "url": "https://github.com/oxc-project/oxc/pull/31102",
+      "author": "camc314",
+      "mergedAt": "2026-12-10T02:14:26Z",
+      "labels": [
+        "A-minifier"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "Stacked on #31101.\n\n## Summary\n\n- Replaces the assignment-only `inline_single_use_function_declaration` special case (`function a() {} b.a = a;`) in `crates/oxc_minifier/src/peephole/inline_function.rs` with a general single-use `FunctionDeclaration` inliner for same-scope expression references.\n- Converts eligible single-use declarations into `FunctionExpression`s (preserving `func.id` when `keep_names.function` is enabled), removes the declaration slot via an `EmptyStatement`, unregisters the declaration from symbol liveness, and transfers `func.pure` onto direct `CallExpression` / `NewExpression` callees.\n- Preserves `export default f` as not inlined, and leaves cross-scope references (blocks, `switch`, `catch`, class bodies, loops, nested functions/arrows), script-root / direct-eval / `manual_pure_functions` / sloppy Annex B bindings, `delete f`, and `{ __proto__ }` shorthand untouched.\n\n### Example\n\nInput ([playground for this example](https://playground.oxc.rs/?t=codegen&options=%7B%22run%22%3A%7B%22minify%22%3Atrue%7D%7D&code=function+helper%28x%29+%7B%0A%09return+x+%2B+1%3B%0A%7D%0Aexport+const+result+%3D+map%28items%2C+helper%29%3B%0A) — runs the released version):\n\n```js\nfunction helper(x) {\n\treturn x + 1;\n}\nexport const result = map(items, helper);\n```\n\nBefore output (`--mangle --nospace`, 58 B):\n\n```js\nfunction e(e){return e+1}export const result=map(items,e);\n```\n\nAfter output (`--mangle --nospace`, 55 B):\n\n```js\nexport const result=map(items,function(e){return e\n…(truncated)",
+      "files": [
+        "crates/oxc_minifier/src/peephole/inline_function.rs (+390 -117)",
+        "crates/oxc_minifier/src/peephole/minimize_statements.rs (+0 -3)",
+        "crates/oxc_minifier/src/peephole/mod.rs (+1 -0)",
+        "tasks/minsize/minsize.snap (+12 -12)",
+        "tasks/track_memory_allocations/allocs_minifier.yaml (+23 -23)",
+        "crates/oxc_minifier/tests/peephole/esbuild.rs (+1 -4)",
+        "crates/oxc_minifier/tests/peephole/fold_constants.rs (+1 -1)",
+        "crates/oxc_minifier/tests/peephole/inline.rs (+54 -38)",
+        "crates/oxc_minifier/tests/peephole/inline_function.rs (+359 -15)",
+        "crates/oxc_minifier/tests/peephole/inline_single_use_variable.rs (+9 -7)"
+      ],
+      "filesTotal": 18
+    },
+    {"number":31107,"title":"perf(minifier): allocate inline placeholder only when a function is placed","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 30913,
+      "title": "feat(formatter): write a host's markup in embedded JS, and print what the host masks as it wrote it",
+      "url": "https://github.com/oxc-project/oxc/pull/30913",
+      "author": "leaysgur",
+      "mergedAt": "2026-12-10T04:03:25Z",
+      "labels": [
+        "A-cli",
+        "A-formatter",
+        "F-lang-js",
+        "F-lang-css",
+        "F-lang-markdown"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "The next PRs in this stack format Astro, whose `{}` holds JS with markup in it (`{a && <b>…</b>}`). JS cannot parse that markup. A host that substitutes it after JS has formatted, as css-in-js does with `${}`, leaves JS laying out a stand-in of the wrong width: a member chain or a conditional breaks, or stays flat, by text that is not there.\n\nThis lets a host format its markup first and hand JS the IR, which JS writes while it builds its own, so every layout decision sees the real content.\n\n### The contract: `DispatchRequest::preformatted`\n\nThe host masks what JS cannot parse in the code it dispatches (a piece of markup as an element `<x/>` keeping its line breaks, an attribute as `x`, a text's `<` as `_`) and passes `Preformatted`:\n\n- `parts`: the host's IR for the node starting at each offset. The JSX printer writes it in place of the element or attribute there (`print/embedded/host_markup.rs`). No marker names a hole, so no name can leak into the output.\n- `runs`: where the code is in the host's source, copied runs and points where a node the host rewrites starts and ends. A node JS prints as written (a suppressed one) prints the host's source between where its ends map (`SourceRun::map_range`), so a `// prettier-ignore` keeps the markup as the user wrote it, whatever the host rewrote for JS.\n- `masked`: the texts the host masks, which a JSX text's words print as written.\n\n`format_to_ir` fails the part, which the host then prints as written, where a part would be lost (nei\n…(truncated)",
+      "files": [
+        "apps/oxfmt/src/core/embed/dispatcher.rs (+53 -2)",
+        "apps/oxfmt/src/core/embed/jsdoc_fence.rs (+1 -0)",
+        "crates/oxc_formatter/src/embed_context.rs (+35 -0)",
+        "crates/oxc_formatter/src/formatter/context/embedding.rs (+272 -0)",
+        "crates/oxc_formatter/src/formatter/context/mod.rs (+7 -94)",
+        "crates/oxc_formatter/src/formatter/mod.rs (+2 -0)",
+        "crates/oxc_formatter/src/lib.rs (+17 -5)",
+        "crates/oxc_formatter/src/parentheses/expression.rs (+23 -9)",
+        "crates/oxc_formatter/src/print/arrow_function_expression.rs (+6 -6)",
+        "crates/oxc_formatter/src/print/binary_like_expression.rs (+2 -3)"
+      ],
+      "filesTotal": 31
+    },
+    {
+      "number": 31108,
+      "title": "fix(formatter_htmlish): keep an element of glued comments on one line where Prettier breaks its items",
+      "url": "https://github.com/oxc-project/oxc/pull/31108",
+      "author": "leaysgur",
+      "mergedAt": "2026-12-10T04:03:26Z",
+      "labels": [
+        "A-cli",
+        "A-formatter",
+        "F-lang-htmlish"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "In a `.html` file (and in Vue, Angular and Astro's `html` / `none`), an element holding only comments printed with its line breaks inside its tags, where Prettier forces its children onto lines of their own: `ul`, `ol`, `select`, `html`, `head`, a table and `body`.\n\n### Example\n\nInput (`.html`, default options):\n\n```html\n<ul></ul>\n<table></table>\n<select></select>\n<div></div>\n```\n\nBefore output:\n\n```html\n<ul\n  ></ul\n>\n<table\n  ></table\n>\n<select\n  ></select\n>\n<div></div>\n```\n\nAfter output:\n\n```html\n<ul></ul>\n<table></table>\n<select></select>\n<div></div>\n```\n\nSuch an element keeps its edges glued so that it still matches `:empty` (`DIVERGENCES.md#comment-only-element-edges`, `semantics`), so Prettier's `<ul>⏎  ⏎</ul>` is not an option. The line breaks Prettier forces between the items of these elements went into the tags instead. The element has no items, so it now prints as a `div` does: on one line where it fits, in the borrowed form where it does not. The playground cannot show this: it does not format HTML.\n\nUnchanged:\n\n- `htmlWhitespaceSensitivity: strict`, where Prettier itself prints `<ul⏎  ><li>a</li></ul⏎>`, and `ignore`.\n- An element with whitespace or other children in it (`<ul>  </ul>`, `<ul><li>a</li></ul>`), which prints as in Prettier.\n\n### What changes\n\n- The builder records the fact once per element (`Facts::glued_comments`). The printer reads it to skip the forced breaks, and each child's sensitivity reads it too, where it used to scan its siblings.\n- `commen\n…(truncated)",
+      "files": [
+        "apps/oxfmt/conformance/download-externals.ts (+20 -0)",
+        "apps/oxfmt/conformance/run_live.ts (+7 -0)",
+        "apps/oxfmt/AGENTS.md (+6 -6)",
+        "apps/oxfmt/DIVERGENCES.md (+467 -0)",
+        "apps/oxfmt/conformance/fixtures/astro/compress-html/attribute-values.astro (+2 -0)",
+        "apps/oxfmt/conformance/fixtures/astro/compress-html/attribute-values.astro.snap.md (+17 -0)",
+        "apps/oxfmt/conformance/fixtures/astro/compress-html/expression-comments.astro (+16 -0)",
+        "apps/oxfmt/conformance/fixtures/astro/compress-html/expression-comments.astro.snap.md (+54 -0)",
+        "apps/oxfmt/conformance/fixtures/astro/compress-html/glued-text.astro (+3 -0)",
+        "apps/oxfmt/conformance/fixtures/astro/compress-html/glued-text.astro.snap.md (+38 -0)"
+      ],
+      "filesTotal": 283
+    },
+    {
+      "number": 31109,
+      "title": "fix(formatter_htmlish): keep Astro's line break after `<pre>` before a `{}`, and a user element named as the host's children",
+      "url": "https://github.com/oxc-project/oxc/pull/31109",
+      "author": "leaysgur",
+      "mergedAt": "2026-12-10T04:21:27Z",
+      "labels": [
+        "A-cli",
+        "A-formatter",
+        "F-lang-htmlish"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Two fixes in Astro's markup. The playground cannot show either: its released oxfmt formats `.astro` through `prettier-plugin-astro`, not natively.\n\n### The line break after `<pre>` before a `{}`\n\nInput (`.astro`, default options; every `compressHTML` mode alike):\n\n```astro\n<pre>\n{value}\n</pre>\n```\n\nBefore output:\n\n```astro\n<pre\n  >{value}\n</pre>\n```\n\nAfter output:\n\n```astro\n<pre>\n{value}\n</pre>\n```\n\nThe parser drops the line break after `<pre>`, as HTML does. A `{}` first child was then glued to the start tag, so the line break went into the tag. But Astro's compiler keeps it in the HTML it renders (`@astrojs/compiler-rs`'s `transform`, in all three modes):\n\n```text\n<pre>⏎{value}⏎</pre>   → <pre>⏎${value}⏎</pre>\n<pre⏎  >{value}⏎</pre> → <pre>${value}⏎</pre>\n```\n\nSo the output compiled to other static HTML (rule 1 of \"What Astro reads\" in htmlish's AGENTS.md). It also rendered differently when `value` starts with a line break: the browser then dropped that one instead. The line break now prints as written. `prettier-plugin-astro` prints it so too. A `<pre>{value}</pre>` written on one line is unchanged.\n\n### A user element named `oxfmt_js_children`\n\nInput (`.astro`, default options):\n\n```astro\n<div><oxfmt_js_children>hello</oxfmt_js_children></div>\n{a && <oxfmt_js_children>x</oxfmt_js_children>}\n```\n\nBefore output:\n\n```astro\n<div>\n  hello\n</div>\n{a && x}\n```\n\nAfter output:\n\n```astro\n<div>\n  <oxfmt_js_children>hello</oxfmt_js_children>\n</div>\n{a && <oxfmt_js_children>x</oxfmt_j\n…(truncated)",
+      "files": [
+        "crates/oxc_formatter_htmlish/src/print/astro/jsx.rs (+7 -2)",
+        "crates/oxc_formatter_htmlish/src/print/element.rs (+4 -1)",
+        "crates/oxc_formatter_htmlish/src/tree/build/mod.rs (+8 -0)",
+        "apps/oxfmt/conformance/fixtures/astro/jsx/host-children-name.astro (+2 -0)",
+        "apps/oxfmt/conformance/fixtures/astro/jsx/host-children-name.astro.snap.md (+19 -0)",
+        "apps/oxfmt/conformance/fixtures/astro/jsx/pre-leading-line-break.astro (+10 -0)",
+        "apps/oxfmt/conformance/fixtures/astro/jsx/pre-leading-line-break.astro.snap.md (+36 -0)",
+        "crates/oxc_formatter_htmlish/AGENTS.md (+1 -1)",
+        "crates/oxc_formatter_htmlish/DIVERGENCES.md (+1 -0)",
+        "crates/oxc_formatter_htmlish/tests/fixtures/astro/compress-html/pre-leading-line-break.astro (+10 -0)"
+      ],
+      "filesTotal": 11
+    },
+    {
+      "number": 31113,
+      "title": "feat(oxfmt): bump prettier to 3.10.2 and prettier-plugin-svelte to 4.2.0",
+      "url": "https://github.com/oxc-project/oxc/pull/31113",
+      "author": "leaysgur",
+      "mergedAt": "2026-12-10T04:55:08Z",
+      "labels": [
+        "A-cli",
+        "A-formatter",
+        "F-lang-js"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "Bumps the Prettier and plugin versions oxfmt bundles, the outputs its conformance compares against.\n\n### What changes\n\n- `prettier` 3.10.1 → 3.10.2, `prettier-plugin-svelte` 4.1.1 → 4.2.0. The conformance externals follow these versions (`download-externals.ts`).\n- devDependencies: `svelte` ^5.60.2, `@astrojs/compiler-rs` ^0.5.3, `execa` ^10.2.1, `vscode-languageserver-protocol` ^3.18.7, `vscode-languageserver-textdocument` ^1.0.16.\n- `pnpm-workspace.yaml`: drop `prettier` from `minimumReleaseAgeExclude`.\n\n### Prettier 3.10.2 and `crates/oxc_formatter/DIVERGENCES.md#suppressed-terminator-per-semi`\n\nPrettier now prints the `;` of a suppressed statement or class property per `semi` (prettier/prettier#20557). That is this entry's rule. 3 conformance files the entry listed now pass and are removed from it: `js/ignore/issue-11077.js`, `markdown/markdown/real-world-case.md` and plugin-astro's `other/prettier-ignore-js` (live, Prettier run on the spot).\n\nThe entry now covers only what still differs:\n\n- TS declarations (type aliases, `declare function`s, abstract methods, index signatures): Prettier still prints them whole, `;` included, under both `semi` values. Ours follows `semi`. The example now shows these.\n- The 2 tests 3.10.2 added, now listed in `Conformance:`:\n  - `js/ignore/semi/class-property-without-semicolon.js`: ours adds a missing `;` after a comment that ends the content (`c /* comment */;`), where Prettier puts it before the comment (`c; /* comment */`).\n  - `js/igno\n…(truncated)",
+      "files": [
+        "apps/oxfmt/package.json (+7 -7)",
+        "pnpm-lock.yaml (+77 -77)",
+        "pnpm-workspace.yaml (+0 -1)",
+        "apps/oxfmt/conformance/snapshots/diffs/astro/externals__plugin-astro__other__prettier-ignore-js__input.astro.md (+0 -60)",
+        "apps/oxfmt/conformance/snapshots/live.snap.md (+3 -5)",
+        "apps/oxfmt/conformance/snapshots/prettier.snap.md (+8 -7)",
+        "crates/oxc_formatter/DIVERGENCES.md (+23 -20)",
+        "crates/oxc_formatter/tests/fixtures/ts/semicolons/suppressed-class-member.ts (+1 -1)",
+        "crates/oxc_formatter/tests/fixtures/ts/semicolons/suppressed-class-member.ts.snap (+5 -5)"
+      ],
+      "filesTotal": 9
+    },
+    {"number":31116,"title":"docs(ast_tools): document why each formatter generator list holds its nodes","hint":"other","release":"⏳ 未リリース","brief":true},
+    {"number":30004,"title":"perf(minifier): update read counts as soon as references are dropped","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31120,"title":"perf(minifier): remove unused declarations using same-pass reference counts","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 30648,
+      "title": "fix(minifier): request another pass after in-place peephole rewrites",
+      "url": "https://github.com/oxc-project/oxc/pull/30648",
+      "author": "Dunqing",
+      "mergedAt": "2026-12-10T15:45:12Z",
+      "labels": [
+        "A-minifier"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "_Requested by **Dunqing** · [project thread](https://claude.ai/code/project/chan_01W9AY21FEWcBbb9DtKdaJ2Y?thread=cmsg_01W9AY21FEWcBbb9DtKdaJ2YTa5AkJfmrxLTSNy9YJvZih)_\n\nSeveral peephole rewrites changed the AST in place without recording a change. When one of them was the only change in a pass, the fixed-point loop stopped without revisiting the rewritten tree, and the run reported one iteration fewer than it took. Output on real code is unchanged: 21,508 files (the SWC minifier test inputs and npm packages, `--mangle --nospace`) print the same on the merge base and on this branch. This is a prerequisite for a debug check that a pass reporting no change really made none.\n\nThe affected rewrites are the equality operand swap, `===`/`!==` to `==`/`!=`, the inverted conditional test, the arrow body unwrap, the unused catch binding, empty `finally`, an empty `else` (`else;` and `else {}`), the empty static block, `yield void 0`, `new Uint8Array(0)`, `{ a: a }` to `{ a }`, and setting `pure` on calls and `new` expressions. Each now calls `ctx.notice_change()`, or `ctx.drop_expression` for the dropped `yield` argument. Normalize records the `pure` change inside its setters rather than comparing the flag around each call, which cost about 0.1% compress instructions.\n\n### Example\n\n`in_place_rewrites_request_another_pass` covers each rewrite. For `x(1 == y)`, the pass that swaps the operands is now followed by a pass that finds nothing, so the run reports 1 iteration instead of 0.\n\n### \n…(truncated)",
+      "files": [
+        "crates/oxc_minifier/src/peephole/minimize_conditional_expression.rs (+1 -0)",
+        "crates/oxc_minifier/src/peephole/minimize_conditions.rs (+2 -0)",
+        "crates/oxc_minifier/src/peephole/minimize_statements.rs (+13 -9)",
+        "crates/oxc_minifier/src/peephole/mod.rs (+3 -3)",
+        "crates/oxc_minifier/src/peephole/normalize.rs (+6 -2)",
+        "crates/oxc_minifier/src/peephole/remove_dead_code.rs (+8 -1)",
+        "crates/oxc_minifier/src/peephole/substitute_alternate_syntax.rs (+31 -11)",
+        "crates/oxc_minifier/tests/peephole/compression_pass.rs (+67 -0)"
+      ],
+      "filesTotal": 8
+    },
+    {"number":31139,"title":"refactor(allocator): rename `Mmap` to `VirtualMemory`","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31144,"title":"docs(allocator): document methods of `VirtualMemory` implementation for Miri","hint":"other","release":"⏳ 未リリース","brief":true},
+    {"number":31149,"title":"refactor(allocator): add `VirtualMemory::trim` method","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 31155,
+      "title": "fix(allocator): fix clippy warnings on 32-bit and big-endian systems",
+      "url": "https://github.com/oxc-project/oxc/pull/31155",
+      "author": "overlookmotel",
+      "mergedAt": "2026-12-11T03:46:39Z",
+      "labels": [
+        "A-allocator"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Fix Clippy errors in `oxc_allocator` when run on 32-bit or big-endian systems.\n\nAlso, simplify the code a bit using `cfg_select!` macro.",
+      "files": [
+        "crates/oxc_allocator/src/pool/mod.rs (+12 -9)",
+        "crates/oxc_allocator/tests/arena/main.rs (+0 -1)",
+        "crates/oxc_allocator/tests/arena/tests.rs (+1 -0)"
+      ],
+      "filesTotal": 3
+    },
+    {
+      "number": 31119,
+      "title": "fix(formatter_css/scss): print a comment inside an interpolation once, inside its braces",
+      "url": "https://github.com/oxc-project/oxc/pull/31119",
+      "author": "leaysgur",
+      "mergedAt": "2026-12-11T05:31:34Z",
+      "labels": [
+        "A-formatter",
+        "F-lang-css"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "A comment inside an SCSS interpolation `#{...}` was printed twice: once inside the braces, and again later (before the `{` of an at-rule, before the `;` of a declaration, inside a function's arguments).\nDebug builds panic instead, at the assertion in `write_comments_before_block` (`unclaimed prelude comment moved before the block`).\n\n### Example\n\nInput:\n\n```scss\n@font-palette-values --palette-#{/* expression */$name}{font-family:\"Bixa\"}\n\n@property #{ /* inside */ $name } // before block\n{syntax:\"*\";inherits:false}\n```\n\nBefore output (`f24f40a`, release build):\n\n```scss\n@font-palette-values --palette-#{/* expression */$name}\n/* expression */ {\n  font-family: \"Bixa\";\n}\n\n@property #{ /* inside */ $name }\n/* inside */\n// before block\n{\n  syntax: \"*\";\n  inherits: false;\n}\n```\n\nAfter output:\n\n```scss\n@font-palette-values --palette-#{/* expression */$name} {\n  font-family: \"Bixa\";\n}\n\n@property #{ /* inside */ $name } // before block\n{\n  syntax: \"*\";\n  inherits: false;\n}\n```\n\nOutputs from `cargo run --release -p oxc_formatter_css --example css_formatter` (print width 80).\nNo playground link: playground.oxc.rs does not run the CSS/SCSS formatter.\n\n### Cause\n\nComments are not attached to the AST; each printer claims the comments inside what it prints (`AGENTS.md` \"Comments\").\nMany printers write a node as its source slice and did not claim the comments in it, so a later flush printed them again:\nat-rule preludes (`@property` and friends, `@keyframes`, `@layer`, `@media`, `@custom-media\n…(truncated)",
+      "files": [
+        "crates/oxc_formatter_css/src/print/at_rule.rs (+21 -40)",
+        "crates/oxc_formatter_css/src/print/scss.rs (+1 -3)",
+        "crates/oxc_formatter_css/src/print/selector.rs (+1 -2)",
+        "crates/oxc_formatter_css/src/print/statement.rs (+3 -2)",
+        "crates/oxc_formatter_css/src/print/value.rs (+66 -19)",
+        "crates/oxc_formatter_css/tests/fixtures/format/scss/interpolation-comments.scss (+38 -0)",
+        "crates/oxc_formatter_css/tests/fixtures/format/scss/interpolation-comments.scss.snap (+207 -0)",
+        "crates/oxc_formatter_css/tests/fixtures/format/scss/unary-operand-comment.scss (+6 -0)",
+        "crates/oxc_formatter_css/tests/fixtures/format/scss/unary-operand-comment.scss.snap (+33 -0)"
+      ],
+      "filesTotal": 9
+    },
+    {
+      "number": 31156,
+      "title": "fix(formatter_css): keep an unquoted url's escaped or non-ASCII tail, and indent an operand after a `//`",
+      "url": "https://github.com/oxc-project/oxc/pull/31156",
+      "author": "leaysgur",
+      "mergedAt": "2026-12-11T05:52:59Z",
+      "labels": [
+        "A-formatter",
+        "F-lang-css"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Small consistency fixes found while working on this stack, kept apart from it.\n\nStacked on #31154.\n\n### Example\n\nInput:\n\n```scss\na {\n  b: url(x\\ );\n  c: url(x );\n  line: -// c\n    foo(1);\n}\n```\n\n(`c`'s url ends with U+00A0, a no-break space.)\n\nBefore output (#31154 head):\n\n```scss\na {\n  b: url(x\\);\n  c: url(x);\n  line: -// c\n  foo(1);\n}\n```\n\nAfter output:\n\n```scss\na {\n  b: url(x\\ );\n  c: url(x );\n  line: -// c\n    foo(1);\n}\n```\n\nOutputs from `cargo run -p oxc_formatter_css --example css_formatter` (print width 80).\nNo playground link: playground.oxc.rs does not run the CSS/SCSS formatter.\n\n- `b`: trimming the escaped space left the `\\` escaping the `)`, so the url ran past it.\n- `c`: css-syntax counts only ASCII whitespace as padding; a non-ASCII space ending an unquoted url is part of it, and `str::trim` removed it.\n- `line`: the operand continues one level in after the `//`, as an operation's continuation does (`DIVERGENCES.md#line-comment-continuation-indent`).\n\nPrettier for comparison:\n\n```scss\na {\n  b: url(x\\);\n  c: url(x);\n  line: -// c\n    foo(1);\n}\n```\n\n`b` and `c` are recorded as `DIVERGENCES.md#url-escaped-space` (semantics); `line` matches.\n\n### Changes\n\n- `trim_url_padding`: an unquoted url's contents lose ASCII padding only, and keep an escaped whitespace at the end.\n- A unary operand led by a `//` prints inside an `indent`.\n- Docs (the crate's `AGENTS.md`): a table of the comment claim helpers (`flush_value_comments`, `flush_trailing_value_comments`, `flush_pare\n…(truncated)",
+      "files": [
+        "crates/oxc_formatter_css/src/print/value.rs (+49 -21)",
+        "crates/oxc_formatter_css/AGENTS.md (+13 -0)",
+        "crates/oxc_formatter_css/DIVERGENCES.md (+29 -1)",
+        "crates/oxc_formatter_css/tests/fixtures/format/css/comment-gaps-raw-minus.css (+2 -0)",
+        "crates/oxc_formatter_css/tests/fixtures/format/css/comment-gaps-raw-minus.css.snap (+25 -0)",
+        "crates/oxc_formatter_css/tests/fixtures/format/css/url-escaped-space.css (+7 -0)",
+        "crates/oxc_formatter_css/tests/fixtures/format/css/url-escaped-space.css.snap (+36 -0)",
+        "crates/oxc_formatter_css/tests/fixtures/format/scss/unary-operand-comment.scss (+3 -0)",
+        "crates/oxc_formatter_css/tests/fixtures/format/scss/unary-operand-comment.scss.snap (+9 -0)"
+      ],
+      "filesTotal": 9
+    },
+    {"number":31157,"title":"chore(formatter_htmlish,formatter_markdown): bump `oxc-htmlish-parser` to 0.0.18 and `oxc-markdown-parser` to 0.0.6","hint":"other","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 31158,
+      "title": "fix(formatter_markdown): restart line width after a hard break",
+      "url": "https://github.com/oxc-project/oxc/pull/31158",
+      "author": "leaysgur",
+      "mergedAt": "2026-12-11T07:02:12Z",
+      "labels": [
+        "A-cli",
+        "A-formatter",
+        "F-lang-markdown"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Under `proseWrap: always`, the line after a hard break (`  ` two spaces or `\\`) was wrapped as if it continued the line before the break. When that line overflowed, the next line broke right after its first word; when it did not, two words that do not fit stayed on one line.\n\nThe hard break was fill content, so the fill measured the line before the break and the first word after it as one item. It is now a fill separator (`Sep::HardLine` / new `Sep::LiteralLine`), so the next line is measured from its own start.\n\nThis follows prettier/prettier#20724 (fixing prettier/prettier#20723), merged on Prettier `main` but not released yet. The pinned Prettier (3.10.2) already does this in setext headings, while ours did not, so headings now match the pin too.\n\n### Example\n\nInput (`proseWrap: always`, `printWidth: 80`):\n\n```md\n[Lorem ipsum dolor sit amet consectetur](https://example.com/some/long/path?name=foo)\\\nThis is the new line.\n\na\\\nvery-very-very-very-very-very-very-very-very-very-long-word very-very-very-very-very-very-very-very-very-very-long-word\n```\n\nBefore output:\n\n```md\n[Lorem ipsum dolor sit amet consectetur](https://example.com/some/long/path?name=foo)\\\nThis\nis the new line.\n\na\\\nvery-very-very-very-very-very-very-very-very-very-long-word very-very-very-very-very-very-very-very-very-very-long-word\n```\n\nAfter output:\n\n```md\n[Lorem ipsum dolor sit amet consectetur](https://example.com/some/long/path?name=foo)\\\nThis is the new line.\n\na\\\nvery-very-very-very-very-very-very-very-\n…(truncated)",
+      "files": [
+        "crates/oxc_formatter_markdown/src/print/inline.rs (+7 -7)",
+        "crates/oxc_formatter_markdown/src/print/link.rs (+3 -3)",
+        "crates/oxc_formatter_markdown/src/print/parts.rs (+14 -17)",
+        "apps/oxfmt/conformance/snapshots/prettier.snap.md (+3 -1)",
+        "crates/oxc_formatter_markdown/DIVERGENCES.md (+27 -0)",
+        "crates/oxc_formatter_markdown/tests/fixtures/markdown/prose-wrap/hard-break-next-line.md (+11 -0)",
+        "crates/oxc_formatter_markdown/tests/fixtures/markdown/prose-wrap/hard-break-next-line.md.snap (+108 -0)"
+      ],
+      "filesTotal": 7
+    },
+    {
+      "number": 25589,
+      "title": "perf(minifier): reduce redundant fixed-point scans",
+      "url": "https://github.com/oxc-project/oxc/pull/25589",
+      "author": "mizchi",
+      "mergedAt": "2026-12-11T07:16:10Z",
+      "labels": [
+        "A-minifier"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "I became interested in Oxc and used profiler output to look for opportunities for mechanical performance improvements; I may be missing some broader roadmap or architectural context, so please let me know if this direction conflicts with it.\n\n## Summary\n\nThe compressor previously needed another full AST pass when removing a reference made a declaration unused.\n\nThis PR tracks removed references within the current pass and adds symbols to a dirty worklist when their last live reference disappears. Only matching declarations are revisited, allowing dead declaration chains to collapse without another full traversal.\n\n```mermaid\nflowchart TD\n    A[Full AST traversal] --> B[Record removed references]\n    B --> C[Enqueue symbols that became unused]\n    C --> D{Dirty worklist empty?}\n    D -- No --> E[Revisit matching declarations]\n    E --> F[Drop newly unused declarations]\n    F --> G[Record references removed from initializers]\n    G --> C\n    D -- Yes --> H[Finish pass]\n    H --> I{More AST changes?}\n    I -- Yes --> A\n    I -- No --> J[Fixed point]\n```\n\nThe worklist is keyed by statement rather than by symbol, because one `retain_mut` already retries every declarator of a statement. Indices are collected per round, sorted and deduplicated, so a statement is scanned once per round and revisited only when a later removal dirties one of its symbols again. The round buffer lives in `MinifierState`, so its capacity is reused across statement lists instead of costing an arena allocat\n…(truncated)",
+      "files": [
+        "crates/oxc_minifier/src/compression_pass.rs (+1 -0)",
+        "crates/oxc_minifier/src/peephole/minimize_statements.rs (+136 -2)",
+        "crates/oxc_minifier/src/state.rs (+27 -1)",
+        "crates/oxc_minifier/src/symbol_state.rs (+4 -3)",
+        "crates/oxc_minifier/src/symbol_value.rs (+3 -1)",
+        "crates/oxc_minifier/src/traverse_context/dropped_subtree_collector.rs (+4 -2)",
+        "tasks/track_memory_allocations/allocs_minifier.yaml (+17 -17)",
+        "crates/oxc_minifier/tests/peephole/compression_pass.rs (+39 -0)"
+      ],
+      "filesTotal": 8
+    },
+    {"number":31133,"title":"refactor(minifier): name the pass, span and call site in semantic oracle failures","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31159,"title":"perf(formatter_css): bump oxc-css-parser to 0.0.29, and read raw text from the source","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31160,"title":"refactor(formatter_json): detect array holes by `Elision` instead of source text","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31161,"title":"docs(formatter): trim restated code and stale facts from AGENTS.md files","hint":"other","release":"⏳ 未リリース","brief":true},
+    {"number":30759,"title":"perf(oxlint,oxfmt): read only the requested Vite+ settings","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 29313,
+      "title": "fix(transformer/object-rest-spread): keep `var` in for loop heads",
+      "url": "https://github.com/oxc-project/oxc/pull/29313",
+      "author": "ashokram-si",
+      "mergedAt": "2026-12-11T10:05:38Z",
+      "labels": [
+        "A-transformer"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Fixes #29255\n\nLowering object rest in `for (var { a, ...b } of c)` moves the pattern into the loop body. It was always moved as `let`, and the bindings' symbols were moved into the body's scope. So `a` and `b`, which belong to the enclosing function, became block-scoped, and `console.log(a, b)` after the loop threw a ReferenceError.\n\n### Example\n\nInput ([playground for this example](https://playground.oxc.rs/?options=%7B%22run%22%3A%7B%22lint%22%3Afalse%2C%22formatter%22%3Afalse%2C%22transform%22%3Atrue%2C%22compress%22%3Afalse%7D%2C%22parser%22%3A%7B%22extension%22%3A%22js%22%7D%2C%22transformer%22%3A%7B%22target%22%3A%22es2017%22%7D%7D&code=for+%28var+%7B+a%2C+...b+%7D+of+%5B%7B+a%3A+1%2C+c%3A+2+%7D%5D%29%3B%0Aconsole.log%28a%2C+b%29%3B%0A)):\n\n```js\nfor (var { a, ...b } of [{ a: 1, c: 2 }]);\nconsole.log(a, b);\n```\n\n`cargo run -p oxc_transformer --example transformer 29313.js --target es2017`, then the output run with Node (with a small `babelHelpers.objectWithoutProperties` stub, as the example leaves the helper unbundled). The playground runs the released version of Oxc, so it shows the output before this change.\n\nBefore output (main at d59aa8e12):\n\n```js\nconst _excluded = [\"a\"];\nfor (var _ref of [{\n  a: 1,\n  c: 2\n}]) {\n  let { a } = _ref, b = babelHelpers.objectWithoutProperties(_ref, _excluded);\n}\nconsole.log(a, b);\n```\n\n```text\nconsole.log(a, b);\n            ^\nReferenceError: a is not defined\n```\n\nAfter output (this branch at 9f41dc2b9):\n\n```js\nconst _excluded = [\"a\"];\n\n…(truncated)",
+      "files": [
+        "crates/oxc_transformer/src/es2018/object_rest_spread.rs (+58 -28)",
+        "tasks/transform_conformance/overrides/babel-plugin-transform-object-rest-spread/test/fixtures/object-rest/for-x/output.js (+1 -1)",
+        "tasks/transform_conformance/snapshots/oxc.snap.md (+1 -1)",
+        "tasks/transform_conformance/tests/babel-plugin-transform-object-rest-spread/test/fixtures/oxc/for-of-var-binding/input.js (+30 -0)",
+        "tasks/transform_conformance/tests/babel-plugin-transform-object-rest-spread/test/fixtures/oxc/for-of-var-binding/output.js (+50 -0)"
+      ],
+      "filesTotal": 5
+    },
+    {
+      "number": 30939,
+      "title": "fix(linter/eslint/no-unused-vars): keep referenced catch parameters in fixes",
+      "url": "https://github.com/oxc-project/oxc/pull/30939",
+      "author": "magurotuna",
+      "mergedAt": "2026-12-11T10:17:19Z",
+      "labels": [
+        "A-linter"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "`no-unused-vars` reports a catch parameter that is never used, for example `catch (error) { error = null; }`. Its suggestion fix deletes `(error)`, even when the parameter still has references. Then those references go to an outer variable or a global, so the fix changes behavior.\n\n### Example\n\nInput (`example.mjs`):\n\n```js\ntry {\n  throw new Error(\"boom\");\n} catch (error) {\n  error = null;\n}\nconsole.log(\"done\");\n```\n\nCommand: `oxlint -A all -D no-unused-vars --fix-suggestions example.mjs`, then `node example.mjs`.\n\nBefore PR:\n\n```text\n$ cat example.mjs\ntry {\n  throw new Error(\"boom\");\n} catch  {\n  error = null;\n}\nconsole.log(\"done\");\n$ node example.mjs\nReferenceError: error is not defined\n```\n\nWith PR:\n\n```text\n$ cat example.mjs\ntry {\n  throw new Error(\"boom\");\n} catch (error) {\n  error = null;\n}\nconsole.log(\"done\");\n$ node example.mjs\ndone\n```\n\nThe report does not change. The playground shows only diagnostics, not fixes, so this PR has no playground link.\n\n### Cause and fix\n\n[`remove_unused_catch_parameter`](crates/oxc_linter/src/rules/eslint/no_unused_vars/mod.rs#L479-L509) deletes the parameter without checking for references. Now, if the parameter has references, the fix is a no-op. A parameter with no references still gets the fix. [`unicorn/prefer-optional-catch-binding`](crates/oxc_linter/src/rules/unicorn/prefer_optional_catch_binding.rs#L64-L67) already makes the same check before it deletes a parameter.\n\nESLint never offers a fix for a catch parameter ([`handleFixes\n…(truncated)",
+      "files": [
+        "crates/oxc_linter/src/rules/eslint/no_unused_vars/mod.rs (+5 -0)",
+        "crates/oxc_linter/src/rules/eslint/no_unused_vars/tests/oxc.rs (+30 -0)"
+      ],
+      "filesTotal": 2
+    }
+  ],
+  "errors": [],
+  "excluded": {
+    "bots": {
+      "oxc-captain[bot]": 1
+    }
+  }
+}
