@@ -1,0 +1,127 @@
+{
+  "kind": "repo",
+  "repo": "vitest-dev/vitest",
+  "branch": "main",
+  "collectedAt": "2026-12-14T09:32:58Z",
+  "range": {
+    "from": "2026-12-11T10:38:20Z",
+    "to": "2026-12-14T09:32:58Z"
+  },
+  "maxPrs": 60,
+  "latest": {
+    "stable": {
+      "tag": "v5.1.2",
+      "publishedAt": "2026-11-25T11:42:58Z",
+      "url": "https://github.com/vitest-dev/vitest/releases/tag/v5.1.2"
+    },
+    "prerelease": {
+      "tag": "v5.2.0-beta.2",
+      "publishedAt": "2026-12-10T14:25:28Z",
+      "url": "https://github.com/vitest-dev/vitest/releases/tag/v5.2.0-beta.2"
+    }
+  },
+  "releasesInRange": [],
+  "prs": [
+    {
+      "number": 12256,
+      "title": "fix(experimental): reserve `vitest:` labels",
+      "url": "https://github.com/vitest-dev/vitest/pull/12256",
+      "author": "sheremet-va",
+      "mergedAt": "2026-12-11T11:21:04Z",
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Labels that start with `vitest:` are now reserved: `span`, `many`, `fork` and `createRandom` reject them, and the spans and forks of Vitest itself use the prefix. Before, a user label such as `item` or `vitest:globals` could change shrinking or break the fake random functions.\n\nStacked on #12247.",
+      "files": [
+        "packages/utils/src/random-source.ts (+38 -19)",
+        "packages/utils/src/random-tape.ts (+1 -1)",
+        "packages/vitest/src/integrations/vi.ts (+6 -3)",
+        "packages/vitest/src/runtime/runner/seed.ts (+6 -2)",
+        "packages/vitest/src/runtime/runner/shrink.ts (+3 -3)",
+        "packages/vitest/src/runtime/runners/test.ts (+2 -1)",
+        "packages/vitest/src/utils/random.ts (+10 -1)",
+        "test/e2e/test/config/create-random.test.ts (+21 -0)",
+        "test/unit/test/fake-random.test.ts (+9 -9)",
+        "test/unit/test/fake-timers-start.test.ts (+1 -1)"
+      ],
+      "filesTotal": 12
+    },
+    {
+      "number": 12277,
+      "title": "refactor: store module cache meta as plain json instead of flatted",
+      "url": "https://github.com/vitest-dev/vitest/pull/12277",
+      "author": "hi-ogawa",
+      "mergedAt": "2026-12-11T11:30:57Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "- extracted from https://github.com/vitest-dev/vitest/pull/12274\n\nThis PR removes flatted from the fs module cache serialization, since the serialized value is plain JSON data:\n\npackages/vitest/src/node/cache/fsModuleCache.ts#L209-L219",
+      "files": [
+        "packages/vitest/src/node/cache/fsModuleCache.ts (+3 -4)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 12214,
+      "title": "fix: preserve underlying mock behavior with `vi.when`",
+      "url": "https://github.com/vitest-dev/vitest/pull/12214",
+      "author": "macarie",
+      "mergedAt": "2026-12-11T12:58:18Z",
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Fixes #12053\n\nI had some issues coming up with an _understandable_ explanation of this change, so ~~here's some slop~~ I asked ChatGPT for some support 😬\n\nI initially fixed this by patching how `vi.when` retrieves the underlying implementation, but I wasn't happy with the approach, so I took some time to look for a better solution rather than just fixing this specific issue.\n\nI was never happy with `vi.when` messing with the spy's implementation, and I've always wanted it to work _on top_ of spies, but I wasn't quite sure how to achieve that when I first implemented it.\n\nThis PR introduces an internal stack for registering call overrides on a mock. Instead of replacing the spy's implementation and handling the fallback ourselves, `vi.when` now only provides an implementation when it needs to override the spy's normal behavior, leaving the existing implementation resolution logic to handle everything else.\n\nAs a nice side effect, we get proper support for spied methods and preservation of `this` for free, without having to handle either of these explicitly in `vi.when`.\n\nThis addresses a few other limitations of the previous implementation as well:\n\n- Unmatched calls fall through to the spy's normal behavior.\n- Matching conditional behaviors do not consume the spy's queued implementations.\n- The mock's implementation can be changed even after registering conditional behaviors.\n- Multiple `vi.when` chains can coexist on the same spy, with newer chains taking precedence over ol\n…(truncated)",
+      "files": [
+        "packages/spy/src/index.ts (+36 -0)",
+        "packages/spy/src/primordials.ts (+5 -0)",
+        "packages/spy/src/types.ts (+5 -0)",
+        "packages/vitest/src/integrations/mock/when.ts (+28 -30)",
+        "docs/api/vi.md (+35 -9)",
+        "docs/guide/recipes/conditional-mocking.md (+60 -18)",
+        "test/unit/test/mocking/vi-when.test.ts (+607 -298)"
+      ],
+      "filesTotal": 7
+    },
+    {
+      "number": 12237,
+      "title": "docs: update the seed and `random` docs",
+      "url": "https://github.com/vitest-dev/vitest/pull/12237",
+      "author": "sheremet-va",
+      "mergedAt": "2026-12-11T12:58:50Z",
+      "hint": "other",
+      "release": "⏳ 未リリース",
+      "filesTotal": 30
+    },
+    {
+      "number": 12278,
+      "title": "fix: don't fail on events after environment is torn down",
+      "url": "https://github.com/vitest-dev/vitest/pull/12278",
+      "author": "sheremet-va",
+      "mergedAt": "2026-12-12T09:28:31Z",
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "The main fix is adding `on*` methods to events because they don't resurface the error. The other fix is waiting for `Promise.allSettled` because it won't exit early like `Promise.all` does when a single error is thrown.\n\nPlus I added a better error message for `rpc.resolve()` call - this could happen in delayed `vi.importActual`, for example, but it requires very bad timing. Good to have either way.\n\nFixes #12267\nFixes #11925",
+      "files": [
+        "packages/vitest/src/node/core.ts (+1 -3)",
+        "packages/vitest/src/node/test-run.ts (+3 -1)",
+        "packages/vitest/src/runtime/console.ts (+10 -17)",
+        "packages/vitest/src/runtime/moduleRunner/moduleRunner.ts (+4 -2)",
+        "packages/vitest/src/runtime/moduleRunner/moduleTransport.ts (+34 -14)",
+        "packages/vitest/src/runtime/rpc.ts (+9 -3)"
+      ],
+      "filesTotal": 6
+    },
+    {
+      "number": 12279,
+      "title": "refactor: remove redundant per-file module reset",
+      "url": "https://github.com/vitest-dev/vitest/pull/12279",
+      "author": "sheremet-va",
+      "mergedAt": "2026-12-12T09:29:17Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Since the pools were rewritten without tinypool (#8705), an isolated test file always runs alone in a new worker, so resetting the module graph and the mocker before it is redundant. Mocks are still reset after every file.",
+      "files": [
+        "packages/vitest/src/runtime/runBaseTests.ts (+1 -6)"
+      ],
+      "filesTotal": 1
+    }
+  ],
+  "errors": []
+}

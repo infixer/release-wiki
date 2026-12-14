@@ -1,0 +1,712 @@
+{
+  "kind": "repo",
+  "repo": "openai/codex",
+  "branch": "main",
+  "collectedAt": "2026-12-14T09:32:58Z",
+  "range": {
+    "from": "2026-12-11T10:30:10Z",
+    "to": "2026-12-14T09:32:58Z"
+  },
+  "maxPrs": 30,
+  "latest": {
+    "stable": {
+      "tag": "rust-v0.177.4",
+      "publishedAt": "2026-12-12T21:59:07Z",
+      "url": "https://github.com/openai/codex/releases/tag/rust-v0.177.4"
+    },
+    "prerelease": null
+  },
+  "releasesInRange": [
+    {
+      "tag": "rust-v0.177.3",
+      "name": "0.177.3",
+      "publishedAt": "2026-12-11T23:26:08Z",
+      "url": "https://github.com/openai/codex/releases/tag/rust-v0.177.3",
+      "prerelease": false,
+      "body": "## New Features\n\n- GPT-6.3 Astra is now the default model in the bundled catalog and is available on Amazon Bedrock and Google Vertex AI. (#67276)\n\n## Bug Fixes\n\n- Hide unsupported Persistent reasoning options on Bedrock and Vertex AI, and Fast mode on Vertex AI. (#67276)\n\n## Changelog\n\nFull Changelog: https://github.com/openai/codex/compare/rust-v0.177.1...rust-v0.177.3"
+    },
+    {
+      "tag": "rust-v0.178.0-alpha.4",
+      "name": "0.178.0-alpha.4",
+      "publishedAt": "2026-12-12T17:32:19Z",
+      "url": "https://github.com/openai/codex/releases/tag/rust-v0.178.0-alpha.4",
+      "prerelease": true
+    },
+    {
+      "tag": "rust-v0.178.0-alpha.5",
+      "name": "0.178.0-alpha.5",
+      "publishedAt": "2026-12-12T20:04:12Z",
+      "url": "https://github.com/openai/codex/releases/tag/rust-v0.178.0-alpha.5",
+      "prerelease": true
+    },
+    {
+      "tag": "rust-v0.177.4",
+      "name": "0.177.4",
+      "publishedAt": "2026-12-12T21:59:07Z",
+      "url": "https://github.com/openai/codex/releases/tag/rust-v0.177.4",
+      "prerelease": false,
+      "body": "## Changelog\n\nFull Changelog: https://github.com/openai/codex/compare/rust-v0.177.3...rust-v0.177.4"
+    }
+  ],
+  "prs": [
+    {
+      "number": 67139,
+      "title": "Wake idle hosted roots on agent messages",
+      "url": "https://github.com/openai/codex/pull/67139",
+      "author": "copyberry[bot]",
+      "mergedAt": "2026-12-11T12:32:54Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Wake idle hosted roots on agent messages\n\n## Why\n\nNative roots can wake on agent mail when the feature is enabled. Hosted\nroots previously woke on injected agent mail only during durable sleep,\nso an idle hosted root could miss the configured wake behavior.\n\n## What changed\n\nHonor `WakeOnAgentMessages` for idle hosted roots after injected plaintext\nagent mail is recorded. Keep hosted input arriving during wake setup\nwith the recorded mail until a task takes ownership. Check that the\noriginal turn reservation still exists when registering the task so an\ninterrupted wake cannot create or take over a turn.\n\nClarify in the `send_message` tool description that configured roots can\nwake on mail and that idle workers need `followup_task` to start a turn.\n\n## Testing\n\nAdd a hosted idle-root case that checks that injected agent mail starts\na turn with the previous turn's context and appears in persisted history.",
+      "files": [
+        "codex-rs/core/src/codex_thread.rs (+1 -1)",
+        "codex-rs/core/src/session/extension_interruption.rs (+1 -0)",
+        "codex-rs/core/src/session/inject.rs (+11 -2)",
+        "codex-rs/core/src/session/turn_input.rs (+12 -3)",
+        "codex-rs/core/src/state/turn.rs (+3 -0)",
+        "codex-rs/core/src/tasks/mod.rs (+37 -14)",
+        "codex-rs/core/src/tools/spec_plan.rs (+5 -1)",
+        "codex-rs/core/tests/suite/pending_input.rs (+14 -6)",
+        "codex-rs/core/tests/suite/snapshots/all__suite__scenarios__child_completion_wakes_parent_after_final_answer.snap (+4 -4)"
+      ],
+      "filesTotal": 9
+    },
+    {
+      "number": 67142,
+      "title": "Use stable fixture auth in the Dot image reconnect test",
+      "url": "https://github.com/openai/codex/pull/67142",
+      "author": "copyberry[bot]",
+      "mergedAt": "2026-12-11T12:45:06Z",
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Use stable fixture auth in the Dot image reconnect test\n\nUse the existing login fixture to return the same seeded token on every\nauth status request while the test checks that a replaced image retains\nits publication identity across reconnects. After shutting down the\nsession, wait up to 10 seconds for the fixture RPC task to finish and\npropagate any errors.",
+      "files": [
+        "codex-rs/tui/src/app/dots/reader_tests.rs (+7 -2)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 67159,
+      "title": "Preserve stdin write order in exec-server",
+      "url": "https://github.com/openai/codex/pull/67159",
+      "author": "copyberry[bot]",
+      "mergedAt": "2026-12-11T14:06:55Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Preserve stdin write order in exec-server\n\n## Why\n\nConcurrent dispatch can run `process/write` requests out of arrival order,\nchanging the order of stdin chunks received by the process.\n\n## What changed\n\nOn each connection, run `process/write` requests for the same process in\narrival order. Queued writes wait before taking a concurrency slot, so a\nblocked write can hold back later chunks for that process while writes to\nother processes and filesystem mutations can still proceed.\n\n## Testing\n\nAdd a dispatcher regression test that blocks the first write, checks that\nlater writes to the same process complete in order, and checks that a\nwrite to another process completes before the first write is released.\nThe test covers both named and positional parameters.",
+      "files": [
+        "codex-rs/exec-server/src/server/request_dispatcher.rs (+44 -9)",
+        "codex-rs/exec-server/src/server/request_dispatcher_tests.rs (+53 -4)",
+        "codex-rs/exec-server/README.md (+1 -0)"
+      ],
+      "filesTotal": 3
+    },
+    {
+      "number": 67227,
+      "title": "Restore the previous sidebar view after closing a link",
+      "url": "https://github.com/openai/codex/pull/67227",
+      "author": "copyberry[bot]",
+      "mergedAt": "2026-12-11T15:18:31Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Restore the previous sidebar view after closing a link\n\n## Why\n\nClosing a document preview or subagent transcript opened from a link\ncould leave you in a different tab or chooser instead of where you\nwere reading or composing.\n\n## What changed\n\nTrack where document and subagent links were opened so closing them\nretraces the path, skipping tabs that have since closed. Restore the\nprior sidebar visibility and pane focus, and preserve reading state\nwhen a link replaces the transcript in the shared Subagents tab.\nSwitching tabs manually clears the return path.\n\n## Testing\n\nAdd coverage for closing nested previews and subagent transcripts,\nrestoring hidden tabs and transcript searches, and returning to a\ncomposer draft with its cursor intact.",
+      "files": [
+        "codex-rs/tui/src/app/event_dispatch.rs (+7 -2)",
+        "codex-rs/tui/src/app/owned_transcript.rs (+8 -1)",
+        "codex-rs/tui/src/app/side_focus.rs (+12 -2)",
+        "codex-rs/tui/src/app/sidebar.rs (+34 -4)",
+        "codex-rs/tui/src/app/sidebar_agent_status_tests.rs (+82 -8)",
+        "codex-rs/tui/src/app/sidebar_document.rs (+5 -2)",
+        "codex-rs/tui/src/app/sidebar_document_tests.rs (+58 -0)",
+        "codex-rs/tui/src/app/sidebar_subagents.rs (+21 -0)",
+        "codex-rs/tui/src/app/sidebar_visibility.rs (+171 -7)",
+        "codex-rs/tui/src/app/snapshots/codex_tui__app__sidebar_subagents__status__tests__watch_only_subagent.snap (+1 -1)"
+      ],
+      "filesTotal": 14
+    },
+    {
+      "number": 67243,
+      "title": "Add Bazel schema exporters and analysis-only CI checks",
+      "url": "https://github.com/openai/codex/pull/67243",
+      "author": "copyberry[bot]",
+      "mergedAt": "2026-12-11T16:07:04Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Add Bazel schema exporters and analysis-only CI checks\n\n## What changed\n\n- Add `//bazel/schema:config-schema` and `//bazel/schema:hook-schemas`\n  as runnable targets that use the same execution configuration as the\n  app-server schema generator.\n- Add `--analyze-tests` to the Bazel CI runner. It uses\n  `bazel build --nobuild` to check the configured test action graph\n  without building targets or running tests. Bazel's `test --nobuild`\n  can fail even when analysis succeeds.\n- Add `--metadata-only` to V8 source staging so `cargo metadata` can\n  resolve the pinned V8 dependency using a separate Cargo config without\n  requiring a prebuilt V8 archive or bindings.",
+      "files": [
+        "bazel/rules/schema_bundle.bzl (+14 -0)",
+        "bazel/schema/BUILD.bazel (+13 -1)",
+        ".github/scripts/prebuilt_v8_source.py (+20 -5)",
+        ".github/scripts/run-bazel-ci.sh (+20 -1)"
+      ],
+      "filesTotal": 4
+    },
+    {
+      "number": 67245,
+      "title": "Box TUI sidebar agent navigation futures",
+      "url": "https://github.com/openai/codex/pull/67245",
+      "author": "copyberry[bot]",
+      "mergedAt": "2026-12-11T16:48:10Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Box TUI sidebar agent navigation futures\n\n## Why\n\nSidebar agent navigation shares the event dispatcher's poll frame with\nstack-sensitive `/side` transitions.\n\n## What changed\n\nUse `Box::pin` to keep three navigation futures off the dispatcher's\nstack frame: returning focus to the parent after agent replay, opening\na confirmed sidebar agent link, and following a pending link after the\nagent picker refreshes.",
+      "files": [
+        "codex-rs/tui/src/app/event_dispatch.rs (+5 -3)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 67246,
+      "title": "Reuse TUI UI Tree layouts across measurement and repaint",
+      "url": "https://github.com/openai/codex/pull/67246",
+      "author": "copyberry[bot]",
+      "mergedAt": "2026-12-11T17:07:39Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Reuse TUI UI Tree layouts across measurement and repaint\n\n## Why\n\nMeasuring an extension's status line and then drawing it could lay out\nthe same content twice. Repainting at a new origin or with a different\ntheme or focus also repeated layout work.\n\n## What changed\n\nRetain viewport-relative text runs, fills, and overflow markers on each\nprepared UI Tree. Reuse the layout at the same width when its rows fit\nin a shorter viewport. Cache the last measured size separately so that\nrepeated frames can measure at one height and paint at another without\nrepeating layout.\n\nResolve styles and hyperlinks at paint time so theme and focus changes\ncan reuse the same geometry.\n\n## Testing\n\nAdd regression coverage for layout reuse across height, origin, focus,\ntheme, and hyperlink changes. Check run and overflow marker bounds\nbefore paint clips them, and add a visual fixture for styled text at\ntwo widths.",
+      "files": [
+        "codex-rs/tui/src/bottom_pane/status_line.rs (+4 -9)",
+        "codex-rs/tui/src/bottom_pane/status_line_tests.rs (+29 -0)",
+        "codex-rs/tui/src/ui_tree.rs (+2 -0)",
+        "codex-rs/tui/src/ui_tree/render.rs (+19 -57)",
+        "codex-rs/tui/src/ui_tree/render/cache.rs (+94 -0)",
+        "codex-rs/tui/src/ui_tree/render/constraints_tests.rs (+1 -1)",
+        "codex-rs/tui/src/ui_tree/render/output.rs (+146 -0)",
+        "codex-rs/tui/src/ui_tree/render/output_tests.rs (+133 -0)",
+        "codex-rs/tui/src/ui_tree/visual_fixture_tests.rs (+34 -4)",
+        "codex-rs/tui/src/ui_tree/AGENTS.md (+1 -0)"
+      ],
+      "filesTotal": 13
+    },
+    {
+      "number": 67248,
+      "title": "Allocate TUI row widths up front and verify them against Chromium",
+      "url": "https://github.com/openai/codex/pull/67248",
+      "author": "copyberry[bot]",
+      "mergedAt": "2026-12-11T17:08:49Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Allocate TUI row widths up front and verify them against Chromium\n\n## Why\n\nPainted-cell snapshots can miss layout regressions in unpainted children\nsuch as spacers.\n\n## What changed\n\nResolve each child's width before placing the row. Reserve gaps and\nminimum widths, then round cumulative allocation edges so that two equal\nspacers sharing five cells receive three and two cells.\n\nCapture each identifiable child's final start and width from the same\nlayout that paints the fixture. Match children by their path in the\ninput tree and compare their widths and offsets from the parent content\nedge with Chromium. Fractional browser measurements allow either\nadjacent cell.\n\n## Testing\n\nCover odd-cell distribution and minimum widths in allocator tests. Add\na fixture whose spacers align trailing labels across rows at two viewport\nwidths, and test that the verifier detects incorrect spacer geometry\neven when the painted cells match.",
+      "files": [
+        "codex-rs/tui/src/ui_tree/render.rs (+15 -4)",
+        "codex-rs/tui/src/ui_tree/render/allocate.rs (+94 -0)",
+        "codex-rs/tui/src/ui_tree/render/allocate_tests.rs (+60 -0)",
+        "codex-rs/tui/src/ui_tree/render/constraints.rs (+2 -0)",
+        "codex-rs/tui/src/ui_tree/render/flex.rs (+15 -25)",
+        "codex-rs/tui/src/ui_tree/render/output.rs (+2 -2)",
+        "codex-rs/tui/src/ui_tree/render/prepare.rs (+10 -0)",
+        "codex-rs/tui/src/ui_tree/render/trace.rs (+73 -0)",
+        "codex-rs/tui/src/ui_tree/visual_fixture_tests.rs (+6 -2)",
+        "codex-rs/tui/tools/ui_tree/compare_layout.py (+28 -1)"
+      ],
+      "filesTotal": 18
+    },
+    {
+      "number": 67257,
+      "title": "Use the per-thread store for TUI root session state",
+      "url": "https://github.com/openai/codex/pull/67257",
+      "author": "copyberry[bot]",
+      "mergedAt": "2026-12-11T17:43:55Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Use the per-thread store for TUI root session state\n\n## Why\n\nKeeping a second copy of the root session on `App` required updating both\ncopies when thread settings changed. During shutdown, a busy store could\nalso make the exit summary fall back to stale session metadata.\n\n## What changed\n\nRemove `App::primary_session_configured` and read root session state from\nthe selected backend's thread store. Terminal resume reporting and exit\nsummaries wait for the root store lock, so temporary contention preserves\nresume eligibility and the summary can use the current thread name and\nrollout path.\n\n## Testing\n\nExtend regression coverage to check that a busy root store does not clear\nthe terminal resume record and that reattaching to a parent thread uses\nits updated name and permission profile.",
+      "files": [
+        "codex-rs/tui/src/app.rs (+0 -1)",
+        "codex-rs/tui/src/app/archived_thread.rs (+3 -3)",
+        "codex-rs/tui/src/app/daybreak.rs (+0 -5)",
+        "codex-rs/tui/src/app/event_dispatch.rs (+0 -3)",
+        "codex-rs/tui/src/app/exit_summary.rs (+29 -32)",
+        "codex-rs/tui/src/app/reconnect.rs (+0 -2)",
+        "codex-rs/tui/src/app/root_view.rs (+1 -2)",
+        "codex-rs/tui/src/app/session_lifecycle.rs (+1 -8)",
+        "codex-rs/tui/src/app/startup.rs (+3 -4)",
+        "codex-rs/tui/src/app/terminal_resume.rs (+8 -4)"
+      ],
+      "filesTotal": 25
+    },
+    {
+      "number": 67259,
+      "title": "Reduce package smoke test work and trim the Bazel V8 checkout",
+      "url": "https://github.com/openai/codex/pull/67259",
+      "author": "copyberry[bot]",
+      "mergedAt": "2026-12-11T17:53:59Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Reduce package smoke test work and trim the Bazel V8 checkout\n\n## Why\n\nPull request smoke tests unpack debug packages locally, so they can trade\narchive size for faster compression. In Bazel, the Rust crate checkout\ncan skip the `v8/` and `third_party/` submodules because Bazel handles\nthem as separate packages.\n\n## What changed\n\n- Add `--fast-compression` to use level 1 for gzip and Zstandard tar\n  archives. The packaging action enables it for debug builds on pull\n  requests.\n- Fetch only the submodules needed by the Bazel Rust crate checkout for\n  the pinned `rusty_v8` revision.\n- Try the Debian mirror first for the musl download and keep the upstream\n  URL as a fallback.\n\n## Testing\n\nAdd a test that compares the decompressed tar streams from default and\nfast compression for both gzip and Zstandard.",
+      "files": [
+        "patches/llvm_musl_download_mirror.patch (+1 -1)",
+        "patches/rules_rs_build_script_deps_annotation.patch (+29 -2)",
+        "scripts/codex_package/archive.py (+23 -7)",
+        "scripts/codex_package/cli.py (+11 -1)",
+        "scripts/codex_package/test_archive.py (+30 -1)",
+        ".github/actions/build-codex-packages/action.yml (+5 -0)"
+      ],
+      "filesTotal": 6
+    },
+    {
+      "number": 67260,
+      "title": "Support image and output deferral in `thread/items/read`",
+      "url": "https://github.com/openai/codex/pull/67260",
+      "author": "copyberry[bot]",
+      "mergedAt": "2026-12-11T18:11:41Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Support image and output deferral in `thread/items/read`\n\n## Why\n\nClients could defer large payloads when listing thread items, but reading\nselected items by ID always returned their saved payloads inline.\n\n## What changed\n\nThe experimental `thread/items/read` method now accepts the same\n`deferImages` and `deferOutput` options as turn-scoped item lists.\nClients can combine them to replace eligible inline images with\n`imageRef` and omit eligible command and MCP tool outputs with\n`outputDeferred: true`. Clients can fetch referenced images with\n`thread/images/read` or omit the deferral options to get the saved\npayloads inline.\n\n## Testing\n\nExtend the app-server integration test to check that reads match list\nresults for the selected items in stored order, that image references\nresolve to the original image, and that reads without deferral return\nthe saved payloads.",
+      "files": [
+        "codex-rs/app-server-protocol/schema/precomputed/app-server-exports-experimental.json.zst (+0 -0)",
+        "codex-rs/app-server-protocol/src/export.rs (+5 -0)",
+        "codex-rs/app-server-protocol/src/protocol/common.rs (+8 -5)",
+        "codex-rs/app-server-protocol/src/protocol/v2/thread.rs (+10 -3)",
+        "codex-rs/app-server-protocol/src/protocol/v2/thread_list.rs (+1 -1)",
+        "codex-rs/app-server/src/request_processors/thread_lifecycle.rs (+4 -0)",
+        "codex-rs/app-server/src/request_processors/thread_processor.rs (+52 -40)",
+        "codex-rs/app-server/src/request_processors/thread_processor_tests.rs (+2 -0)",
+        "codex-rs/app-server/src/thread_image_references.rs (+3 -10)",
+        "codex-rs/app-server/README.md (+9 -7)"
+      ],
+      "filesTotal": 12
+    },
+    {
+      "number": 67261,
+      "title": "Update thread recency when `turn/steer` succeeds",
+      "url": "https://github.com/openai/codex/pull/67261",
+      "author": "copyberry[bot]",
+      "mergedAt": "2026-12-11T18:12:17Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Update thread recency when `turn/steer` succeeds\n\n## Why\n\nSteering an active turn does not emit a turn-start event, so accepted\ninput can leave the thread in its old position in a recency-sorted list.\n\n## What changed\n\nReserve the thread's recency timestamp when the steer is accepted and\npersist it in the background. Serialize steer writes to leave database\nconnections available for other requests, and preserve newer recency\ntimestamps if a write is delayed or retried. If the thread has yet to\nbe indexed, flush its rollout and retry the update.\n\n## Testing\n\nCover rejected oversized input leaving recency unchanged, successful\nsteers advancing recency without rewriting token usage, and steer and\nthread-list requests completing while a SQLite writer holds the lock.\nCheck that delayed and repeated writes preserve a newer timestamp.",
+      "files": [
+        "codex-rs/app-server/src/message_processor.rs (+3 -1)",
+        "codex-rs/app-server/src/request_processors/thread_processor.rs (+1 -1)",
+        "codex-rs/app-server/src/request_processors/turn_processor.rs (+39 -7)",
+        "codex-rs/state/src/runtime/threads.rs (+31 -1)",
+        "codex-rs/app-server/tests/suite/v2/turn_steer.rs (+62 -14)"
+      ],
+      "filesTotal": 5
+    },
+    {
+      "number": 67262,
+      "title": "Add opt-in Seatbelt protection for credential files",
+      "url": "https://github.com/openai/codex/pull/67262",
+      "author": "copyberry[bot]",
+      "mergedAt": "2026-12-11T18:13:17Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Add opt-in Seatbelt protection for credential files\n\n## Why\n\nSandboxed commands may need to read and write a directory that also\ncontains credentials. Callers need a way to deny access to specific\ncredential files while preserving ordinary access to neighboring files.\n\n## What changed\n\nAdd `protect_credential_files` to append pathname denials to a generated\nmacOS Seatbelt command. It blocks reads and writes at the supplied and\nresolved paths, including after a file is replaced at a protected path.\nIt rejects files with existing hard links and disables hard-link and\nclone operations throughout the protected session.\n\nCallers must launch with controlled standard streams and an explicit\nfile descriptor allowlist because pathname rules cannot revoke inherited\ndescriptors.\n\n## Testing\n\nAdd macOS tests for path replacement, symlink retargeting, preserved\naccess to neighboring files, link and clone denials, and descriptor\nisolation with an explicit allowlist.",
+      "files": [
+        "codex-rs/sandboxing/src/seatbelt.rs (+4 -0)",
+        "codex-rs/sandboxing/src/seatbelt_credential_files.rs (+133 -0)",
+        "codex-rs/sandboxing/src/seatbelt_credential_files_tests.rs (+409 -0)"
+      ],
+      "filesTotal": 3
+    },
+    {
+      "number": 67263,
+      "title": "Enable concurrent exec-server requests by default",
+      "url": "https://github.com/openai/codex/pull/67263",
+      "author": "copyberry[bot]",
+      "mergedAt": "2026-12-11T18:13:52Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Enable concurrent exec-server requests by default\n\n## Why\n\nSequential dispatch makes each request wait for the previous one to\nfinish, so a long-running request can delay other work on the same\nconnection.\n\n## What changed\n\nDefault the exec-server CLI to 32 concurrent requests per connection.\nPass `--concurrent-requests 1` to use sequential processing. Filesystem\nmutations on the same connection continue to run in arrival order.\n\n## Testing\n\nUse the default in integration tests for pipelined initialization and\ncontrol requests during long reads. Explicitly select sequential dispatch\nin tests that rely on it.",
+      "files": [
+        "codex-rs/cli/src/snapshots/codex__exec_server_args_tests__exec_server_help_documents_remote_options.snap (+2 -2)",
+        "codex-rs/exec-server-cli/src/command.rs (+4 -3)",
+        "codex-rs/exec-server-cli/src/snapshots/codex_exec_server_cli__command__tests__standalone_help_documents_executor_options.snap (+2 -2)",
+        "codex-rs/exec-server/src/server/request_dispatcher.rs (+5 -0)",
+        "codex-rs/exec-server/README.md (+7 -5)",
+        "codex-rs/exec-server/tests/common/mod.rs (+8 -9)",
+        "codex-rs/exec-server/tests/file_stream.rs (+8 -3)",
+        "codex-rs/exec-server/tests/initialize.rs (+2 -6)",
+        "codex-rs/exec-server/tests/process.rs (+3 -7)"
+      ],
+      "filesTotal": 9
+    },
+    {
+      "number": 67268,
+      "title": "Keep visible Cloud threads subscribed across navigation",
+      "url": "https://github.com/openai/codex/pull/67268",
+      "author": "copyberry[bot]",
+      "mergedAt": "2026-12-11T18:42:55Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Keep visible Cloud threads subscribed across navigation\n\n## Why\n\nBackground Cloud threads previously stopped receiving updates when their\nturns finished. Returning to a thread that was still visible could then\nrequire a fresh resume.\n\n## What changed\n\nLet callers tell the app-server client which Cloud threads are visible.\nKeep their existing streams subscribed while idle, and reuse a healthy\nstream with current settings when the caller selects it. Retry selection\nwithin a bounded number of event batches so a burst of updates doesn't\nimmediately force a reload.\n\nRecheck sign-in and network access before reusing an attachment or\nproceeding with a resume. Invalidate cached settings when a thread is\narchived, including when the archive arrives on another stream.\n\n## Testing\n\nExtend connection tests to cover retention after turn completion,\nrelease when an idle thread leaves the visible set or its stream closes,\nselection during a burst of events, and rejection after sign-out.",
+      "files": [
+        "codex-rs/app-server-client/src/cloud.rs (+32 -0)",
+        "codex-rs/app-server-client/src/cloud_backend/auth.rs (+4 -0)",
+        "codex-rs/app-server-client/src/cloud_backend/connection_tests.rs (+115 -9)",
+        "codex-rs/app-server-client/src/cloud_backend/mod.rs (+35 -1)",
+        "codex-rs/app-server-client/src/cloud_backend/parked.rs (+73 -12)",
+        "codex-rs/app-server-client/src/cloud_backend/preview.rs (+1 -1)",
+        "codex-rs/app-server-client/src/cloud_backend/preview_tests.rs (+1 -1)",
+        "codex-rs/app-server-client/src/cloud_backend/visible.rs (+55 -0)"
+      ],
+      "filesTotal": 8
+    },
+    {
+      "number": 67272,
+      "title": "Batch Bazel libtest shard selection for Codex CLI suites",
+      "url": "https://github.com/openai/codex/pull/67272",
+      "author": "copyberry[bot]",
+      "mergedAt": "2026-12-11T19:06:25Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Batch Bazel libtest shard selection for Codex CLI suites\n\n## Why\n\nThe Bash launcher forks a subshell for each test name it hashes.\nEvery shard pays that cost while selecting its tests.\n\n## What changed\n\nFor non-Windows suites configured with at least eight shards and\n`CARGO_BIN_EXE_codex`, hash test names in one `awk` pass using the\nexisting 32-bit FNV-1a algorithm to preserve shard assignments. Validate\nthe shard index and count, and filter by shard after checking the case\npartition and before applying skip filters.\n\nPreserve the generated launcher bytes for other suites so they can\nreuse cached test results.",
+      "files": [
+        "defs.bzl (+44 -0)",
+        "workspace_root_test_launcher.sh.tpl (+2 -2)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 67273,
+      "title": "Resolve plugin metrics against canonical executor paths",
+      "url": "https://github.com/openai/codex/pull/67273",
+      "author": "copyberry[bot]",
+      "mergedAt": "2026-12-11T19:08:15Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Resolve plugin metrics against canonical executor paths\n\n## Why\n\nA script invoked through a symlink can run from a different plugin cache\npath than the command text suggests. Host-supplied metrics declarations\nneed to match the script's resolved plugin ID and path.\n\n## What changed\n\nShare executor path resolution across plugin metrics and script attribution.\nReject paths where collapsing `..` would remove a symlink or a component\nthat is missing or is not a directory.\n\nMatch host-supplied `analytics.yaml` declarations by canonical plugin ID\nand full relative script path across non-local releases. Skip collection\nwhen the registry has no unique match. Approval labels still require\nmatching script bytes, and bundled metrics still require the matching\nfrontend release and script contents.\n\n## Testing\n\nExtend remote execution coverage for symlink aliases, symlinks followed by\n`..`, edited scripts, and scripts available only on the executor.",
+      "files": [
+        "codex-rs/core-plugins/src/lib.rs (+1 -0)",
+        "codex-rs/core-plugins/src/plugin_metrics.rs (+76 -12)",
+        "codex-rs/core-plugins/src/script_attribution.rs (+207 -109)",
+        "codex-rs/core-plugins/src/script_attribution_tests.rs (+174 -39)",
+        "codex-rs/core/src/plugins/metrics.rs (+5 -1)",
+        "codex-rs/core/src/session/active_plugin_inventory_tests.rs (+0 -26)",
+        "codex-rs/core/tests/suite/plugins.rs (+84 -32)"
+      ],
+      "filesTotal": 7
+    },
+    {
+      "number": 67275,
+      "title": "Estimate streamed WAV audio tokens from complete frames",
+      "url": "https://github.com/openai/codex/pull/67275",
+      "author": "copyberry[bot]",
+      "mergedAt": "2026-12-11T19:20:02Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Estimate streamed WAV audio tokens from complete frames\n\n## Why\n\nWhen FFmpeg writes WAV audio to a pipe, it can leave the RIFF and data\nlengths unknown. Without a declared duration, inline audio token\nestimates can fall back to the size of the encoded data URL.\n\n## What changed\n\nWhen a WAV has no declared duration, infer its sample count from\ncomplete PCM or IEEE float frames if the data length is unknown and\nthe header and frame layout are consistent. Preserve the original\naudio bytes and share the WAV parser with Code Mode's short-audio check.\n\n## Testing\n\nAdd coverage for streamed WAVs with padded metadata, invalid frame\nlayouts, and unsupported float widths. Verify that both Code Mode\noutput truncation paths preserve the first 100 ms clip byte for byte\nand omit the second under a one-token budget.",
+      "files": [
+        "codex-rs/code-mode-runtime/src/runtime/audio.rs (+1 -44)",
+        "codex-rs/code-mode-runtime/src/service_audio_tests.rs (+6 -3)",
+        "codex-rs/utils/audio/src/audio_preparation_tests.rs (+48 -0)",
+        "codex-rs/utils/audio/src/lib.rs (+8 -0)",
+        "codex-rs/utils/audio/src/wav.rs (+89 -0)",
+        "codex-rs/core/tests/common/lib.rs (+30 -0)",
+        "codex-rs/core/tests/suite/code_mode.rs (+38 -18)"
+      ],
+      "filesTotal": 7
+    },
+    {
+      "number": 67276,
+      "title": "Add GPT-6.3 Astra to the Codex model catalogs",
+      "url": "https://github.com/openai/codex/pull/67276",
+      "author": "copyberry[bot]",
+      "mergedAt": "2026-12-11T19:21:53Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Add GPT-6.3 Astra to the Codex model catalogs\n\n## What changed\n\n- Make `gpt-6.3-astra` the default in the bundled model catalog and give it top priority on Amazon Bedrock and Vertex AI. Include global and US cross-region profiles for Bedrock Runtime.\n- Advertise text, image, and audio input in the bundled catalog. Limit GPT-6.3 Astra to text and image on Bedrock and Vertex AI.\n- Filter out Persistent reasoning on Bedrock and Vertex AI because both providers lack support for its `disabled` reasoning effort. Hide the unsupported Fast tier on Vertex AI.\n\n## Testing\n\nExtend coverage for Bedrock fallback and cross-region selection, Vertex AI requests using GPT-6.3 Astra, and provider-specific capability filtering. Update model picker snapshots for the new ordering and default.",
+      "files": [
+        ".codespellignore (+1 -0)",
+        "codex-rs/model-provider-info/src/lib.rs (+1 -0)",
+        "codex-rs/model-provider/src/amazon_bedrock/catalog.rs (+67 -22)",
+        "codex-rs/model-provider/src/amazon_bedrock/runtime_catalog.rs (+2 -0)",
+        "codex-rs/model-provider/src/amazon_bedrock/runtime_catalog_tests.rs (+30 -20)",
+        "codex-rs/model-provider/src/capabilities.rs (+12 -0)",
+        "codex-rs/model-provider/src/gcp/gcp_tests.rs (+31 -2)",
+        "codex-rs/model-provider/src/gcp/mod.rs (+19 -1)",
+        "codex-rs/model-provider/src/provider_tests.rs (+4 -1)",
+        "codex-rs/models-manager/models.json (+192 -14)"
+      ],
+      "filesTotal": 29
+    },
+    {
+      "number": 67278,
+      "title": "Support fixed dynamic tool catalogs on ephemeral threads",
+      "url": "https://github.com/openai/codex/pull/67278",
+      "author": "copyberry[bot]",
+      "mergedAt": "2026-12-11T19:31:36Z",
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Support fixed dynamic tool catalogs on ephemeral threads\n\n## Why\n\nA client function can share a name with a Codex built-in, such as\n`update_plan`. Selecting a catalog at startup keeps calls bound to the\nclient handler throughout the thread.\n\n## What changed\n\nAdd a `dynamic_tools_only` startup policy for fresh ephemeral threads.\nValidate that the catalog contains standalone functions with supported\ninput schemas and uses no reserved tool names. Expose only those\nfunctions as direct tools, bypassing built-in tools and Code Mode.\n\nStep restrictions can narrow the catalog. Reject enabling the policy\nmid-thread, replacing the catalog, and starting a delegated review.\n\n## Testing\n\nAdd coverage for startup validation, catalog immutability, and routing\n`update_plan` to the client and returning its result to the model. Cover\nstep filtering and duplicate client names in the tool router.",
+      "files": [
+        "codex-rs/core/src/codex_thread.rs (+9 -0)",
+        "codex-rs/core/src/session/thread_settings.rs (+5 -0)",
+        "codex-rs/core/src/thread_manager.rs (+38 -0)",
+        "codex-rs/core/src/tools/registry.rs (+3 -1)",
+        "codex-rs/core/src/tools/spec_plan.rs (+58 -10)",
+        "codex-rs/core/src/tools/spec_plan_tests.rs (+62 -0)",
+        "codex-rs/ext/extension-api/src/tool_policy.rs (+6 -0)",
+        "codex-rs/ext/guardian-reviewer/src/settings.rs (+1 -0)",
+        "codex-rs/core/tests/suite/scenarios_dynamic_tools.rs (+81 -0)"
+      ],
+      "filesTotal": 9
+    },
+    {
+      "number": 67279,
+      "title": "Expose item revisions on experimental turn summary pages",
+      "url": "https://github.com/openai/codex/pull/67279",
+      "author": "copyberry[bot]",
+      "mergedAt": "2026-12-11T19:43:30Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Expose item revisions on experimental turn summary pages\n\n## Why\n\nClients resuming a thread need a revision on the summary page to check\nwhether they can reuse completed turns' summary items and saved metadata.\n\n## What changed\n\nReturn `itemsRevision` on eligible local experimental `summary` pages\nfrom `thread/turns/list`. Document how to reuse cached data when the\nsummary, `thread/resume`, and a fresh `notLoaded` read all return the\nsame non-null revision. Finish metadata continuations before the final\nread, use fresh turn headers and cursors, and reuse data only for turns\nthat remain completed with the same ordered turn IDs and output options.\n\nMake the revision change when realtime history first appears, even if\nordinary persisted items are unchanged.\n\n## Testing\n\nCover revision agreement across summary, resume, and header reads,\nincluding metadata continuation. Verify that stable summary responses\nomit the revision and that a realtime-only append can invalidate it.",
+      "files": [
+        "codex-rs/app-server-protocol/schema/json/codex_app_server_protocol.schemas.json (+1 -1)",
+        "codex-rs/app-server-protocol/schema/json/codex_app_server_protocol.v2.schemas.json (+1 -1)",
+        "codex-rs/app-server-protocol/schema/json/v2/ThreadTurnsListResponse.json (+1 -1)",
+        "codex-rs/app-server-protocol/schema/precomputed/app-server-exports-experimental.json.zst (+0 -0)",
+        "codex-rs/app-server-protocol/schema/precomputed/app-server-exports-stable.json.zst (+0 -0)",
+        "codex-rs/app-server-protocol/schema/typescript/v2/ThreadTurnsListResponse.ts (+6 -4)",
+        "codex-rs/app-server-protocol/src/protocol/v2/thread.rs (+6 -4)",
+        "codex-rs/app-server/src/request_processors/thread_processor.rs (+5 -5)",
+        "codex-rs/thread-store/src/local/thread_history/segment_paging.rs (+8 -3)",
+        "codex-rs/thread-store/src/local/thread_history_materialization_tests.rs (+36 -0)"
+      ],
+      "filesTotal": 13
+    },
+    {
+      "number": 67280,
+      "title": "Group login tests by Bazel shard and split large suites across workers",
+      "url": "https://github.com/openai/codex/pull/67280",
+      "author": "copyberry[bot]",
+      "mergedAt": "2026-12-11T19:44:43Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Group login tests by Bazel shard and split large suites across workers\n\n## Why\n\nThe app-server tests that use the fixed login callback port rely on\n`serial(login_port)`, which only serializes tests within one process.\nWhen Bazel puts those tests in separate shards, one test can cancel\nanother shard's active login.\n\n## What changed\n\n- Give the app-server login cases a shared shard hash key while preserving\n  their libtest names and filters. Take the `login_port` lock in the\n  browser sign-in workspace-switch case.\n- Let macOS workers split each of the 16 core and app-server shards into\n  two parts. On Windows, let two core workers or four app-server workers\n  run disjoint groups of the original 16 shards.",
+      "files": [
+        "defs.bzl (+71 -3)",
+        "workspace_root_test_launcher.bat.tpl (+1 -1)",
+        "codex-rs/app-server/tests/suite/v2/account_workspace_switching.rs (+14 -0)"
+      ],
+      "filesTotal": 3
+    },
+    {
+      "number": 67284,
+      "title": "Speed up package smoke builds",
+      "url": "https://github.com/openai/codex/pull/67284",
+      "author": "copyberry[bot]",
+      "mergedAt": "2026-12-11T19:56:38Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Speed up package smoke builds\n\n## Why\n\nFor the unoptimized Windows package smoke profile, `rules_rust`\nreserves 64 CPUs per compiler action based on its 256 codegen units.\nThat reservation limits how many compiler actions Bazel can schedule\nconcurrently. Pull request smoke tests also spend time compressing\nsymbol archives that they read locally.\n\n## What changed\n\n- Budget one CPU and 2 GiB of memory per compiler action for native\n  Windows builds using the unoptimized package smoke profile.\n- Use `gzip -1` for symbol archives from debug package builds triggered\n  by pull requests.",
+      "files": [
+        "patches/rules_rust_release_build_script_profile.patch (+41 -0)",
+        ".github/actions/build-codex-packages/action.yml (+1 -0)",
+        ".github/scripts/archive-release-symbols-and-strip-binaries.sh (+6 -1)"
+      ],
+      "filesTotal": 3
+    },
+    {
+      "number": 67285,
+      "title": "Track task roots per TUI thread view",
+      "url": "https://github.com/openai/codex/pull/67285",
+      "author": "copyberry[bot]",
+      "mergedAt": "2026-12-11T19:57:49Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Track task roots per TUI thread view\n\n## Why\n\nThe TUI can keep several conversation views open. A subagent can be\nresumed as its own task or opened from another task, so its navigation\nroot depends on how the view was opened.\n\n## What changed\n\nStore each view's task root as a backend-qualified thread key. When\nreusing a subagent view from another task, adopt that task's root so an\nunexpected agent closure returns to the task it was opened from. Scope\nsidebar discovery and agent-picker refreshes to the same root key.\n\nBuffer early server notifications and requests on the startup view until\nits root session is confirmed, then route matching events to that thread.",
+      "files": [
+        "codex-rs/tui/src/app.rs (+1 -3)",
+        "codex-rs/tui/src/app/agent_center_tests.rs (+3 -3)",
+        "codex-rs/tui/src/app/agent_navigation.rs (+6 -7)",
+        "codex-rs/tui/src/app/agent_picker.rs (+7 -6)",
+        "codex-rs/tui/src/app/agents_overview.rs (+3 -3)",
+        "codex-rs/tui/src/app/agents_overview_actions.rs (+5 -5)",
+        "codex-rs/tui/src/app/agents_overview_actions_tests.rs (+9 -9)",
+        "codex-rs/tui/src/app/agents_overview_discovery_tests.rs (+2 -2)",
+        "codex-rs/tui/src/app/agents_overview_tests.rs (+12 -12)",
+        "codex-rs/tui/src/app/app_server_events.rs (+30 -30)"
+      ],
+      "filesTotal": 68
+    },
+    {
+      "number": 67286,
+      "title": "Extract plugin materialization into a dedicated crate",
+      "url": "https://github.com/openai/codex/pull/67286",
+      "author": "copyberry[bot]",
+      "mergedAt": "2026-12-11T20:08:24Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Extract plugin materialization into a dedicated crate\n\n## What changed\n\nMove manifest loading, command migration, archive handling, installed plugin\nstorage, and remote bundle verification and installation into\n`codex-plugin-materialization`. Keep plugin orchestration in\n`codex-core-plugins`, which calls the new crate for those operations.\n\nKeep downloaded bundle bytes paired with the metadata used to verify them\nthrough installation. Require a fresh staging directory for npm extraction\nand a transport that protects sensitive headers for runtime-authenticated\nplugin service requests.\n\n## Testing\n\nAdd coverage for shared manifest parsing with executor-backed plugins,\nrefusal to reuse or follow links at the npm extraction destination, and\nsigned bundle downloads that omit credentials even across redirects.",
+      "files": [
+        "codex-rs/Cargo.lock (+39 -1)",
+        "codex-rs/Cargo.toml (+2 -0)",
+        "codex-rs/core-plugins/Cargo.toml (+1 -1)",
+        "codex-rs/core-plugins/src/executor_provider_tests.rs (+54 -0)",
+        "codex-rs/core-plugins/src/lib.rs (+10 -7)",
+        "codex-rs/core-plugins/src/loader_tests.rs (+1 -1)",
+        "codex-rs/core-plugins/src/manager.rs (+12 -34)",
+        "codex-rs/core-plugins/src/npm_source.rs (+2 -17)",
+        "codex-rs/core-plugins/src/plugin_measurement_references.rs (+5 -6)",
+        "codex-rs/core-plugins/src/plugins_config_input_tests.rs (+10 -32)"
+      ],
+      "filesTotal": 45
+    },
+    {
+      "number": 67288,
+      "title": "Add an extension lifecycle hook for thread reattach",
+      "url": "https://github.com/openai/codex/pull/67288",
+      "author": "copyberry[bot]",
+      "mergedAt": "2026-12-11T20:20:27Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Add an extension lifecycle hook for thread reattach\n\n## Why\n\nExtensions need a chance to start or reuse background work when an\nalready-loaded thread is reattached, even when its model connection is\nready to reuse.\n\n## What changed\n\nWhen history prewarm is requested for an idle thread that is eligible for\npreparation, `prewarm_with_history` calls and awaits\n`ThreadLifecycleContributor::on_thread_reattach` before returning. The\nhook receives session- and thread-scoped extension stores and runs even\nwhen model prewarm is skipped.\n\n## Testing\n\nExtend the WebSocket resume test to verify that startup warmup leaves\nthe hook idle and that repeated history prewarm requests on a healthy\nconnection invoke it for the same thread. The test also verifies that\nhistory prewarm waits for the callback to finish.",
+      "files": [
+        "codex-rs/core/src/codex_thread.rs (+22 -2)",
+        "codex-rs/core/src/session/startup_prewarm.rs (+24 -4)",
+        "codex-rs/ext/extension-api/src/contributors.rs (+14 -0)",
+        "codex-rs/ext/extension-api/src/contributors/thread_lifecycle.rs (+8 -0)",
+        "codex-rs/ext/extension-api/src/lib.rs (+1 -0)",
+        "codex-rs/core/tests/suite/client_websockets.rs (+50 -2)"
+      ],
+      "filesTotal": 6
+    },
+    {
+      "number": 67290,
+      "title": "Unload idle V2 child threads with only progress observers",
+      "url": "https://github.com/openai/codex/pull/67290",
+      "author": "copyberry[bot]",
+      "mergedAt": "2026-12-11T20:35:26Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Unload idle V2 child threads with only progress observers\n\n## Why\n\nAn app-server client automatically subscribed to a child agent's progress\ncan keep the child's runtime and MCP connections loaded after the owning\nclient releases the thread.\n\n## What changed\n\nLet reloadable V2 child threads unload after `thread_unload_delay_secs`\nwhen only automatic progress observers remain. Explicit subscriptions\nkeep a thread loaded, and automatic child subscriptions inherit ownership\nfrom explicitly subscribed ancestors until those subscriptions are released.\n\nDefer observer-only eviction while the child has in-flight MCP work,\npending approval responses, or session state that cannot be restored\nfrom history, such as Code Mode values, session grants, shell processes,\nor asynchronous hook results. Keep forwarding late request resolutions\nto observers after runtime shutdown.\n\n## Testing\n\nCover nested children attaching before their parents, unload after a\nchild or parent unsubscribe, and eviction deferred by an MCP resource\nread, a client elicitation pause, or retained Code Mode state.",
+      "files": [
+        "codex-rs/app-server/src/bespoke_event_handling.rs (+10 -5)",
+        "codex-rs/app-server/src/message_processor_thread_lifecycle_tests.rs (+102 -23)",
+        "codex-rs/app-server/src/request_processors/mcp_event_stream.rs (+3 -3)",
+        "codex-rs/app-server/src/request_processors/mcp_processor.rs (+38 -9)",
+        "codex-rs/app-server/src/request_processors/thread_lifecycle.rs (+94 -104)",
+        "codex-rs/app-server/src/request_processors/thread_listener_shutdown_tests.rs (+50 -0)",
+        "codex-rs/app-server/src/request_processors/thread_processor_tests.rs (+35 -39)",
+        "codex-rs/app-server/src/thread_state.rs (+149 -66)",
+        "codex-rs/config/src/config_toml.rs (+6 -3)",
+        "codex-rs/core/config.schema.json (+1 -1)"
+      ],
+      "filesTotal": 26
+    },
+    {
+      "number": 67291,
+      "title": "Keep TUI subagent navigation state with its task",
+      "url": "https://github.com/openai/codex/pull/67291",
+      "author": "copyberry[bot]",
+      "mergedAt": "2026-12-11T20:46:24Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Keep TUI subagent navigation state with its task\n\n## Why\n\nA task can keep its thread subscription after its editor view is invalidated. When the task is reopened, the TUI needs its known subagents to route buffered requests before discovery runs again.\n\n## What changed\n\nStore subagent navigation state by backend and task root. Keep it while the task's subscription is parked, update it from background events, and discard it when the subscription is retired. On return, reuse the known subagents and reset discovery for the new visit.\n\n## Testing\n\nExtend regression coverage for reopening a task after connector changes invalidate its view, and for dropping navigation state when an idle task is evicted.",
+      "files": [
+        "codex-rs/tui/src/app.rs (+1 -1)",
+        "codex-rs/tui/src/app/agent_navigation.rs (+15 -9)",
+        "codex-rs/tui/src/app/agent_picker.rs (+13 -33)",
+        "codex-rs/tui/src/app/agents_overview.rs (+4 -7)",
+        "codex-rs/tui/src/app/agents_overview_tests.rs (+1 -1)",
+        "codex-rs/tui/src/app/app_server_events.rs (+2 -5)",
+        "codex-rs/tui/src/app/app_server_thread_ownership.rs (+1 -1)",
+        "codex-rs/tui/src/app/backend_threads.rs (+50 -30)",
+        "codex-rs/tui/src/app/background_requests.rs (+3 -4)",
+        "codex-rs/tui/src/app/event_dispatch.rs (+1 -1)"
+      ],
+      "filesTotal": 43
+    },
+    {
+      "number": 67292,
+      "title": "Require recovery when a sealed realtime handoff is canceled",
+      "url": "https://github.com/openai/codex/pull/67292",
+      "author": "copyberry[bot]",
+      "mergedAt": "2026-12-11T20:49:11Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Require recovery when a sealed realtime handoff is canceled\n\n## Why\n\nCancellation after sealing realtime input but before recording the committed\nhandoff ID could leave the thread accepting new turns with an incomplete\nhandoff.\n\n## What changed\n\nKeep the seal guard armed until realtime history records the handoff ID.\nCanceling during that window now requires recovery before new turns can start.\n\n## Testing\n\nAdd a regression test that blocks handoff completion on the realtime history\nlock after sealing, cancels it, and verifies that new turns are blocked.",
+      "files": [
+        "codex-rs/core/src/session/mod.rs (+7 -4)",
+        "codex-rs/core/src/session/realtime_handoff.rs (+7 -6)",
+        "codex-rs/core/src/session/turn_tests.rs (+45 -4)"
+      ],
+      "filesTotal": 3
+    },
+    {"number":67294,"title":"Support built-in ChatGPT skills in Cloud prompts","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":67295,"title":"Preserve transcript continuity when reconnecting to Cloud","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":67298,"title":"Verify Dot room access against the selected ChatGPT account","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":67303,"title":"Make model-facing ID maps serializable and share allocation logic","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":67304,"title":"Scope inherited Bazel skip filters to two Windows test targets","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":67305,"title":"Preload visible cloud threads without selecting them","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":67306,"title":"Add per-command revocation for proxy file credentials","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":67312,"title":"Add a `/persistent` toggle to the TUI","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":67313,"title":"Show persistent turn status and let Tab steer in the TUI","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":67314,"title":"Enable persistent mode with `/goal` in the TUI","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":67315,"title":"Use persistent mode for goals in eligible new TUI chats","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":67320,"title":"Replay unfinished items when clients resume a running thread","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":67321,"title":"Retry macOS voice release builds on transient GitHub download failures","hint":"other","release":"⏳ 未リリース","brief":true},
+    {"number":67322,"title":"Install and remove remote plugin bundles with their receipts","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":67324,"title":"Preserve trailing line endings when masking whole credential files","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":67328,"title":"Keep Apps verification prompts open when users steer a turn","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":67337,"title":"Initialize `response_tasks` in `ThreadState::default()`","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":67338,"title":"Defer Statsig setup when account credentials have a refresh failure","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":67347,"title":"Exclude parent reasoning ciphertext from Guardian history","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":67348,"title":"Validate app-server config overrides and preserve saved daemon toggles","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":67349,"title":"Use current chat settings for TUI actions and reload preferences locally","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":67350,"title":"Add 1.5, 3, and 5 MiB bucket boundaries to rollout size histograms","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":67352,"title":"Update when Guardian requests a rationale for scored reviews","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":67353,"title":"Place additional context before `AGENTS.md` instructions","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":67359,"title":"Upgrade `rmcp` to 3.12.1 and preserve MCP client compatibility","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":67360,"title":"Page older history on demand for preloaded Cloud threads in the TUI","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":67361,"title":"Keep TUI drafts editable while connecting to Cloud","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":67365,"title":"Track visible Cloud threads for Command Center subscriptions","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":67370,"title":"Offer a thread-only GPT-6.3 Astra trial in the TUI","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":67380,"title":"Select TUI model defaults by plan and honor upgrade opt-outs","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":67412,"title":"Build sandboxed V8 with Bazel for Cargo builds of the Code Mode host","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":67501,"title":"Stop inheriting the source turn’s access program for composer predictions","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":67507,"title":"Keep TUI permissions scoped to the active thread","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":67508,"title":"Preserve saved permissions when switching threads in the TUI","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":67511,"title":"Preserve saved workspace roots when resuming threads in the TUI","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":67512,"title":"Preserve parent permissions and workspace roots in TUI session forks","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":67519,"title":"Preserve saved permissions and verify overrides in `codex fork`","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":67523,"title":"Append piped stdin to explicit prompts in `exec resume` and `exec fork`","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":67540,"title":"Retry interrupted model refreshes during initial TUI thread setup","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":67550,"title":"Overlap the Linux reduced-motion lookup with TUI startup","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":67583,"title":"Reuse the thread's initial Git snapshot in the rollout header","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":67596,"title":"Keep wheel scrolling working when TUI mouse capture is disabled","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 67597,
+      "title": "Fix bidirectional text rendering in TUI Markdown headings",
+      "url": "https://github.com/openai/codex/pull/67597",
+      "author": "copyberry[bot]",
+      "mergedAt": "2026-12-13T02:56:07Z",
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Fix bidirectional text rendering in TUI Markdown headings\n\nGenerated heading markers such as `###` triggered the shell-comment guard,\nso the TUI skipped bidirectional reordering for the entire heading.\n\nExclude the generated marker from the guard and keep it on the left.\nContinue checking the heading body for literal `#` and `&` characters.\n\nExtend the scrollback regression test to verify that an Arabic heading\ncontaining English text renders identically during streaming and after\nfinalization.",
+      "files": [
+        "codex-rs/tui/src/insert_history.rs (+14 -8)",
+        "codex-rs/tui/src/snapshots/codex_tui__insert_history__tests__rtl_transcript_stream_matches_finalized_scrollback.snap (+2 -1)",
+        "codex-rs/tui/src/terminal_hyperlinks/bidi.rs (+14 -3)"
+      ],
+      "filesTotal": 3
+    },
+    {"number":67617,"title":"Support Vim motions for Command Center navigation in the TUI","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":67628,"title":"Tighten automatic approval criteria for TUI changes","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":67630,"title":"Keep TUI sidebar titles and resize guides aligned across emoji redraws","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":67635,"title":"Preload visible Cloud threads in the TUI agents overview","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":67641,"title":"Add server name completion for `/mcp login` in the TUI","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":67646,"title":"Open Cloud tasks in the TUI editor while they connect","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":67661,"title":"Keep TUI model choices available during workspace routing refreshes","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":67665,"title":"Support pasting PNG-only clipboard images in WSL","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":67667,"title":"Open links with `Enter` in transcript select mode","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":67680,"title":"Require consent to share Cloud thread history with a report","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":67699,"title":"End active TUI voice sessions when Windows goes to sleep","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":67700,"title":"Skip unnecessary Git enrichment and hide Git consoles on Windows","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":67732,"title":"Handle Linux system sleep during TUI voice sessions","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":67735,"title":"Use the live model catalog for managed Guardian reviews","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":67743,"title":"Handle existing realtime voice calls in the Cloud app-server client","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":67745,"title":"Detect system sleep during TUI calls on macOS","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":67747,"title":"Keep Cloud voice calls bound to their owning backend and account","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":67749,"title":"Use the same side chat archive prompt for `Ctrl+C` and `/archive`","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":67780,"title":"Add Vim-style yank motions to TUI transcript select mode","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":67791,"title":"Skip empty drives and unrecognized volumes in the MXC sandbox","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":67795,"title":"Default SQLite to incremental auto-vacuum on Windows","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":67796,"title":"Discard superseded partial replies when reconnecting to Cloud","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":67809,"title":"Avoid reloading project files on workspace routing cache hits","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":67878,"title":"Show the selected model next to `/model` in the TUI slash menu","hint":"unknown","release":"⏳ 未リリース","brief":true}
+  ],
+  "errors": []
+}

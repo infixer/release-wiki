@@ -1,0 +1,62 @@
+{
+  "kind": "repo",
+  "repo": "react/react",
+  "branch": "main",
+  "collectedAt": "2026-12-14T09:32:58Z",
+  "range": {
+    "from": "2026-12-10T11:43:17Z",
+    "to": "2026-12-14T09:32:58Z"
+  },
+  "maxPrs": 60,
+  "latest": {
+    "stable": {
+      "tag": "v19.3.1",
+      "publishedAt": "2026-10-14T17:06:15Z",
+      "url": "https://github.com/react/react/releases/tag/v19.3.1"
+    },
+    "prerelease": null
+  },
+  "releasesInRange": [],
+  "prs": [
+    {
+      "number": 38716,
+      "title": "[DevTools] Harden React Native environment detection",
+      "url": "https://github.com/react/react/pull/38716",
+      "author": "rubennorte",
+      "mergedAt": "2026-12-11T12:40:05Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nReact Native is going to make the global object an `EventTarget`. RN sets `global.window = global`, so the DevTools Highlighter's `typeof window.addEventListener === 'function'` check would start passing in RN. DevTools would then attach DOM click/pointer listeners to the global (which nothing dispatches) instead of emitting `startInspectingNative`, and \"Select an element\" would stop working in RN.\n\nThis PR:\n\n- Updates `isReactNativeEnvironment` to check `navigator.product === 'ReactNative'` first. RN sets this, and the spec pins it to `'Gecko'` in browsers, so it doesn't depend on which web APIs RN implements. If it isn't set, it falls back to the existing `window.document == null` check, so environments that don't set `navigator.product` behave as before.\n- Makes the Highlighter's `registerListenersOnWindow` / `removeListenersOnWindow` take the DOM branch only when `!isReactNativeEnvironment()`. The `addEventListener` check stays as an extra guard.\n\n## How did you test this change?\n\n- Added `highlighter-test.js`:\n  - In the browser (jsdom), starting/stopping inspection adds/removes window listeners and does not emit native events.\n  - With `navigator.product = 'ReactNative'` and a global that has both `addEventListener` and `document`, it emits `startInspectingNative` / `stopInspectingNative` and adds no listeners. This test fails without the fix.\n- `yarn flow dom-node`, `yarn prettier`, `yarn linc` pass.\n- Note: DevTools tests normally need `--build`. I ran the\n…(truncated)",
+      "files": [
+        "packages/react-devtools-shared/src/backend/utils/index.js (+10 -1)",
+        "packages/react-devtools-shared/src/backend/views/Highlighter/index.js (+10 -2)",
+        "packages/react-devtools-shared/src/__tests__/highlighter-test.js (+106 -0)"
+      ],
+      "filesTotal": 3
+    },
+    {
+      "number": 38688,
+      "title": "[suspense] add an unstable_suspenseThrottle root option",
+      "url": "https://github.com/react/react/pull/38688",
+      "author": "rickhanlonii",
+      "mergedAt": "2026-12-12T01:04:54Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nThe Suspense throttle is hardcoded to 300ms, both on the client (`FALLBACK_THROTTLE_MS`) and in the Fizz runtime. This PR adds an experimental `unstable_suspenseThrottle` option so you can change it for a whole root or server render:\n\n```js\nconst root = createRoot(container, {unstable_suspenseThrottle: 1000});\n\nrenderToPipeableStream(<App />, {unstable_suspenseThrottle: 1000});\n```\n\nThis is a frequent request since 19 started applying the throttle in more cases (#26803 lowered it from 500ms to 300ms to help, see #31697).\n\n300ms is still the recommended throttle. It's long enough for the user to actually perceive the fallback, instead of a flash of UI they couldn't make sense of, and to batch content that resolves close together into one reveal so the page doesn't shift for every boundary. It's also short enough that it doesn't feel sluggish.\n\nCloses: #31819, #30408\n\n## Design\n\nThe throttle is how long React waits after a Suspense fallback is shown or hidden before it reveals more content. Content that resolves inside that window is batched into one reveal, so a page that loads in lots of small pieces doesn't flash. `unstable_suspenseThrottle` changes the window for everything in the root:\n\n- Higher values batch more and reveal less often. With `1000`, content that resolves 100ms after its fallback appeared waits until 1000ms.\n- `0` turns it off, so each boundary reveals as soon as its content is ready.\n- Not passing it, or passing `300`, keeps today's behavior. An\n…(truncated)",
+      "files": [
+        "packages/react-devtools-shared/src/backend/fiber/renderer.js (+24 -3)",
+        "packages/react-dom-bindings/src/server/ReactDOMServerExternalRuntime.js (+7 -0)",
+        "packages/react-dom-bindings/src/server/ReactFizzConfigDOM.js (+93 -0)",
+        "packages/react-dom-bindings/src/server/ReactFizzConfigDOMLegacy.js (+1 -0)",
+        "packages/react-dom-bindings/src/server/fizz-instruction-set/ReactDOMFizzInlineCompleteBoundaryUpgradeToThrottle.js (+5 -0)",
+        "packages/react-dom-bindings/src/server/fizz-instruction-set/ReactDOMFizzInstructionSetInlineCodeStrings.js (+2 -0)",
+        "packages/react-dom-bindings/src/server/fizz-instruction-set/ReactDOMFizzInstructionSetShared.js (+54 -0)",
+        "packages/react-dom/src/client/ReactDOMRoot.js (+10 -0)",
+        "packages/react-dom/src/server/ReactDOMFizzServerBrowser.js (+9 -0)",
+        "packages/react-dom/src/server/ReactDOMFizzServerBun.js (+9 -0)"
+      ],
+      "filesTotal": 46
+    }
+  ],
+  "errors": []
+}

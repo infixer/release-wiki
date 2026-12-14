@@ -1,0 +1,42 @@
+{
+  "kind": "repo",
+  "repo": "adobe/react-spectrum",
+  "branch": "main",
+  "collectedAt": "2026-12-14T09:32:58Z",
+  "range": {
+    "from": "2026-12-10T20:58:16Z",
+    "to": "2026-12-14T09:32:58Z"
+  },
+  "maxPrs": 60,
+  "latest": {
+    "stable": {
+      "tag": "react-aria-components@1.23.0",
+      "publishedAt": "2026-12-02T17:20:59Z",
+      "url": "https://github.com/adobe/react-spectrum/releases/tag/react-aria-components%401.23.0"
+    },
+    "prerelease": null
+  },
+  "releasesInRange": [],
+  "prs": [
+    {
+      "number": 11119,
+      "title": "fix(TokenField): don't throw on triple click or End in an empty field",
+      "url": "https://github.com/adobe/react-spectrum/pull/11119",
+      "author": "suvvvv",
+      "mergedAt": "2026-12-11T21:35:11Z",
+      "labels": [
+        "ready for review"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Closes #11098\n\n## Summary\n\nTriple-clicking an empty TokenField, or pressing End in one, throws `TypeError: Cannot read properties of undefined (reading 'text')`. A person can get there by selecting everything, pressing Backspace, and triple-clicking again.\n\nBoth handlers call `TokenFieldValue.findLineBoundary`. For an empty value, `findText` returns `null`, and the fallback for the forward direction then reads the last segment with `this.segments[this.segments.length - 1].text`, which is `segments[-1]`.\n\n`findLineBoundary` now returns the start position (`{index: 0, offset: 0}`) when there are no segments, in both directions. That's the only line boundary an empty value has, and it's also what the backward fallback already returns. So triple click and End put the caret in the empty field, and typing works as usual. I put the check in `findLineBoundary` rather than in the handlers because every caller needs it.\n\n## 📝 Test Instructions\n\nIn the `React Aria Components/TokenField` → `Template` story: triple-click the field, press Backspace, then triple-click again (or press End). Before the fix this throws; after it, the caret is in the field and you can type.\n\nAutomated tests, both failing before the fix with the TypeError above and passing after it:\n- `TokenFieldValue.test.ts`: `findLineBoundary` returns the start position for an empty value, in both directions.\n- `TokenField.browser.test.tsx`: triple-clicks an empty field, presses End, then types, in a real browser.\n\n`yarn jes\n…(truncated)",
+      "files": [
+        "packages/react-stately/src/tokenfield/TokenFieldValue.ts (+4 -0)",
+        "packages/react-aria-components/test/TokenField.browser.test.tsx (+8 -0)",
+        "packages/react-stately/test/tokenfield/TokenFieldValue.test.ts (+13 -0)"
+      ],
+      "filesTotal": 3
+    }
+  ],
+  "errors": []
+}

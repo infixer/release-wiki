@@ -1,0 +1,136 @@
+{
+  "kind": "repo",
+  "repo": "whatwg/html",
+  "branch": "main",
+  "collectedAt": "2026-12-14T09:32:58Z",
+  "range": {
+    "from": "2026-12-10T08:53:17Z",
+    "to": "2026-12-14T09:32:58Z"
+  },
+  "maxPrs": 60,
+  "latest": {
+    "stable": null,
+    "prerelease": null
+  },
+  "releasesInRange": [],
+  "prs": [
+    {
+      "number": 13389,
+      "title": "Support SVG and MathML `<template for>` targets",
+      "url": "https://github.com/whatwg/html/pull/13389",
+      "author": "noamr",
+      "mergedAt": "2026-12-11T13:21:39Z",
+      "labels": [
+        "topic: parser"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Allow `<template for>` content patching to parse its contents in the HTML, SVG, or MathML namespace inherited from its patch target (split from #13100):\n\n- Add a `template content namespace` internal slot on `<template>` (defaulting to the HTML namespace) and a `parser namespace` concept for elements in tree construction and tokenization (CDATA sections).\n- In `prepare content patching`, disallow patching for customized built-in `<template>` elements, MathML `<annotation-xml>` targets, and MathML text integration points, resolve the patch target's namespace via `resolve a parser context namespace` (treating HTML integration points as HTML-namespace contexts and clamping other or null namespaces to HTML), and store it in `template content namespace` before removing nodes.\n- Switch the parser's template insertion mode to `\"in body\"` when patching into SVG or MathML (keeping `\"in template\"` for HTML), dispatch start tags and CDATA sections using `parser namespace`, stop foreign end-tag recovery at open `<template>` boundaries while still handling `</template>`, and ignore foreign HTML breakout tokens without closing open elements when the nearest integration-point/HTML ancestor on the stack is a `<template>` whose `template content namespace` is not HTML.\n\nTests: https://github.com/web-platform-tests/wpt/pull/66240.\n\n---\n\n- [x] At least two implementers are interested (and none opposed):\n   * Gecko\n   * Chromium\n- [x] [Tests](https://github.com/web-platform-tests/wpt) are writte\n…(truncated)",
+      "files": [
+        "source (+161 -27)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 13420,
+      "title": "Editorial: modernize \"abort the image request\"",
+      "url": "https://github.com/whatwg/html/pull/13420",
+      "author": "zcorpan",
+      "mergedAt": "2026-12-11T23:12:18Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Drop \"means to run the following steps\" from the preamble, put the parameter before its type per whatwg/infra#654 (\"for imageRequest (an image request or null)\"), and rename `image request` to `imageRequest`.\n\nNo normative changes.\n\n***\n<a href=\"https://whatpr.org/html/13420/images.html\" title=\"Last updated on Dec 11, 2026, 10:59 PM UTC (e113ef8)\">/images.html</a>  ( <a href=\"https://whatpr.org/html/13420/4f90534...e113ef8/images.html\" title=\"Last updated on Dec 11, 2026, 10:59 PM UTC (e113ef8)\">diff</a> )",
+      "files": [
+        "source (+6 -6)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 13310,
+      "title": "Clear toggle task trackers before dispatch",
+      "url": "https://github.com/whatwg/html/pull/13310",
+      "author": "domenic",
+      "mergedAt": "2026-12-11T23:17:30Z",
+      "labels": [
+        "topic: events"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "For details, dialog, and popover, clearing the toggle task tracker after dispatch lets state changes made by toggle listeners inherit the old state from the event being dispatched and discards the tracker for the newly queued task. Clear it before firing the event so these changes start a new transition and remain tracked for subsequent coalescing.\n\nThis matches existing behavior in Gecko and WebKit, and in Chromium for details and popover.\n\n- [x] At least two implementers are interested (and none opposed): Gecko and WebKit implement this; Chromium does for details and popover\n- [x] [Tests](https://github.com/web-platform-tests/wpt) are written and can be reviewed and commented upon at: https://github.com/web-platform-tests/wpt/pull/65560\n- [x] [Implementation bugs](https://github.com/whatwg/meta/blob/main/MAINTAINERS.md#handling-pull-requests) are filed:\n  - Chromium (dialog): https://issues.chromium.org/issues/595858001\n  - Gecko: already matches\n  - WebKit: already matches\n- [x] Corresponding [HTML AAM](https://w3c.github.io/html-aam/) & [ARIA in HTML](https://w3c.github.io/html-aria/) issues & PRs: N/A\n- [x] [MDN issue](https://github.com/whatwg/meta/blob/main/MAINTAINERS.md#handling-pull-requests) is filed: N/A\n- [x] The top of this comment includes a [clear commit message](https://github.com/whatwg/meta/blob/main/COMMITTING.md) to use.\n\n(See [WHATWG Working Mode: Changes](https://whatwg.org/working-mode#changes) for more details.)\n\n***\n<a href=\"https://whatpr.org/html/1\n…(truncated)",
+      "files": [
+        "source (+6 -6)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 13150,
+      "title": "Check sandboxing when navigating a non-top-level ancestor",
+      "url": "https://github.com/whatwg/html/pull/13150",
+      "author": "shannonbooth",
+      "mergedAt": "2026-12-12T08:01:17Z",
+      "labels": [
+        "topic: navigation"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "The navigation and session history rewrite (https://github.com/whatwg/html/commit/0a97a81da77bc4cb0ab5b16420605ca001ff5b17) made \"allowed by sandboxing to navigate\" return true for any non-top-level ancestor, which let a sandboxed frame navigate, or traverse the history of, such an ancestor. Restore the earlier behavior, which engines implement, of subjecting those ancestors to the sandboxed navigation browsing context flag.\n\n---\n\nsince 0a97a81d is such a big commit, where this appears to have regressed is: https://github.com/whatwg/html/commit/ea3ef32b9fd3132f6c53ad7e4d6c56875723fcb0#diff-41cf6794ba4200b839c53531555f0f3998df4cbb01a4d5cb0b94e3ca5e23947dR80678\n\nWhere:\n\n```\n     <li><p>If <var>target</var> is not a <span>top-level traversable</span>, then return\n     true.</p></li>\n```\n\nWas added. Old algorithm was:\n\n> A browsing context A is allowed to navigate a second browsing context B if the following algorithm returns true:\n>\n> 1. If A is not the same browsing context as B, and A is not one of the ancestor browsing contexts of B, and B is not a top-level browsing context, and A's active document's active sandboxing flag set has its sandboxed navigation browsing context flag set, then return false.\n> 2. Otherwise, if B is a top-level browsing context, and is one of the ancestor browsing contexts of A, then:\n>    1. If A's active window has transient activation and A's active document's active sandboxing flag set has its sandboxed top-level navigation with user activation b\n…(truncated)",
+      "files": [
+        "source (+5 -18)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 13411,
+      "title": "Run nonce hiding from HTML's insertion steps",
+      "url": "https://github.com/whatwg/html/pull/13411",
+      "author": "domenic",
+      "mergedAt": "2026-12-12T11:49:22Z",
+      "labels": [
+        "interop"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Give nonce hiding an explicit call site in the HTML insertion steps, before element-specific insertion steps and form-owner resets.\n\nThis orders nonce hiding before details name-group exclusivity and form-association reactions, matching Chromium and WebKit. Firefox currently performs those operations in the reverse order.\n\nHelps with #10331.\n\n- [x] At least two implementers are interested (and none opposed): Chromium and WebKit\n- [x] [Tests](https://github.com/web-platform-tests/wpt) are written and can be reviewed and commented upon at: https://github.com/web-platform-tests/wpt/pull/66432\n- [x] [Implementation bugs](https://github.com/whatwg/meta/blob/main/MAINTAINERS.md#handling-pull-requests) are filed:\n  - Chromium: N/A; already implemented.\n  - Gecko: https://bugzilla.mozilla.org/show_bug.cgi?id=2104823\n  - WebKit: N/A; already implemented.\n  - Deno: N/A.\n  - Node.js: N/A.\n- [x] Corresponding [HTML AAM](https://w3c.github.io/html-aam/) & [ARIA in HTML](https://w3c.github.io/html-aria/) issues & PRs: N/A.\n- [x] [MDN issue](https://github.com/whatwg/meta/blob/main/MAINTAINERS.md#handling-pull-requests) is filed: N/A.\n- [x] The top of this comment includes a [clear commit message](https://github.com/whatwg/meta/blob/main/COMMITTING.md) to use.\n\n***\n<a href=\"https://whatpr.org/html/13411/infrastructure.html\" title=\"Last updated on Dec 12, 2026, 11:51 AM UTC (4252886)\">/infrastructure.html</a>  ( <a href=\"https://whatpr.org/html/13411/4f90534...4252886/infrastructure.html\" ti\n…(truncated)",
+      "files": [
+        "source (+11 -8)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 13430,
+      "title": "Editorial: register autofocus candidates from insertion steps",
+      "url": "https://github.com/whatwg/html/pull/13430",
+      "author": "domenic",
+      "mergedAt": "2026-12-13T04:46:16Z",
+      "labels": [
+        "clarification",
+        "topic: focus"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Give autofocus candidate registration an explicit call site in the HTML Standard's insertion steps instead of defining it through the \"inserted into a document\" hook.\n\nHelps with #10331.\n\n---\n\nThis is editorial since it only modifies the candidate list, which isn't observable until the candidates are flushed. So, there is no observable ordering consequence we have to be careful about and write tests regarding.\n\n***\n<a href=\"https://whatpr.org/html/13430/infrastructure.html\" title=\"Last updated on Dec 12, 2026, 12:09 PM UTC (641d937)\">/infrastructure.html</a>  ( <a href=\"https://whatpr.org/html/13430/a3fea36...641d937/infrastructure.html\" title=\"Last updated on Dec 12, 2026, 12:09 PM UTC (641d937)\">diff</a> )\n<a href=\"https://whatpr.org/html/13430/interaction.html\" title=\"Last updated on Dec 12, 2026, 12:09 PM UTC (641d937)\">/interaction.html</a>  ( <a href=\"https://whatpr.org/html/13430/a3fea36...641d937/interaction.html\" title=\"Last updated on Dec 12, 2026, 12:09 PM UTC (641d937)\">diff</a> )",
+      "files": [
+        "source (+10 -8)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 7731,
+      "title": "Remove types from implicit submission block",
+      "url": "https://github.com/whatwg/html/pull/7731",
+      "author": "IliasDewachter",
+      "mergedAt": "2026-12-13T12:02:22Z",
+      "labels": [
+        "topic: forms"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Only count inputs in the Text, Search, Telephone, URL, Email, Password, and Number states for implicit submission, as browsers do, and rewrite implicit submission as an algorithm that takes the control it was triggered from. Without a submit button, a form is now only submitted if exactly one of its inputs is in one of those states and implicit submission was triggered from that input. This matches Chromium and WebKit.\n\nFixes #7730.\n\n- [x] At least two implementers are interested (and none opposed):\n   * Chromium\n   * WebKit: https://github.com/whatwg/html/issues/7730#issuecomment-1073845279\n- [x] [Tests](https://github.com/web-platform-tests/wpt) are written and can be reviewed and commented upon at:\n   * https://github.com/web-platform-tests/wpt/pull/66179\n- [x] [Implementation bugs](https://github.com/whatwg/meta/blob/main/MAINTAINERS.md#handling-pull-requests) are filed:\n   * Chrome: none needed\n   * Firefox: https://bugzilla.mozilla.org/show_bug.cgi?id=2104999\n   * Safari: none needed\n\n(See [WHATWG Working Mode: Changes](https://whatwg.org/working-mode#changes) for more details.)\n\n***\n<a href=\"https://whatpr.org/html-1/7731/acknowledgements.html\" title=\"Last updated on Dec 13, 2026, 11:59 AM UTC (c141d7c)\">/acknowledgements.html</a>  ( <a href=\"https://whatpr.org/html/7731/725b644...c141d7c/acknowledgements.html\" title=\"Last updated on Dec 13, 2026, 11:59 AM UTC (c141d7c)\">diff</a> )\n<a href=\"https://whatpr.org/html-1/7731/form-control-infrastructure.html\" title=\"Last up\n…(truncated)",
+      "files": [
+        "source (+39 -32)"
+      ],
+      "filesTotal": 1
+    }
+  ],
+  "errors": []
+}

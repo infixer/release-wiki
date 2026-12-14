@@ -1,0 +1,227 @@
+{
+  "kind": "repo",
+  "repo": "microsoft/TypeScript",
+  "branch": "main",
+  "collectedAt": "2026-12-14T09:32:58Z",
+  "range": {
+    "from": "2026-12-10T22:15:10Z",
+    "to": "2026-12-14T09:32:58Z"
+  },
+  "maxPrs": 60,
+  "latest": {
+    "stable": {
+      "tag": "v7.0.2",
+      "publishedAt": "2026-08-20T18:09:49Z",
+      "url": "https://github.com/microsoft/TypeScript/releases/tag/v7.0.2"
+    },
+    "prerelease": {
+      "tag": "v7.1-rc",
+      "publishedAt": "2026-12-04T18:25:42Z",
+      "url": "https://github.com/microsoft/TypeScript/releases/tag/v7.1-rc"
+    }
+  },
+  "releasesInRange": [],
+  "prs": [
+    {
+      "number": 65914,
+      "title": "Fix discriminant maps for enums and literals with the same value",
+      "url": "https://github.com/microsoft/TypeScript/pull/65914",
+      "author": "ahejlsberg",
+      "mergedAt": "2026-12-11T17:31:45Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Fixes #65912.",
+      "files": [
+        "tsc/internal/checker/checker.go (+13 -0)",
+        "tsc/internal/checker/relater.go (+2 -2)",
+        "tsc/testdata/baselines/reference/compiler/duplicateDiscriminantValues.errors.txt (+34 -0)",
+        "tsc/testdata/baselines/reference/compiler/duplicateDiscriminantValues.symbols (+71 -0)",
+        "tsc/testdata/baselines/reference/compiler/duplicateDiscriminantValues.types (+72 -0)",
+        "tsc/testdata/tests/cases/compiler/duplicateDiscriminantValues.ts (+27 -0)"
+      ],
+      "filesTotal": 6
+    },
+    {
+      "number": 65656,
+      "title": "Add tests for uncovered module resolution and specifier paths",
+      "url": "https://github.com/microsoft/TypeScript/pull/65656",
+      "author": "magurotuna",
+      "mergedAt": "2026-12-11T18:14:48Z",
+      "labels": [
+        "For Backlog Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Fixes #65657\n\nThis PR adds compiler tests for three code paths that no existing test covers. It does not change the compiler.\n\nI found them in [tsrs](https://github.com/oxc-project/tsrs), a Rust port of `tsc/` that runs these tests as its conformance suite. Each case was a tsrs bug that no test caught:\n\n- `duplicatePackage_typesOutsidePackageDirectory`: `types` points outside the package directory. Without the [`RelativeTo` check in `getPackageId`](tsc/internal/module/resolver.go#L2064-L2066), the two copies of the package merge and the TS2322 error disappears (oxc-project/tsrs#1038).\n- `declarationEmitNodeModulesIndexFile`: a type comes from `/node_modules/index.d.ts`. Without the [`nodeModulesPrefix` check in `tryGetModuleNameAsNodeModule`](tsc/internal/modulespecifiers/specifiers.go#L833-L836), declaration emit panics (oxc-project/tsrs#1037).\n- `typeReferenceDirectiveRelativeNameFromTypeRoot`: a relative type reference name (`../pkg`) is resolved from a [type root](tsc/internal/module/resolver.go#L674-L680). No existing test uses a relative name (oxc-project/tsrs#999).",
+      "files": [
+        "tsc/testdata/baselines/reference/compiler/declarationEmitNodeModulesIndexFile.js (+25 -0)",
+        "tsc/testdata/baselines/reference/compiler/declarationEmitNodeModulesIndexFile.symbols (+23 -0)",
+        "tsc/testdata/baselines/reference/compiler/declarationEmitNodeModulesIndexFile.types (+22 -0)",
+        "tsc/testdata/baselines/reference/compiler/duplicatePackage_typesOutsidePackageDirectory.errors.txt (+33 -0)",
+        "tsc/testdata/baselines/reference/compiler/duplicatePackage_typesOutsidePackageDirectory.js (+34 -0)",
+        "tsc/testdata/baselines/reference/compiler/duplicatePackage_typesOutsidePackageDirectory.symbols (+43 -0)",
+        "tsc/testdata/baselines/reference/compiler/duplicatePackage_typesOutsidePackageDirectory.types (+42 -0)",
+        "tsc/testdata/baselines/reference/compiler/typeReferenceDirectiveRelativeNameFromTypeRoot.js (+19 -0)",
+        "tsc/testdata/baselines/reference/compiler/typeReferenceDirectiveRelativeNameFromTypeRoot.symbols (+12 -0)",
+        "tsc/testdata/baselines/reference/compiler/typeReferenceDirectiveRelativeNameFromTypeRoot.trace.json (+10 -0)"
+      ],
+      "filesTotal": 14
+    },
+    {
+      "number": 65909,
+      "title": "Add checker regression tests",
+      "url": "https://github.com/microsoft/TypeScript/pull/65909",
+      "author": "Andarist",
+      "mergedAt": "2026-12-11T18:38:22Z",
+      "labels": [
+        "For Uncommitted Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Compiler tests for type-checking cases that an alternative implementation of the checker got wrong (tsrs): base type cycles, conditional and indexed access types, variance measurement in inference, instantiation depth and count limits, `export type *` re-export chains, merged interfaces, decorated type predicate methods, JSDoc heritage clauses and literal types with unusual characters.\n\nThe tsrs was implemented based on tsgo's own tests - so the fact they added those regression tests separately indicates those cases represent tsgo's missing coverage.",
+      "files": [
+        "tsc/testdata/baselines/reference/compiler/baseTypeCycleIndexedAccess.errors.txt (+26 -0)",
+        "tsc/testdata/baselines/reference/compiler/baseTypeCycleIndexedAccess.symbols (+81 -0)",
+        "tsc/testdata/baselines/reference/compiler/baseTypeCycleIndexedAccess.types (+44 -0)",
+        "tsc/testdata/baselines/reference/compiler/baseTypeCycleIndexedAccessConstraint.errors.txt (+37 -0)",
+        "tsc/testdata/baselines/reference/compiler/baseTypeCycleIndexedAccessConstraint.symbols (+58 -0)",
+        "tsc/testdata/baselines/reference/compiler/baseTypeCycleIndexedAccessConstraint.types (+38 -0)",
+        "tsc/testdata/baselines/reference/compiler/baseTypeCycleIndexedAccessConstraintCycleFirst.symbols (+60 -0)",
+        "tsc/testdata/baselines/reference/compiler/baseTypeCycleIndexedAccessConstraintCycleFirst.types (+38 -0)",
+        "tsc/testdata/baselines/reference/compiler/circularTableColumnInference.errors.txt (+45 -0)",
+        "tsc/testdata/baselines/reference/compiler/circularTableColumnInference.symbols (+209 -0)"
+      ],
+      "filesTotal": 161
+    },
+    {
+      "number": 65667,
+      "title": "Add tests for path edge cases in resolution, emit, and builds",
+      "url": "https://github.com/microsoft/TypeScript/pull/65667",
+      "author": "magurotuna",
+      "mergedAt": "2026-12-11T18:39:42Z",
+      "labels": [
+        "For Backlog Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Fixes #65657\n\nFollow-up to #65656.\n\nThis PR adds 15 compiler tests and 10 Go tests. It changes only tests and one test helper. Each test would have caught a [tsrs](https://github.com/oxc-project/tsrs) bug that the existing tests missed. The test also fails if you add the same bug to the Go code.\n\n- Module and type reference resolution: names that end with `/`, drive roots (`C:`), type roots under `^/` URIs, `imports` targets that are directories, and package self-names with `outDir` and `rootDir` ([tsrs#1007](https://github.com/oxc-project/tsrs/pull/1007), [tsrs#1008](https://github.com/oxc-project/tsrs/pull/1008), [tsrs#1009](https://github.com/oxc-project/tsrs/pull/1009), [tsrs#1049](https://github.com/oxc-project/tsrs/pull/1049), [tsrs#1079](https://github.com/oxc-project/tsrs/pull/1079)).\n- Triple-slash references: a drive root, and a reference to the file itself without an extension ([tsrs#1023](https://github.com/oxc-project/tsrs/pull/1023), [tsrs#1057](https://github.com/oxc-project/tsrs/pull/1057)).\n- Declaration emit: `exports` targets that end with `/`, and an `/index` specifier next to a file with the same name ([tsrs#1024](https://github.com/oxc-project/tsrs/pull/1024), [tsrs#1077](https://github.com/oxc-project/tsrs/pull/1077)).\n- Source maps and output paths: `mapRoot` with `..` and `^`, and the build info name of a `c:.json` config ([tsrs#1040](https://github.com/oxc-project/tsrs/pull/1040), [tsrs#1063](https://github.com/oxc-project/tsrs/pull/1063)).\n- Config \n…(truncated)",
+      "files": [
+        "tsc/internal/api/session_program_test.go (+51 -0)",
+        "tsc/internal/execute/tsctests/sys.go (+11 -0)",
+        "tsc/internal/execute/tsctests/tsc_test.go (+72 -0)",
+        "tsc/internal/execute/tsctests/tscbuild_test.go (+7 -0)",
+        "tsc/internal/ls/lsconv/converters_test.go (+1 -0)",
+        "tsc/internal/module/resolver_test.go (+51 -0)",
+        "tsc/internal/outputpaths/outputpaths_test.go (+13 -0)",
+        "tsc/internal/tsoptions/extensionsiblings_test.go (+1 -0)",
+        "tsc/testdata/baselines/reference/compiler/declarationEmitExportsPatternTargetTrailingSlash.errors.txt (+22 -0)",
+        "tsc/testdata/baselines/reference/compiler/declarationEmitExportsPatternTargetTrailingSlash.js (+23 -0)"
+      ],
+      "filesTotal": 88
+    },
+    {
+      "number": 65925,
+      "title": "Use VS Code with ELECTRON_RUN_AS_NODE for content mappers that exec `node`",
+      "url": "https://github.com/microsoft/TypeScript/pull/65925",
+      "author": "andrewbranch",
+      "mergedAt": "2026-12-11T19:26:14Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Fixes #65114",
+      "files": [
+        "packages/vscode-typescript/src/client.ts (+3 -0)",
+        "tools/scripts/lsp/generate.mts (+6 -0)",
+        "tsc/internal/lsp/lsproto/lsp_generated.go (+3 -0)",
+        "tsc/internal/lsp/server.go (+6 -1)",
+        "tsc/internal/lsp/server_contentmapper_internal_test.go (+42 -0)",
+        "tsc/internal/lsp/server_contentmapper_test.go (+19 -3)"
+      ],
+      "filesTotal": 6
+    },
+    {
+      "number": 65930,
+      "title": "[api] Add checker.getSymbolFlags, sf.commonJsModuleIndicator, @deprecated/@internal option markers",
+      "url": "https://github.com/microsoft/TypeScript/pull/65930",
+      "author": "andrewbranch",
+      "mergedAt": "2026-12-11T19:30:20Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Fixes issues found while beginning to port arethetypeswrong.\n\n- `checker.getSymbolFlags` wasn't tracked in apiDiff.txt because it was previously internal, but extremely useful—expensive and tricky to replace with existing public methods\n- `commonJsModuleIndicator` wasn't tracked because it's a property, and only functions/methods are currently tracked",
+      "files": [
+        "packages/typescript/enums/moduleKind.d.ts (+3 -0)",
+        "packages/typescript/enums/moduleKind.js (+3 -0)",
+        "packages/typescript/enums/moduleResolutionKind.d.ts (+2 -0)",
+        "packages/typescript/enums/moduleResolutionKind.js (+2 -0)",
+        "packages/typescript/src/api/async/api.ts (+13 -0)",
+        "packages/typescript/src/api/node/encoder.ts (+1 -1)",
+        "packages/typescript/src/api/node/node.ts (+13 -7)",
+        "packages/typescript/src/api/node/protocol.ts (+1 -1)",
+        "packages/typescript/src/api/proto.generated.ts (+34 -0)",
+        "packages/typescript/src/api/sync/api.ts (+31 -0)"
+      ],
+      "filesTotal": 31
+    },
+    {
+      "number": 65934,
+      "title": "More attempts at dissuading undirected agentic PRs",
+      "url": "https://github.com/microsoft/TypeScript/pull/65934",
+      "author": "RyanCavanaugh",
+      "mergedAt": "2026-12-11T19:58:01Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "other",
+      "release": "⏳ 未リリース",
+      "filesTotal": 2
+    },
+    {
+      "number": 65582,
+      "title": "Content mapper docs",
+      "url": "https://github.com/microsoft/TypeScript/pull/65582",
+      "author": "gabritto",
+      "mergedAt": "2026-12-11T20:17:19Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "other",
+      "release": "⏳ 未リリース",
+      "filesTotal": 6
+    },
+    {
+      "number": 65911,
+      "title": "Harden getExePath.js against other users",
+      "url": "https://github.com/microsoft/TypeScript/pull/65911",
+      "author": "jakebailey",
+      "mergedAt": "2026-12-11T21:37:40Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Two changes (in both `getExePath.js` and the VS Code extension's `resolvePackageExecutable`):\n\n- Walk ancestor `node_modules` directly (deferring to Yarn PnP when active) and on Windows skip drive-root and share-root `node_modules` like `C:\\node_modules` unless TypeScript itself is installed there, since drive roots allow any user to create dirs and therefore other users could participate in module resolution.\n- On POSIX, verify with `lstatSync` that every path component strictly below the common ancestor with TypeScript's package directory is owned by the TypeScript package owner, the current effective UID, or root, and return the realpathed executable. This rejects packages or symlinks planted by other users under shared directories like `/tmp` or group-writable dirs.",
+      "files": [
+        "packages/typescript/lib/getExePath.js (+91 -15)",
+        "packages/vscode-typescript/src/tsdkPackage.ts (+95 -3)",
+        "packages/typescript/test/getExePath.test.ts (+134 -0)",
+        "packages/vscode-typescript/test/tsdkPackage.test.ts (+77 -0)"
+      ],
+      "filesTotal": 4
+    }
+  ],
+  "errors": []
+}

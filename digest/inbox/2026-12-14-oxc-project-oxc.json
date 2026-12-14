@@ -1,0 +1,755 @@
+{
+  "kind": "repo",
+  "repo": "oxc-project/oxc",
+  "branch": "main",
+  "collectedAt": "2026-12-14T09:32:58Z",
+  "range": {
+    "from": "2026-12-11T10:17:19Z",
+    "to": "2026-12-14T09:32:58Z"
+  },
+  "maxPrs": 30,
+  "latest": {
+    "stable": {
+      "tag": "oxlint_v1.97.0",
+      "publishedAt": "2026-12-07T10:40:43Z",
+      "url": "https://github.com/oxc-project/oxc/releases/tag/oxlint_v1.97.0"
+    },
+    "prerelease": null
+  },
+  "releasesInRange": [],
+  "prs": [
+    {
+      "number": 31164,
+      "title": "fix(minifier): fix clippy warning in release builds",
+      "url": "https://github.com/oxc-project/oxc/pull/31164",
+      "author": "overlookmotel",
+      "mergedAt": "2026-12-11T13:16:35Z",
+      "labels": [
+        "A-minifier"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Fix a Clippy warning that's causing CI failure on main.\n\nThe failure started showing after #31136, but the root cause was in #31133. CI didn't run on that commit because this group of PRs was merged as a stack, so CI only ran on the last.",
+      "files": [
+        "crates/oxc_minifier/src/traverse_context/ecma_context.rs (+2 -1)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 25356,
+      "title": "feat(oxlint): support `--no-ignore=<KIND>`",
+      "url": "https://github.com/oxc-project/oxc/pull/25356",
+      "author": "leaysgur",
+      "mergedAt": "2026-12-11T14:51:15Z",
+      "labels": [
+        "A-linter",
+        "A-cli",
+        "A-formatter"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "Refs #25603 (the Oxfmt side is #25358)\n\nAdd `--no-ignore=<KIND>` to choose which ignore sources to disable, so that gitignored directories such as build output can be linted with `--no-ignore=vcs`.\n\nAs planned in #25259, kinds are grouped by where the ignore source comes from:\n\n- `vcs`: `.gitignore` files and `.git/info/exclude`\n- `cli`: `.eslintignore` files, `--ignore-path` and `--ignore-pattern` flags\n- `config`: `ignorePatterns` in config files\n- `all`: all of the above\n\nKinds can be combined with `,`, e.g. `--no-ignore=vcs,config`.\nThe value must be attached with `=`, so in `--no-ignore vcs`, `vcs` is a path.\n\nBare `--no-ignore` stays `--no-ignore=cli` in this PR, so nothing breaks here. #25357 changes it to `all`.\n\nExplicitly named files are already linted even when gitignored (#25531), so this matters for directory traversal.\n\n### Example\n\n```sh\ngit init -q\nmkdir -p src dist\necho 'debugger;' > src/index.js\necho 'debugger;' > dist/index.js\necho 'dist/' > .gitignore\n```\n\nWithout the flag, the gitignored `dist/` is skipped:\n\n```text\n$ oxlint -D no-debugger -f unix --threads 1\nsrc/index.js:1:1: `debugger` statement is not allowed [Error/eslint(no-debugger)]\n\n1 problem\n```\n\nWith `--no-ignore=vcs`, it is linted:\n\n```text\n$ oxlint -D no-debugger -f unix --threads 1 --no-ignore=vcs\nsrc/index.js:1:1: `debugger` statement is not allowed [Error/eslint(no-debugger)]\ndist/index.js:1:1: `debugger` statement is not allowed [Error/eslint(no-debugger)]\n\n2 problems\n```",
+      "files": [
+        "Cargo.lock (+1 -0)",
+        "apps/oxfmt/src/cli/walk.rs (+1 -1)",
+        "apps/oxlint/Cargo.toml (+1 -1)",
+        "apps/oxlint/src/command/ignore.rs (+73 -20)",
+        "apps/oxlint/src/command/mod.rs (+1 -1)",
+        "apps/oxlint/src/lint.rs (+47 -20)",
+        "apps/oxlint/src/walk.rs (+8 -6)",
+        "crates/oxc_config/Cargo.toml (+6 -0)",
+        "crates/oxc_config/src/lib.rs (+4 -0)",
+        "crates/oxc_config/src/no_ignore.rs (+166 -0)"
+      ],
+      "filesTotal": 13
+    },
+    {
+      "number": 31176,
+      "title": "feat(minifier): fold empty `if` statements in DCE mode",
+      "url": "https://github.com/oxc-project/oxc/pull/31176",
+      "author": "camc314",
+      "mergedAt": "2026-12-11T15:21:53Z",
+      "labels": [
+        "A-minifier"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nFold `IfStatement` nodes with an empty `consequent` and no `alternate` in `RemoveDeadCode::try_fold_if` so they are eliminated in DCE (`CompressionMode::TreeShakeOnly`) mode as well as full minification.\n\nInput:\n\n```js\nconst x = /*#__PURE__*/ make();\nif (x) {\n  if (false) foo();\n}\n\nif (foo(), false) bar();\n```\n\nBefore:\n```js\nconst x = /*#__PURE__*/ make();\nif (x) {}\n\nif (foo(), false);\n```\n\nAfter:\n```js\nfoo();\n```\n\n## Details\n\n- Leaving an empty `if (x) {}` behind after its body is eliminated keeps `x` (and any initializer or import it depends on) alive and blocks downstream tree-shaking.\n- Folding `if (sideEffect()) {}` → `sideEffect();` matches `try_fold_switch`, which already folds `switch (sideEffect()) {}` → `sideEffect();` in DCE mode, and avoids leaving `if (foo(), false);` behind after dropping a dead branch on a side-effectful constant test.",
+      "files": [
+        "crates/oxc_minifier/src/peephole/minimize_if_statement.rs (+1 -19)",
+        "crates/oxc_minifier/src/peephole/remove_dead_code.rs (+43 -14)",
+        "crates/oxc_minifier/tests/peephole/dead_code_elimination.rs (+29 -4)"
+      ],
+      "filesTotal": 3
+    },
+    {"number":31177,"title":"test(oxlint/plugins): update JS plugin conformance snapshots","hint":"other","release":"⏳ 未リリース","brief":true},
+    {"number":31186,"title":"style(minifier): convert CRLF line endings to LF","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 31166,
+      "title": "feat(napi/parser, linter/plugins): make raw transfer supported on all NodeJS versions and Bun",
+      "url": "https://github.com/oxc-project/oxc/pull/31166",
+      "author": "overlookmotel",
+      "mergedAt": "2026-12-11T17:22:15Z",
+      "labels": [
+        "A-linter",
+        "A-parser",
+        "A-cli",
+        "A-codegen",
+        "L-js-plugins",
+        "A-napi"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "`rawTransferSupported()` returned `false` on NodeJS before v22, Bun, Deno before v2, and any other runtime, due to checks on JS side.\n\nThese restrictions date from when the buffer was a 6 GiB `ArrayBuffer` created on JS side. NodeJS before v22, and Bun, could not create an `ArrayBuffer` that large.\n\nSince #30892, buffers are created on Rust side, and are 2 GiB, so those limits no longer apply. Remove the JS-side checks. `rawTransferSupported()` now relies only on the Rust-side checks:\n\n- The platform is 64-bit little-endian.\n- The JS runtime supports external `ArrayBuffer`s (Electron does not).",
+      "files": [
+        "apps/oxlint/src-js/package/parse.ts (+8 -57)",
+        "napi/parser/src-js/raw-transfer/common.js (+2 -4)",
+        "napi/parser/src-js/raw-transfer/supported.js (+4 -41)",
+        "packages/codegen/test/utils/common.ts (+0 -2)"
+      ],
+      "filesTotal": 4
+    },
+    {"number":31170,"title":"perf(linter/plugins): send `ArrayBuffer` to JS instead of `Uint8Array`","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31182,"title":"refactor(napi/parser, linter/plugins): remove `len` param from `create_external_array_buffer`","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 31187,
+      "title": "feat(minifier): collapse update expressions into following reads in sequences",
+      "url": "https://github.com/oxc-project/oxc/pull/31187",
+      "author": "camc314",
+      "mergedAt": "2026-12-11T17:45:48Z",
+      "labels": [
+        "A-minifier"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nCollapses an `UpdateExpression` on a local binding into an immediately following read of that same binding within a `SequenceExpression` when the read is the first-evaluated operand, converting the update to prefix form:\n\n```js\n// Before\nU--, U === 0\nU++, !U\nU--; if (U === 0) g()\n\n// After\n--U === 0\n!++U\n--U === 0 && g()\n```\n\n## Details\n\n- Adds `PeepholeOptimizations::minimize_sequence_expression` (called from `exit_expression` for `SequenceExpression` in full-minify mode) with single-pass in-place compaction.\n- Descends only into the first-evaluated operand (`BinaryExpression::left`, `LogicalExpression::left`, `ConditionalExpression::test`, `UnaryExpression::argument` excluding `delete`, `AwaitExpression::argument`, and `YieldExpression::argument`) so no expression executes between the update and the read.\n- Shares `is_collapsible_local_symbol` with `reads_last_assigned_local` to skip unresolved bindings, `FunctionExpression` self-names (sloppy writes are ignored), and Script-root bindings (may be global accessors).",
+      "files": [
+        "crates/oxc_minifier/src/peephole/minimize_sequences.rs (+102 -5)",
+        "crates/oxc_minifier/src/peephole/mod.rs (+4 -1)",
+        "tasks/minsize/minsize.snap (+6 -6)",
+        "crates/oxc_minifier/tests/peephole/esbuild.rs (+1 -1)",
+        "crates/oxc_minifier/tests/peephole/statement_fusion.rs (+48 -0)"
+      ],
+      "filesTotal": 5
+    },
+    {"number":31188,"title":"perf(linter/plugins): simplify creating buffers for tokens and comments","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 31190,
+      "title": "feat(minifier): drop redundant trailing returns before identical return",
+      "url": "https://github.com/oxc-project/oxc/pull/31190",
+      "author": "camc314",
+      "mergedAt": "2026-12-11T18:39:44Z",
+      "labels": [
+        "A-minifier"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\n- Drops trailing `return` statements in `minimize_statements` when control flow falls straight through to an identical `return` (or to the end of a function body for bare `return;`).\n- Scoped to bare `return;` and pure primitive literals (`null`, booleans, numbers, strings, bigints, `!0`/`!1`, `void 0`, `-n`/`-1n`), descending through trailing blocks, `if`/`else`, `try`/`catch` without `finally`, and trailing `switch` cases while skipping trailing uninitialized `var` declarations.\n- Skips `finally`, loops, labelled statements, tree-shake-only mode, and explicit `return <expr>` inside `async function*` (where ECMA-262 §14.10.1 awaits `<expr>` before exiting enclosing `using` / `await using` blocks).\n\n```js\n// input (before)\nexport function f(arg0) {\n  switch (arg0.type) {\n    case 'a':\n      return 'case a';\n    case 'b':\n      try { return b(); } catch { return null; }\n  }\n  return null;\n}\n\n// after\nexport function f(arg0) {\n  switch (arg0.type) {\n    case 'a':\n      return 'case a';\n    case 'b':\n      try { return b(); } catch {}\n  }\n  return null;\n}\n```\n\nFixes #31180",
+      "files": [
+        "crates/oxc_minifier/src/peephole/minimize_statements.rs (+131 -0)",
+        "tasks/minsize/minsize.snap (+3 -3)",
+        "tasks/track_memory_allocations/allocs_minifier.yaml (+1 -1)",
+        "crates/oxc_minifier/tests/peephole/dead_code_elimination.rs (+7 -0)",
+        "crates/oxc_minifier/tests/peephole/minimize_exit_points.rs (+96 -8)",
+        "crates/oxc_minifier/tests/peephole/remove_dead_code.rs (+3 -3)"
+      ],
+      "filesTotal": 6
+    },
+    {"number":31194,"title":"refactor(minifier): remove redundant `remove_empty_spread_arguments`","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31195,"title":"refactor(minifier): deduplicate symmetric null comparison operand extraction","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31196,"title":"refactor(minifier): extract `SingleUseSubstituter` for single-use symbol substitution","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31199,"title":"refactor(ecmascript,minifier): blanket-implement context traits for `&T` and `&mut T`","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31198,"title":"refactor(minifier): separate function inline candidate discovery from placement","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31205,"title":"refactor(minifier): replace `validate_global_reference` with `GlobalContext::is_global_expr`","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31202,"title":"refactor(syntax): auto-derive `CloneIn` for `ReferenceFlags` and `SymbolFlags`","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31206,"title":"refactor(minifier): use `GlobalContext::is_global_expr` in `substitute_alternate_syntax`","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31207,"title":"refactor(minifier): use `GlobalContext::is_global_expr` in `normalize`","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31208,"title":"refactor(minifier): use `GlobalContext::is_global_expr` in `fold_number_nan_to_nan`","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31210,"title":"refactor(minifier): use `TraverseCtx::is_global_reference` in `fold_constants`","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 31212,
+      "title": "feat(minifier): inline single-use function declarations into nested blocks",
+      "url": "https://github.com/oxc-project/oxc/pull/31212",
+      "author": "camc314",
+      "mergedAt": "2026-12-12T00:04:55Z",
+      "labels": [
+        "A-minifier"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "A block-scoped `let` can keep an `if` block intact, preventing the minifier from inlining a helper used only inside it. The placement walk tracks intervening bindings and skips moves that would capture a free identifier. It still stops at loops and nested functions.\n\n### Example\n\nInput:\n\n```js\nfunction helper(x) {\n  return log(x);\n}\nif (cond) {\n  let item = getItem();\n  use(helper(item));\n}\n```\n\nBefore (79 bytes):\n\n```js\nfunction helper(x){return log(x)}if(cond){let item=getItem();use(helper(item))}\n```\n\nAfter (66 bytes):\n\n```js\nif(cond){let item=getItem();use(function(x){return log(x)}(item))}\n```",
+      "files": [
+        "crates/oxc_minifier/src/peephole/inline_function.rs (+131 -28)",
+        "crates/oxc_minifier/src/traverse_context/mod.rs (+4 -0)",
+        "tasks/minsize/minsize.snap (+4 -4)",
+        "tasks/track_memory_allocations/allocs_minifier.yaml (+3 -3)",
+        "crates/oxc_minifier/tests/peephole/inline_function.rs (+81 -0)"
+      ],
+      "filesTotal": 5
+    },
+    {
+      "number": 31213,
+      "title": "fix(semantic): gate the `Redeclaration` import on debug assertions",
+      "url": "https://github.com/oxc-project/oxc/pull/31213",
+      "author": "camc314",
+      "mergedAt": "2026-12-12T00:12:10Z",
+      "labels": [
+        "A-semantic"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Only the generated layout assertions use the crate-root `Redeclaration` import. Match their `#[cfg(debug_assertions)]` guard so the [Lint job](https://github.com/oxc-project/oxc/actions/runs/48898812232/job/150384223368) no longer fails on an unused import when debug assertions are disabled.",
+      "files": [
+        "crates/oxc_semantic/src/lib.rs (+1 -0)"
+      ],
+      "filesTotal": 1
+    },
+    {"number":31215,"title":"refactor(react_compiler): shorten imports","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31216,"title":"refactor(minifier): extract IIFE optimizations into a dedicated module","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 31224,
+      "title": "feat(minifier): unwrap parameterless function IIFEs with a single expression or return",
+      "url": "https://github.com/oxc-project/oxc/pull/31224",
+      "author": "camc314",
+      "mergedAt": "2026-12-12T12:04:10Z",
+      "labels": [
+        "A-minifier"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "The minifier already unwraps simple arrow IIFEs but retains equivalent `function` wrappers, including those produced by inlining single-use declarations. This extends the shared path from #31216 to ordinary functions with no parameters or call arguments.\n\n### Example\n\nInput:\n\n```js\n(function () { console.log('ready'); })();\nconsole.log((function () { return 42; })());\n```\n\nBefore output:\n\n```js\n(function(){console.log(`ready`)})(),console.log((function(){return 42})());\n```\n\nAfter output:\n\n```js\nconsole.log(`ready`),console.log(42);\n```\n\nBoth outputs use the minifier example with `--nospace` and no mangling. The first call keeps its side effect; the second passes the returned value directly. If an expression statement’s result is needed, the replacement ends in `void 0` to preserve the implicit `undefined` return.\n\nThe optimization skips async functions, generators, directives, and bodies that depend on the wrapper’s scope, including through nested arrows. Removing the function boundary from scope metadata lets subsequent optimizations see the moved references without a second minifier run.",
+      "files": [
+        "crates/oxc_minifier/src/compression_pass.rs (+2 -0)",
+        "crates/oxc_minifier/src/peephole/iife.rs (+79 -9)",
+        "crates/oxc_minifier/src/state.rs (+4 -0)",
+        "crates/oxc_minifier/src/traverse_context/ecma_context.rs (+5 -1)",
+        "crates/oxc_minifier/src/traverse_context/pass_flush.rs (+7 -0)",
+        "tasks/minsize/minsize.snap (+5 -5)",
+        "tasks/track_memory_allocations/allocs_minifier.yaml (+7 -7)",
+        "crates/oxc_minifier/docs/CORRECTNESS.md (+7 -3)",
+        "crates/oxc_minifier/docs/OPTIMIZATIONS.md (+6 -1)",
+        "crates/oxc_minifier/tests/peephole/dead_code_elimination.rs (+3 -0)"
+      ],
+      "filesTotal": 21
+    },
+    {
+      "number": 31228,
+      "title": "fix(transformer/react-jsx-source): use ECMAScript line breaks for JSX locations",
+      "url": "https://github.com/oxc-project/oxc/pull/31228",
+      "author": "camc314",
+      "mergedAt": "2026-12-12T12:38:49Z",
+      "labels": [
+        "A-transformer"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "The JSX source transform treated vertical tab, form feed, and next line (U+0085) as line breaks. This shifted `__source` locations for every subsequent element.\n\n### Example\n\nInput (`vt.jsx` starts with a literal vertical tab):\n\n```sh\nprintf '\\013<div />;\\n' > vt.jsx\n```\n\nWith `syntax-jsx` and `transform-react-jsx-source` enabled and no target override, the transformer example produces:\n\nBefore output:\n\n```jsx\nvar _jsxFileName = \"vt.jsx\";\n<div __source={{\n  fileName: _jsxFileName,\n  lineNumber: 2,\n  columnNumber: 1\n}} />;\n```\n\nAfter output:\n\n```jsx\nvar _jsxFileName = \"vt.jsx\";\n<div __source={{\n  fileName: _jsxFileName,\n  lineNumber: 1,\n  columnNumber: 2\n}} />;\n```\n\nThe vertical tab advances the column by one, not the line. `JsxSource` now caches line starts using Oxc’s `LineTerminatorSplitter` and counts UTF-16 code units from the matching line start. All eight cases in the issue match the reported Babel locations.\n\nFixes #31221",
+      "files": [
+        "crates/oxc_transformer/Cargo.toml (+0 -1)",
+        "crates/oxc_transformer/src/jsx/jsx_source.rs (+17 -12)",
+        "tasks/transform_conformance/snapshots/oxc.snap.md (+1 -1)",
+        "tasks/transform_conformance/tests/babel-plugin-transform-react-jsx-source/test/fixtures/oxc/line-terminators/input.jsx (+2 -0)",
+        "tasks/transform_conformance/tests/babel-plugin-transform-react-jsx-source/test/fixtures/oxc/line-terminators/output.jsx (+11 -0)",
+        "tasks/transform_conformance/tests/babel-plugin-transform-react-jsx-source/test/fixtures/oxc/options.json (+3 -0)"
+      ],
+      "filesTotal": 6
+    },
+    {
+      "number": 31225,
+      "title": "feat(minifier): unwrap IIFEs with unused parameters",
+      "url": "https://github.com/oxc-project/oxc/pull/31225",
+      "author": "camc314",
+      "mergedAt": "2026-12-12T12:39:54Z",
+      "labels": [
+        "A-minifier"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "The minifier keeps an IIFE if it has parameters or arguments, even when the body no longer reads any parameters. This remove those wrappers while evaluating arguments in order before the body.\n\n### Example\n\nInput:\n\n```js\n(function (unused) { console.log('body'); })(console.log('first'), console.log('second'));\nconsole.log((x => x + 1)(41));\n```\n\nBefore:\n\n```js\n(function(unused){console.log(`body`)})(console.log(`first`),console.log(`second`)),console.log((x=>42)(41));\n```\n\nAfter:\n\n```js\nconsole.log(`first`),console.log(`second`),console.log(`body`),console.log(42);\n```\n\nBoth outputs use the minifier example with `--nospace --twice` and no mangling. The second wrapper becomes removable once constant folding eliminates the last reference to `x`.\n\nThe new path only accepts simple unused bindings. It skips spread arguments, default values, destructuring, rest parameters and direct eval. It does not substitute arguments into the body.",
+      "files": [
+        "crates/oxc_minifier/src/peephole/iife.rs (+31 -13)",
+        "crates/oxc_minifier/docs/OPTIMIZATIONS.md (+6 -2)",
+        "crates/oxc_minifier/tests/peephole/dead_code_elimination.rs (+2 -0)",
+        "crates/oxc_minifier/tests/peephole/iife.rs (+73 -4)",
+        "crates/oxc_minifier/tests/peephole/inline.rs (+9 -15)",
+        "crates/oxc_minifier/tests/peephole/replace_known_methods.rs (+1 -4)"
+      ],
+      "filesTotal": 6
+    },
+    {
+      "number": 31227,
+      "title": "feat(minifier): inline returned IIFE arguments and single-use literals",
+      "url": "https://github.com/oxc-project/oxc/pull/31227",
+      "author": "camc314",
+      "mergedAt": "2026-12-12T12:53:19Z",
+      "labels": [
+        "A-minifier"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "The minifier keeps an IIFE when the body still reads a parameter, even if it just returns that parameter or uses a literal once. This PR now removes those wrappers.\n\n### Example\n\nInput:\n\n```js\nconsole.log((x => x)(JSON.parse('42')));\n((x, y) => console.log(x, y))(1, 2);\nconsole.log((function(x){return x})());\n```\n\nBefore output (108 bytes):\n\n```js\nconsole.log((x=>x)(JSON.parse(`42`))),((x,y)=>console.log(x,y))(1,2),console.log((function(x){return x})());\n```\n\nAfter output (67 bytes):\n\n```js\nconsole.log(JSON.parse(`42`)),console.log(1,2),console.log(void 0);\n```\n\nBoth runs used the minifier example with `--nospace --twice` and no mangling. A directly returned parameter can use the last argument as-is, or `void 0` if omitted. Other reads must be single-use primitive literals in the same function. This keeps argument effects in order without moving arbitrary expressions past a callee lookup.",
+      "files": [
+        "crates/oxc_minifier/src/peephole/iife.rs (+161 -22)",
+        "crates/oxc_minifier/src/peephole/minimize_statements.rs (+13 -11)",
+        "tasks/minsize/minsize.snap (+1 -1)",
+        "tasks/track_memory_allocations/allocs_minifier.yaml (+2 -2)",
+        "crates/oxc_minifier/docs/OPTIMIZATIONS.md (+7 -3)",
+        "crates/oxc_minifier/tests/peephole/dead_code_elimination.rs (+2 -0)",
+        "crates/oxc_minifier/tests/peephole/iife.rs (+65 -4)",
+        "crates/oxc_minifier/tests/peephole/inline.rs (+4 -5)",
+        "crates/oxc_minifier/tests/peephole/inline_function.rs (+2 -8)",
+        "crates/oxc_minifier/tests/peephole/substitute_alternate_syntax.rs (+5 -1)"
+      ],
+      "filesTotal": 10
+    },
+    {
+      "number": 31189,
+      "title": "feat(napi/parser): stabilize raw transfer",
+      "url": "https://github.com/oxc-project/oxc/pull/31189",
+      "author": "overlookmotel",
+      "mergedAt": "2026-12-12T13:06:18Z",
+      "labels": [
+        "A-parser",
+        "A-codegen",
+        "A-napi"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "Stabilize raw transfer in `oxc-parser`.\n\n### Prerequisites\n\nAll the issues blocking stabilization have now been resolved:\n\n* #30892 moved creating raw transfer buffers to Rust side, fixing out-of-memory problems on Windows.\n* #31150 fixed out-of-memory problems on memory-constrained Linux systems (e.g. `ubuntu-slim`).\n* #31166 extended support to older NodeJS versions, Bun, and other runtimes.\n* #31077 ensured `rawTransferSupported()` returns `false` on Electron.\n* #31168 fixed undefined behavior on Electron.\n* #31076 and other PRs hardened the memory safety of buffer-handling.\n\n### Stabilization\n\n- Add `rawTransfer` option to `parse` and `parseSync`.\n- Document `rawTransfer` option in README.\n- The old `experimentalRawTransfer` option still works, but prints a deprecation warning if its used.\n\nRaw transfer remains disabled by default. Once we have feedback from users and ensure no major issues remain, we could enable it by default on all supported systems.\n\nOther experimental options (`experimentalLazy`, `experimentalParent`, `experimentalTokens`) remain experimental. None of them work in `oxc-parser`'s NPM package build anyway - they're just for internal testing use at present.\n\n### Notes\n\n`experimentalRawTransfer` is not added to the `ParserOptions` type def as `@deprecated`. It was never in the type def before, so TypeScript users have had to work around type errors to use it. Adding it now would turn `@ts-expect-error` workarounds into errors, and other workarounds (e.g.\n…(truncated)",
+      "files": [
+        "napi/parser/bench.bench.js (+2 -2)",
+        "napi/parser/src-js/index.d.ts (+14 -0)",
+        "napi/parser/src-js/index.js (+35 -4)",
+        "napi/parser/src-js/parser.wasi.d.cts (+14 -0)",
+        "napi/parser/src-js/parser.wasip1.d.cts (+14 -0)",
+        "napi/parser/src-js/raw-transfer/common.js (+3 -3)",
+        "napi/parser/src-js/raw-transfer/supported.js (+1 -1)",
+        "napi/parser/src/types.rs (+17 -1)",
+        "packages/codegen/bench.bench.ts (+2 -9)",
+        "tasks/pgo/train.ts (+5 -5)"
+      ],
+      "filesTotal": 20
+    },
+    {
+      "number": 31231,
+      "title": "feat(minifier): inline IIFE arguments at the first evaluated read",
+      "url": "https://github.com/oxc-project/oxc/pull/31231",
+      "author": "camc314",
+      "mergedAt": "2026-12-12T13:06:35Z",
+      "labels": [
+        "A-minifier"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "The minifier keeps an IIFE that reads a property of its argument when the argument is a call. If the parameter is read exactly once and that read happens first, the call can move into the body without changing evaluation order.\n\n### Example\n\nInput:\n\n```js\nconsole.log((x => x.value)(JSON.parse('{\"value\":42}')));\n```\n\nBefore output (54 bytes):\n\n```js\nconsole.log((x=>x.value)(JSON.parse(`{\"value\":42}`)));\n```\n\nAfter output (46 bytes):\n\n```js\nconsole.log(JSON.parse(`{\"value\":42}`).value);\n```\n\n`JSON.parse` still runs once, before the property lookup. The rewrite skips conditional or repeated reads and cases where a later argument has side effects. It also avoids turning an indirect call into a method call or direct `eval`.",
+      "files": [
+        "crates/oxc_minifier/src/peephole/iife.rs (+69 -7)",
+        "tasks/minsize/minsize.snap (+2 -2)",
+        "tasks/track_memory_allocations/allocs_minifier.yaml (+1 -1)",
+        "crates/oxc_minifier/docs/OPTIMIZATIONS.md (+5 -2)",
+        "crates/oxc_minifier/tests/peephole/iife.rs (+29 -0)",
+        "crates/oxc_minifier/tests/peephole/inline.rs (+3 -3)"
+      ],
+      "filesTotal": 6
+    },
+    {"number":31232,"title":"fix(linter): preserve TypeScript warnings in `--type-check`","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 31230,
+      "title": "feat(minifier): unwrap standalone IIFEs as lexical blocks",
+      "url": "https://github.com/oxc-project/oxc/pull/31230",
+      "author": "camc314",
+      "mergedAt": "2026-12-12T13:24:08Z",
+      "labels": [
+        "A-minifier"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "The minifier keeps a standalone IIFE when a local declaration prevents it from reducing the body to a single expression. A block can keep those bindings local without the function or call.\n\n### Example\n\nInput:\n\n```js\n(function () {\n    const item = read();\n    log(item, item);\n})();\n(() => {\n    let item = next();\n    return save(item, item);\n})();\n```\n\nBefore output (96 bytes):\n\n```js\n(function(){let item=read();log(item,item)})(),(()=>{let item=next();return save(item,item)})();\n```\n\nAfter output (65 bytes):\n\n```js\n{let item=read();log(item,item)}{let item=next();save(item,item)}\n```\n\nEach block keeps its own `item`. Since the call result is unused, the final `return` becomes an expression statement that still calls `save`. The rewrite only handles synchronous, non-generator IIFEs without parameters or arguments. It skips early returns, `var`, direct `eval`, and bodies that depend on the removed function scope.",
+      "files": [
+        "crates/oxc_minifier/src/peephole/iife.rs (+77 -10)",
+        "crates/oxc_minifier/src/peephole/mod.rs (+6 -0)",
+        "crates/oxc_minifier/docs/OPTIMIZATIONS.md (+8 -0)",
+        "crates/oxc_minifier/tests/peephole/dead_code_elimination.rs (+2 -0)",
+        "crates/oxc_minifier/tests/peephole/iife.rs (+72 -0)",
+        "crates/oxc_minifier/tests/peephole/oxc.rs (+8 -8)",
+        "crates/oxc_minifier/tests/peephole/remove_unused_expression.rs (+9 -9)"
+      ],
+      "filesTotal": 7
+    },
+    {"number":31234,"title":"fix(release): publish NAPI packages when PGO preparation is skipped","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":31235,"title":"fix(react-compiler): skip hoisting captured catch parameters","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":31238,"title":"refactor(allocator): import `Debug` and `Display` at top level","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 31236,
+      "title": "feat(minifier): unwrap IIFEs with repeated parameter reads",
+      "url": "https://github.com/oxc-project/oxc/pull/31236",
+      "author": "camc314",
+      "mergedAt": "2026-12-12T14:28:54Z",
+      "labels": [
+        "A-minifier"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "The minifier keeps both wrappers in nested deserializers when a parameter is read more than once. Substituting `pos + 16` at every read could repeat a coercion or change the order of side effects.\n\n### Example\n\nInput:\n\n```js\nexport function decode(pos, bytes) {\n  return (function read(pos) {\n    return {\n      raw: bytes[pos],\n      cooked: (function option(pos) {\n        return bytes[pos] === 2 ? null : bytes[pos + 1];\n      })(pos + 16),\n    };\n  })(pos + 16);\n}\n```\n\nBefore:\n\n```js\nexport function decode(pos, bytes) {\n\treturn (function(pos) {\n\t\treturn {\n\t\t\traw: bytes[pos],\n\t\t\tcooked: (function(pos) {\n\t\t\t\treturn bytes[pos] === 2 ? null : bytes[pos + 1];\n\t\t\t})(pos + 16)\n\t\t};\n\t})(pos + 16);\n}\n\n```\n\nAfter:\n\n```js\nexport function decode(pos, bytes) {\n\tvar _1 = pos + 16, _2;\n\treturn {\n\t\traw: bytes[_1],\n\t\tcooked: (_2 = _1 + 16, bytes[_2] === 2 ? null : bytes[_2 + 1])\n\t};\n}\n```\n\nPromote the parameter to a fresh local in the enclosing function and evaluate the argument once at the original call site. Unwrap outer calls first so nested calls can use the same enclosing body. This is limited to strict, single-return function expressions with one simple, read-only parameter. Captures, direct eval and function-specific bindings such as `this` and `arguments` prevent the rewrite.\n\nInsert the locals before statement minimization so it can fold a leading assignment into its declaration (Victory) or join adjacent `var` declarations (TypeScript). The iteration counts stay at 2 and 4 respectiv\n…(truncated)",
+      "files": [
+        "crates/oxc_minifier/src/peephole/iife.rs (+97 -1)",
+        "crates/oxc_minifier/src/peephole/inline_function.rs (+5 -2)",
+        "crates/oxc_minifier/src/peephole/mod.rs (+24 -2)",
+        "crates/oxc_minifier/src/state.rs (+10 -3)",
+        "crates/oxc_minifier/src/traverse_context/ecma_context.rs (+53 -5)",
+        "tasks/minsize/minsize.snap (+3 -3)",
+        "tasks/track_memory_allocations/allocs_minifier.yaml (+5 -5)",
+        "crates/oxc_minifier/tests/peephole/iife.rs (+86 -2)",
+        "crates/oxc_minifier/tests/peephole/inline_function.rs (+4 -0)"
+      ],
+      "filesTotal": 9
+    },
+    {
+      "number": 31240,
+      "title": "feat(minifier): reuse stable arguments when unwrapping IIFEs",
+      "url": "https://github.com/oxc-project/oxc/pull/31240",
+      "author": "camc314",
+      "mergedAt": "2026-12-12T14:38:59Z",
+      "labels": [
+        "A-minifier",
+        "run-monitor-oxc"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "Unwrapping an IIFE that reads its parameter more than once currently introduces a temporary even when the argument is a local binding that cannot change.\n\n### Example\n\nInput:\n\n```js\nexport function ease(value) {\n  return `ease${(function (part) {\n    return part && part[0].toUpperCase() + part.slice(1);\n  })(value)}`;\n}\n```\n\nBefore output:\n\n```js\nexport function ease(e) {\n\tvar t;\n\treturn `ease${t = e, t && t[0].toUpperCase() + t.slice(1)}`;\n}\n\n```\n\nAfter:\n\n```js\nexport function ease(e) {\n\treturn `ease${e && e[0].toUpperCase() + e.slice(1)}`;\n}\n```",
+      "files": [
+        "crates/oxc_minifier/src/peephole/iife.rs (+46 -8)",
+        "crates/oxc_minifier/src/traverse_context/ecma_context.rs (+17 -0)",
+        "tasks/minsize/minsize.snap (+1 -1)",
+        "crates/oxc_minifier/tests/peephole/iife.rs (+54 -0)"
+      ],
+      "filesTotal": 4
+    },
+    {"number":31241,"title":"refactor(minifier): generate unique IIFE temporaries in `TraverseScoping`","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31242,"title":"refactor(minifier): match the callee once in `substitute_iife_call`","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31243,"title":"refactor(minifier): unify empty-body IIFE replacement","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31244,"title":"chore(minsize): remove the esbuild baseline","hint":"other","release":"⏳ 未リリース","brief":true},
+    {"number":31247,"title":"refactor(minifier): reuse IIFE scope flags for direct `eval` checks","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31250,"title":"perf(minifier): dissolve IIFE scopes as soon as the wrapper is removed","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 31251,
+      "title": "feat(allocator): implement `CloneIn` for `ArenaHashSet`",
+      "url": "https://github.com/oxc-project/oxc/pull/31251",
+      "author": "overlookmotel",
+      "mergedAt": "2026-12-12T16:14:12Z",
+      "labels": [
+        "A-allocator"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "`ArenaHashMap` already implements `CloneIn`. Make `ArenaHashSet` implement it too.\n\nRelated to #30686.",
+      "files": [
+        "crates/oxc_allocator/src/clone_in.rs (+52 -2)"
+      ],
+      "filesTotal": 1
+    },
+    {"number":31249,"title":"fix(minifier): avoid partial IIFE argument substitution","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 31214,
+      "title": "feat(minifier): inline single-use function declarations at direct calls in nested functions",
+      "url": "https://github.com/oxc-project/oxc/pull/31214",
+      "author": "camc314",
+      "mergedAt": "2026-12-12T16:28:20Z",
+      "labels": [
+        "A-linter",
+        "A-parser",
+        "A-cli",
+        "A-minifier",
+        "L-js-plugins",
+        "run-monitor-oxc",
+        "A-napi"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "The minifier keeps `helper` as a separate declaration because its only call is inside a `map` callback. It can instead move the function to the call site without substituting `item` into the helper’s body.\n\n### Example\n\nInput:\n\n```js\nfunction helper(x) {\n  return transform(x) + 1;\n}\nexport function run(items) {\n  return items.map(item => helper(item));\n}\n```\n\nBefore (105 bytes, `--nospace` without mangling):\n\n```js\nfunction helper(x){return transform(x)+1}export function run(items){return items.map(item=>helper(item))}\n```\n\nAfter (92 bytes, same options):\n\n```js\nexport function run(items){return items.map(item=>function(x){return transform(x)+1}(item))}\n```\n\nThe callback can run many times, so a single reference doesn’t imply a single function creation. The minifier only moves small strict-mode helpers into direct, non-optional calls. It leaves `helper` in place if, for example, `run` has a parameter named `transform` that would change which function gets called.",
+      "files": [
+        "apps/oxlint/src-js/generated/deserialize.js (+70 -104)",
+        "crates/oxc_minifier/src/compression_pass.rs (+4 -2)",
+        "crates/oxc_minifier/src/peephole/inline_function.rs (+222 -67)",
+        "crates/oxc_minifier/src/peephole/mod.rs (+1 -0)",
+        "crates/oxc_minifier/src/state.rs (+7 -3)",
+        "crates/oxc_minifier/src/symbol_liveness/mod.rs (+7 -8)",
+        "napi/parser/src-js/generated/deserialize/js.js (+134 -183)",
+        "napi/parser/src-js/generated/deserialize/js_parent.js (+137 -186)",
+        "napi/parser/src-js/generated/deserialize/js_range.js (+109 -154)",
+        "napi/parser/src-js/generated/deserialize/js_range_parent.js (+109 -154)"
+      ],
+      "filesTotal": 20
+    },
+    {
+      "number": 31255,
+      "title": "feat(minifier): inline literal IIFE arguments in class expressions",
+      "url": "https://github.com/oxc-project/oxc/pull/31255",
+      "author": "camc314",
+      "mergedAt": "2026-12-12T16:28:20Z",
+      "labels": [
+        "A-minifier"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "The literal argument inliner skipped entire classes, so a single parameter read in a field initializer prevented the whole IIFE from unwrapping.\n\n### Example\n\nInput:\n\n```js\nconsole.log(((x, y) => [{x}, class { field = y }])(1, 2));\n```\n\nBefore output:\n\n```js\nconsole.log(((x, y) => [{ x }, class {\n\tfield = y;\n}])(1, 2));\n```\n\nAfter output:\n\n```js\nconsole.log([{ x: 1 }, class {\n\tfield = 2;\n}]);\n```\n\nThe minifier example with `--nospace` and no mangling goes from 48 to 36 bytes. The visitor now reaches fields and computed keys, but still skips method bodies and nested functions. Only primitive literals use this path: moving `read()` or `/a/` into an instance field would repeat the call or create a fresh object for each instance.",
+      "files": [
+        "crates/oxc_minifier/src/peephole/iife.rs (+0 -2)",
+        "crates/oxc_minifier/tests/peephole/iife.rs (+11 -2)"
+      ],
+      "filesTotal": 2
+    },
+    {"number":31256,"title":"perf(minifier): reuse a sorted `ArenaVec` for function placement scopes","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31257,"title":"perf(minifier): skip inlining unused pure IIFE bodies","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 31258,
+      "title": "feat(minifier): inline read-only `var` constants in the same body",
+      "url": "https://github.com/oxc-project/oxc/pull/31258",
+      "author": "camc314",
+      "mergedAt": "2026-12-12T20:12:51Z",
+      "labels": [
+        "A-minifier"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "The minifier only tracked initialized `var` constants when every read was in a nested function. A read in the declaring body kept the binding alive and could prevent folding expressions such as a bitmask.\n\n### Example\n\nInput:\n\n```js\nvar UVMapping = 300, RepeatWrapping = 1, flags = UVMapping | RepeatWrapping;\nconsole.log(UVMapping, RepeatWrapping, flags);\n```\n\nBefore:\n\n```js\nvar e=300,t=1,n=e|t;console.log(e,t,n);\n```\n\nAfter:\n\n```js\nconsole.log(300,1,301);\n```\n\nBoth outputs were captured with `cargo run -p oxc_minifier --example minifier -- repro.mjs --nospace --mangle`. All three programs print `300 1 301` in Node.\n\n### Scope\n\nAllow later reads of read-only `var` constants declared directly in a strict-mode function or module body. A per-pass bitset records earlier references so revisiting a statement cannot substitute a value before its initializer. Sloppy-mode locals stay out of this optimization because block functions can implicitly overwrite them.\n\nMixed local and closure reads still require a safe declarative prelude. The initializer itself must not be able to call a closure before assignment. The existing literal-size limits are unchanged; this does not change string folding or move object literals.",
+      "files": [
+        "crates/oxc_minifier/src/peephole/inline.rs (+42 -43)",
+        "crates/oxc_minifier/src/peephole/mod.rs (+11 -1)",
+        "crates/oxc_minifier/src/symbol_state.rs (+5 -2)",
+        "crates/oxc_minifier/src/symbol_value.rs (+4 -0)",
+        "tasks/minsize/minsize.snap (+9 -9)",
+        "tasks/track_memory_allocations/allocs_minifier.yaml (+13 -13)",
+        "crates/oxc_minifier/tests/peephole/inline.rs (+36 -8)"
+      ],
+      "filesTotal": 7
+    },
+    {
+      "number": 31264,
+      "title": "feat(minifier): unwrap standalone IIFEs with control flow",
+      "url": "https://github.com/oxc-project/oxc/pull/31264",
+      "author": "camc314",
+      "mergedAt": "2026-12-12T22:57:02Z",
+      "labels": [
+        "A-minifier"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "A standalone IIFE kept its entire wrapper if the body contained an `if` that throws, a loop, a `switch`, or a `try` statement, even when removing the function boundary was safe.\n\n### Example\n\nInput\n\n```js\nexport function run(value) {\n  (function () {\n    if (value === undefined) throw Error();\n    for (const item of value) console.log(item);\n  })();\n}\n```\n\nBefore:\n\n```js\nexport function run(value) {\n\t(function() {\n\t\tif (value === void 0) throw Error();\n\t\tfor (let item of value) console.log(item);\n\t})();\n}\n```\n\nAfter:\n\n```js\nexport function run(value) {\n\tif (value === void 0) throw Error();\n\tfor (let item of value) console.log(item);\n}\n```\n\nBoth outputs come from the minifier example with `--nospace` and no mangling. The existing scope visitor now checks nested statements and loop headers instead of restricting the top-level statement list. It rejects early returns, function declarations, `var`, `using`, labels and `with`. Nested arrows keep their own returns and declarations but still capture lexical `this`, `arguments` and `new.target`.\n\nThis only applies to standalone calls without arguments or parameters. Parameter binding is separate work.",
+      "files": [
+        "crates/oxc_minifier/src/peephole/iife.rs (+52 -17)",
+        "tasks/minsize/minsize.snap (+2 -2)",
+        "tasks/track_memory_allocations/allocs_minifier.yaml (+1 -1)",
+        "crates/oxc_minifier/tests/peephole/iife.rs (+33 -0)",
+        "crates/oxc_minifier/tests/peephole/remove_unused_expression.rs (+1 -1)"
+      ],
+      "filesTotal": 5
+    },
+    {
+      "number": 31265,
+      "title": "feat(minifier): unwrap standalone IIFEs with simple parameters",
+      "url": "https://github.com/oxc-project/oxc/pull/31265",
+      "author": "camc314",
+      "mergedAt": "2026-12-12T23:32:51Z",
+      "labels": [
+        "A-minifier"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "### Example\n\nInput:\n\n```js\nexport function run(value) {\n  function assertDefined(value) {\n    if (value === undefined) throw Error();\n  }\n  assertDefined(value);\n}\n```\n\nBefore:\n\n```js\nexport function run(e) {\n\t(function(e) {\n\t\tif (e === void 0) throw Error();\n\t})(e);\n}\n```\n\nAfter:\n\n```js\nexport function run(e) {\n\tif (e === void 0) throw Error();\n}\n```\n\nThe minifier binds simple parameters with `let` in argument order so closures capture a fresh binding on each invocation. Here, single-use substitution removes the binding, shrinking the output from 69 to 51 bytes with compression, mangling and whitespace minification enabled.",
+      "files": [
+        "crates/oxc_minifier/src/peephole/iife.rs (+143 -13)",
+        "crates/oxc_minifier/src/peephole/minimize_statements.rs (+7 -0)",
+        "crates/oxc_minifier/src/traverse_context/ecma_context.rs (+17 -2)",
+        "tasks/minsize/minsize.snap (+3 -3)",
+        "tasks/track_memory_allocations/allocs_minifier.yaml (+7 -7)",
+        "crates/oxc_minifier/tests/peephole/iife.rs (+76 -3)",
+        "crates/oxc_minifier/tests/peephole/inline.rs (+4 -1)",
+        "crates/oxc_minifier/tests/peephole/oxc.rs (+2 -1)"
+      ],
+      "filesTotal": 8
+    },
+    {"number":31266,"title":"refactor(minifier): share local assignment matching in sequence optimizations","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 31269,
+      "title": "feat(minifier): collapse assignments into following local copies",
+      "url": "https://github.com/oxc-project/oxc/pull/31269",
+      "author": "camc314",
+      "mergedAt": "2026-12-13T00:13:19Z",
+      "labels": [
+        "A-minifier"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "This extends sequence compaction and statement fusion to reuse the assignment result directly.\n\n### Example\n\nInput:\n\n```js\nexport function copy(first, second, third) {\n  first = load();\n  second = first;\n  third = second;\n  return [first, second, third];\n}\n```\n\nBefore:\n\n```js\nexport function copy(first, second, third) {\n\treturn first = load(), second = first, third = second, [\n\t\tfirst,\n\t\tsecond,\n\t\tthird\n\t];\n}\n```\n\nAfter:\n\n```js\nexport function copy(first, second, third) {\n\treturn third = second = first = load(), [\n\t\tfirst,\n\t\tsecond,\n\t\tthird\n\t];\n}\n```",
+      "files": [
+        "crates/oxc_minifier/src/peephole/minimize_sequences.rs (+74 -6)",
+        "crates/oxc_minifier/src/peephole/minimize_statements.rs (+4 -2)",
+        "tasks/minsize/minsize.snap (+5 -5)",
+        "tasks/track_memory_allocations/allocs_minifier.yaml (+3 -3)",
+        "crates/oxc_minifier/tests/peephole/dead_code_elimination.rs (+1 -0)",
+        "crates/oxc_minifier/tests/peephole/statement_fusion.rs (+112 -2)"
+      ],
+      "filesTotal": 6
+    },
+    {"number":31233,"title":"perf(formatter): avoid interning type arguments in `speculate_will_break`","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31273,"title":"docs(linter): mark three unicorn rules as unsupported","hint":"other","release":"⏳ 未リリース","brief":true},
+    {"number":31271,"title":"perf(mangler): reuse frequent initials in two-character binding names","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 31275,
+      "title": "feat(minifier): collapse assignments into member expression bases",
+      "url": "https://github.com/oxc-project/oxc/pull/31275",
+      "author": "camc314",
+      "mergedAt": "2026-12-13T11:18:07Z",
+      "labels": [
+        "A-minifier"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "The minifier still reads a local immediately after assigning it when the next expression uses that local as the object of a property access or method call. This extends the existing sequence and statement-fusion optimization to reuse the assignment result there.\n\n### Example\n\nInput:\n\n```js\nexport function read(record) {\n  record = load();\n  return record?.get(record);\n}\n```\n\nBefore:\n\n```js\nexport function read(record){return record=load(),record?.get(record)}\n```\n\nAfter:\n\n```js\nexport function read(record){return(record=load())?.get(record)}\n```\n\nThe matcher follows static, computed and private member objects, never keys or arguments. It keeps `(a = f(), a.x)()` indirect: rewriting it to `(a = f()).x()` would change `this`. It also skips pure-annotated calls so dropping the call cannot drop the assignment. Update expressions are unchanged.",
+      "files": [
+        "crates/oxc_minifier/src/peephole/minimize_sequences.rs (+75 -47)",
+        "tasks/minsize/minsize.snap (+11 -11)",
+        "tasks/track_memory_allocations/allocs_minifier.yaml (+9 -9)",
+        "crates/oxc_minifier/tests/peephole/dead_code_elimination.rs (+1 -0)",
+        "crates/oxc_minifier/tests/peephole/statement_fusion.rs (+104 -3)"
+      ],
+      "filesTotal": 5
+    },
+    {
+      "number": 31280,
+      "title": "feat(minifier): fold constant `if` conditions with side effects",
+      "url": "https://github.com/oxc-project/oxc/pull/31280",
+      "author": "camc314",
+      "mergedAt": "2026-12-13T11:51:58Z",
+      "labels": [
+        "A-minifier"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "The minifier kept the `if` even when the condition was always true because reading `n.kind` could invoke a getter. This change emits the condition’s side effects before the selected branch so statement fusion can combine them with the `return`.\n\n### Example\n\nInput:\n\n```js\nfunction f(n, e, r, t) { if (n.kind, !0) return e.visitEachChild(n, r, t); }\n```\n\nBefore output:\n\n```js\nfunction f(n, e, r, t) {\n\tif (n.kind, 1) return e.visitEachChild(n, r, t);\n}\n```\n\nAfter output:\n\n```js\nfunction f(n, e, r, t) {\n\treturn n.kind, e.visitEachChild(n, r, t);\n}\n```\n\nFixes #25404",
+      "files": [
+        "crates/oxc_minifier/src/peephole/remove_dead_code.rs (+26 -35)",
+        "tasks/track_memory_allocations/allocs_minifier.yaml (+2 -2)",
+        "crates/oxc_minifier/tests/peephole/dead_code_elimination.rs (+10 -2)",
+        "crates/oxc_minifier/tests/peephole/remove_dead_code.rs (+11 -0)",
+        "crates/oxc_minifier/tests/peephole/remove_unused_declaration.rs (+1 -1)"
+      ],
+      "filesTotal": 5
+    },
+    {
+      "number": 31276,
+      "title": "feat(minifier): chain consecutive assignments of equal primitive values",
+      "url": "https://github.com/oxc-project/oxc/pull/31276",
+      "author": "camc314",
+      "mergedAt": "2026-12-13T12:03:37Z",
+      "labels": [
+        "A-minifier"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "The minifier prints the same primitive once per assignment even when adjacent writes to different locals can share one value.\n\n### Example\n\nInput:\n\n```js\nexport function reset(first, second, third) {\n  first = 0;\n  second = 0;\n  third = 0;\n  return [first, second, third];\n}\n```\n\nBefore:\n\n```js\nexport function reset(first,second,third){return first=0,second=0,third=0,[first,second,third]}\n```\n\nAfter:\n\n```js\nexport function reset(first,second,third){return third=second=first=0,[first,second,third]}\n```\n\nWith `--nospace --mangle`, the example goes from 56 to 52 bytes. Both outputs are stable on a second pass.\n\nThe rightmost assignment runs first, so the writes still happen in source order. Only plain local writes can share an allowlisted primitive. Comparisons distinguish signed zero, Number from BigInt, and strings containing lone surrogates. Calls, property reads and fresh objects stay separate.\n\nThe sequence scan caches the terminal value and depth up to 32 assignments. A bit mask rules out repeated targets cheaply; possible collisions are checked against actual symbol IDs.",
+      "files": [
+        "crates/oxc_minifier/src/peephole/minimize_sequences.rs (+119 -40)",
+        "crates/oxc_minifier/src/peephole/minimize_statements.rs (+4 -3)",
+        "tasks/minsize/minsize.snap (+8 -8)",
+        "tasks/track_memory_allocations/allocs_minifier.yaml (+6 -6)",
+        "crates/oxc_minifier/tests/peephole/dead_code_elimination.rs (+1 -0)",
+        "crates/oxc_minifier/tests/peephole/statement_fusion.rs (+88 -0)"
+      ],
+      "filesTotal": 6
+    },
+    {
+      "number": 31281,
+      "title": "feat(minifier): remove redundant `break` and `continue` in nested statements",
+      "url": "https://github.com/oxc-project/oxc/pull/31281",
+      "author": "camc314",
+      "mergedAt": "2026-12-13T12:21:21Z",
+      "labels": [
+        "A-minifier"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "The minifier could keep a conditional jump even when both branches went to the same place. Extend the existing trailing `return` analysis to recognize unlabeled `break` and `continue` in nested statements.\n\n### Example\n\nInput:\n\n```js\nswitch (kind) {\n  case 1:\n    if (check()) break;\n    else break;\n  case 2:\n    work();\n}\n```\n\nBefore:\n\n```js\nswitch(kind){case 1:if(check())break;break;case 2:work()}\n```\n\nAfter:\n\n```js\nswitch(kind){case 1:check();break;case 2:work()}\n```\n\n`check()` still runs once, and a single `break` prevents fallthrough into `case 2`. At the end of a loop body, both branches can drop a `continue` because the next iteration is already implicit.\n\nFixes #24909",
+      "files": [
+        "crates/oxc_minifier/src/peephole/minimize_statements.rs (+90 -55)",
+        "crates/oxc_minifier/src/peephole/mod.rs (+14 -1)",
+        "crates/oxc_minifier/src/peephole/remove_dead_code.rs (+3 -1)",
+        "tasks/minsize/minsize.snap (+2 -2)",
+        "tasks/track_memory_allocations/allocs_minifier.yaml (+1 -1)",
+        "crates/oxc_minifier/tests/peephole/esbuild.rs (+3 -3)",
+        "crates/oxc_minifier/tests/peephole/minimize_exit_points.rs (+81 -51)",
+        "crates/oxc_minifier/tests/peephole/minimize_statements.rs (+5 -11)",
+        "crates/oxc_minifier/tests/peephole/minimize_switch_statements.rs (+4 -10)"
+      ],
+      "filesTotal": 9
+    },
+    {"number":31282,"title":"refactor(minifier): centralize `BodyFrame` initialization","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31285,"title":"refactor(minifier): fold `if` branches without revisiting `else if` chains","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 31284,
+      "title": "feat(minifier): treat omitted trailing IIFE parameters as `undefined`",
+      "url": "https://github.com/oxc-project/oxc/pull/31284",
+      "author": "camc314",
+      "mergedAt": "2026-12-13T12:33:52Z",
+      "labels": [
+        "A-minifier"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "The minifier stopped tracking IIFE parameters at the last supplied argument, so it could not fold checks against omitted parameters.\n\n### Example\n\nInput:\n\n```js\nuse(((value, fallback) => fallback === void 0 ? value : fallback)(42));\n```\n\nBefore:\n\n```js\nuse(((value, fallback) => fallback === void 0 ? value : fallback)(42));\n```\n\nAfter:\n\n```js\nuse(42);\n```\n\nBoth outputs use the minifier example with `--nospace` and no mangling. Knowing that `fallback` is `undefined` lets the minifier select `value` and remove the call. No arguments are added, so `arguments.length` and argument evaluation order stay intact.",
+      "files": [
+        "crates/oxc_minifier/src/peephole/iife.rs (+10 -7)",
+        "tasks/minsize/minsize.snap (+3 -3)",
+        "crates/oxc_minifier/tests/peephole/inline.rs (+30 -4)",
+        "crates/oxc_minifier/tests/peephole/remove_unused_expression.rs (+2 -10)",
+        "crates/oxc_minifier/tests/peephole/substitute_alternate_syntax.rs (+3 -3)"
+      ],
+      "filesTotal": 5
+    },
+    {"number":31287,"title":"refactor(minifier): remove `AssignmentChain` cache in sequence collapsing","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31288,"title":"refactor(minifier): unify trailing-assignment collapse during statement fusion","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 31289,
+      "title": "feat(minifier): inline small functions with control flow at nested direct calls",
+      "url": "https://github.com/oxc-project/oxc/pull/31289",
+      "author": "camc314",
+      "mergedAt": "2026-12-13T12:59:54Z",
+      "labels": [
+        "A-parser",
+        "A-minifier",
+        "A-napi"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "Oxc kept a separate declaration for single-use helpers like Babel’s `_classCallCheck` because their bodies contain more than a single `return` or expression statement. In bundles like `victory.js`, the same helper gets a different mangled name in each module, making the copies harder to compress.\n\n### Example\n\nInput ([playground](https://playground.oxc.rs/?t=minifier&options=%7B%22parser%22%3A%7B%22extension%22%3A%22mjs%22%2C%22sourceType%22%3A%22module%22%7D%2C%22run%22%3A%7B%22compress%22%3Atrue%2C%22whitespace%22%3Atrue%2C%22mangle%22%3Afalse%2C%22transform%22%3Afalse%7D%2C%22compress%22%3A%7B%7D%7D&code=%22use+strict%22%3B%0Afunction+_classCallCheck%28instance%2C+Constructor%29+%7B%0A++if+%28%21%28instance+instanceof+Constructor%29%29+throw+TypeError%28%22Cannot+call+a+class+as+a+function%22%29%3B%0A%7D%0Aexport+function+VictoryArea%28%29+%7B%0A++return+_classCallCheck%28this%2C+VictoryArea%29%2C+render%28this%29%3B%0A%7D%0A), which runs the released Oxc version):\n\n```js\n\"use strict\";\nfunction _classCallCheck(instance, Constructor) {\n  if (!(instance instanceof Constructor)) throw TypeError(\"Cannot call a class as a function\");\n}\nexport function VictoryArea() {\n  return _classCallCheck(this, VictoryArea), render(this);\n}\n```\n\nBefore (222 bytes, compression and whitespace minification enabled, mangling off):\n\n```js\nfunction _classCallCheck(instance,Constructor){if(!(instance instanceof Constructor))throw TypeError(`Cannot call a class as a function`)}export function Victor\n…(truncated)",
+      "files": [
+        "crates/oxc_minifier/src/peephole/inline_function.rs (+21 -9)",
+        "napi/parser/src-js/generated/deserialize/js.js (+98 -114)",
+        "napi/parser/src-js/generated/deserialize/js_range.js (+157 -177)",
+        "napi/parser/src-js/generated/deserialize/js_range_parent.js (+35 -39)",
+        "napi/parser/src-js/generated/deserialize/ts.js (+106 -122)",
+        "napi/parser/src-js/generated/deserialize/ts_range.js (+163 -183)",
+        "napi/parser/src-js/generated/deserialize/ts_range_parent.js (+33 -37)",
+        "tasks/minsize/minsize.snap (+11 -11)",
+        "tasks/track_memory_allocations/allocs_minifier.yaml (+16 -16)",
+        "crates/oxc_minifier/tests/peephole/inline_function.rs (+44 -0)"
+      ],
+      "filesTotal": 10
+    },
+    {"number":31291,"title":"refactor(minifier): unify statement-head sequence merging and deferred compaction","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31296,"title":"fix(formatter_core,formatter): keep the escape of a `${` split across embedded texts","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":31304,"title":"fix(formatter_htmlish,oxfmt): fail the format on JS errors in Astro `{}`","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":31305,"title":"chore(formatter_htmlish): bump `oxc-htmlish-parser` to 0.0.19","hint":"other","release":"⏳ 未リリース","brief":true},
+    {"number":31313,"title":"docs(formatter): put oxc's rules before Prettier and slim down FORMATTER_POLICY","hint":"other","release":"⏳ 未リリース","brief":true},
+    {"number":31318,"title":"refactor(formatter_core,formatter,formatter_json): align option naming and drop string conversions","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31317,"title":"fix(minifier): inline hoisted var constants after literal property writes","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":31316,"title":"ci(benchmark): count instructions with Seabed","hint":"other","release":"⏳ 未リリース","brief":true}
+  ],
+  "errors": [],
+  "excluded": {
+    "bots": {
+      "renovate[bot]": 3
+    }
+  }
+}

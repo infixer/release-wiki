@@ -1,0 +1,497 @@
+{
+  "kind": "repo",
+  "repo": "vercel/next.js",
+  "branch": "canary",
+  "collectedAt": "2026-12-14T09:32:58Z",
+  "range": {
+    "from": "2026-12-11T10:55:44Z",
+    "to": "2026-12-14T09:32:58Z"
+  },
+  "maxPrs": 60,
+  "latest": {
+    "stable": {
+      "tag": "v16.5.1",
+      "publishedAt": "2026-12-10T14:06:53Z",
+      "url": "https://github.com/vercel/next.js/releases/tag/v16.5.1"
+    },
+    "prerelease": {
+      "tag": "v16.6.0-canary.18",
+      "publishedAt": "2026-12-13T23:48:08Z",
+      "url": "https://github.com/vercel/next.js/releases/tag/v16.6.0-canary.18"
+    }
+  },
+  "releasesInRange": [
+    {
+      "tag": "v16.6.0-canary.15",
+      "name": "v16.6.0-canary.15",
+      "publishedAt": "2026-12-11T13:30:02Z",
+      "url": "https://github.com/vercel/next.js/releases/tag/v16.6.0-canary.15",
+      "prerelease": true
+    },
+    {
+      "tag": "v16.6.0-canary.16",
+      "name": "v16.6.0-canary.16",
+      "publishedAt": "2026-12-12T00:05:41Z",
+      "url": "https://github.com/vercel/next.js/releases/tag/v16.6.0-canary.16",
+      "prerelease": true
+    },
+    {
+      "tag": "v16.6.0-canary.17",
+      "name": "v16.6.0-canary.17",
+      "publishedAt": "2026-12-12T23:53:06Z",
+      "url": "https://github.com/vercel/next.js/releases/tag/v16.6.0-canary.17",
+      "prerelease": true
+    },
+    {
+      "tag": "v16.6.0-canary.18",
+      "name": "v16.6.0-canary.18",
+      "publishedAt": "2026-12-13T23:48:08Z",
+      "url": "https://github.com/vercel/next.js/releases/tag/v16.6.0-canary.18",
+      "prerelease": true
+    }
+  ],
+  "prs": [
+    {
+      "number": 103213,
+      "title": "Skip already published or staged packages when retrying the release publish",
+      "url": "https://github.com/vercel/next.js/pull/103213",
+      "author": "sokra",
+      "mergedAt": "2026-12-11T12:49:04Z",
+      "labels": [
+        "created-by: Turbopack team",
+        "tests"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.6.0-canary.18",
+      "body": "### What?\n\nWhen the release publish step fails partway, a retry or job re-run now skips workspace packages whose version npm already reports as published or staged, and publishes the remaining packages.\n\n### Why?\n\nNative and wasm packages are published one at a time and already treat \"version already exists\" as success. Workspace packages (`./packages/**`) go through a single `pnpm publish --recursive`, which counts on pnpm skipping versions that already exist on the registry. But npm's registry metadata can lag behind a publish, and a staged version may not be visible yet. pnpm then publishes the package again, npm rejects it with `409 Cannot publish over previously staged version` (or `403 … previously published versions`), and `--recursive` stops at that package. Every retry hit the same wall. For example: one package published, the next failed with a transient Sigstore/Rekor 500, and every later attempt stopped on the first package with a 409 without ever getting back to the failed one.\n\n### How?\n\n- The workspace publish is still one `pnpm publish --recursive` call, so pnpm keeps the topological order and `workspace:` rewriting. When a call fails, the script parses pnpm's `Failed to publish package <name>@<version>` errors.\n- A package counts as already published or staged only if npm returned one of the two definitive duplicate messages **and** the version is the release version. That package is excluded with `--filter '!<name>'`, and the publish re-runs right away. This\n…(truncated)",
+      "files": [
+        "scripts/publish-release.js (+213 -91)",
+        "test/unit/publish-release.test.ts (+214 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 97956,
+      "title": "Turbopack: create worker loaders late so self-spawning workers don't deadlock",
+      "url": "https://github.com/vercel/next.js/pull/97956",
+      "author": "sokra",
+      "mergedAt": "2026-12-11T13:09:16Z",
+      "labels": [
+        "Turbopack",
+        "created-by: Turbopack team",
+        "tests"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.6.0-canary.18",
+      "body": "Fixes #97399\n\nReplaces #97470 (moved to a branch in this repository so deploy tests run).\n\n### What?\n\nFix a Turbopack production-build deadlock when a web worker spawns its own entry, and test that the resulting workers actually run in both dev and production.\n\n### Why?\n\nThe worker loader built every worker chunk group with root availability while building the module graph. A self-reference repeatedly regenerated a content-hashed chunk group, so the chunk path depended on its own content. The first iteration of this fix gave *every* worker the page's available modules and forwarded all page chunks to it, although a worker runs in a separate realm.\n\n### How?\n\n- **Late worker loaders.** A worker reference is now a `ChunkingType::Worker { ty }` edge, used in every analysis mode. The worker loader is created during chunking, once availability is known, and keeps a stable module ID.\n  - A dedicated web worker spawned from a page starts with **root availability** and a self-contained entry.\n  - A nested dedicated web worker inherits its **parent worker's** availability. That breaks the self-reference cycle.\n  - Node worker threads keep root availability.\n- **SharedWorkers are creator-independent.** A SharedWorker instance is identified by its URL, which carries the worker's chunk list. A SharedWorker therefore always gets root availability and never receives a preload list, so its chunk list and URL don't depend on the chunk group that creates it.\n- **SharedWorker cycles are an err\n…(truncated)",
+      "files": [
+        "crates/next-api/src/analyze/membership.rs (+7 -0)",
+        "crates/next-api/src/server_actions.rs (+22 -0)",
+        "turbopack/crates/turbopack-browser/src/chunking_context.rs (+25 -0)",
+        "turbopack/crates/turbopack-browser/src/ecmascript/list/content.rs (+7 -0)",
+        "turbopack/crates/turbopack-browser/src/ecmascript/worker.rs (+65 -62)",
+        "turbopack/crates/turbopack-core/src/chunk/availability_info.rs (+15 -0)",
+        "turbopack/crates/turbopack-core/src/chunk/chunk_group.rs (+156 -1)",
+        "turbopack/crates/turbopack-core/src/chunk/chunking_context.rs (+26 -1)",
+        "turbopack/crates/turbopack-core/src/chunk/mod.rs (+12 -1)",
+        "turbopack/crates/turbopack-core/src/chunk/shared_worker_cycle.rs (+95 -0)"
+      ],
+      "filesTotal": 353
+    },
+    {
+      "number": 103225,
+      "title": "Turbopack: fix canary build after ChunkItem::ty became a plain function",
+      "url": "https://github.com/vercel/next.js/pull/103225",
+      "author": "sokra",
+      "mergedAt": "2026-12-11T14:30:03Z",
+      "labels": [
+        "Turbopack",
+        "created-by: Turbopack team"
+      ],
+      "hint": "fix",
+      "release": "📦 v16.6.0-canary.18",
+      "body": "### What?\n\nFixes the Rust build on `canary`. The merge of #97956 left `turbopack-core` not compiling:\n\n```\nerror[E0599]: no method named `ty` found for struct `TraitRef<Box<dyn ChunkItem>>`\n  --> turbopack/crates/turbopack-core/src/chunk/chunk_group.rs:288\n```\n\n### Why?\n\nThis is a semantic merge conflict between two PRs that were each green on their own:\n- #103190 turned `ChunkItem::ty` into a `#[turbo_tasks::plain_function]`. It is now called on the `Vc` directly and is no longer available on the `TraitRef`.\n- #97956 added the worker-loader chunk items in `make_chunk_group`. It still read the chunk type through `into_trait_ref().await?.ty()`, and its last CI run was on a base without #103190.\n\nOn the merge commit `945610ca`, I read four failing job logs and all four show this error: `stable - x86_64-unknown-linux-gnu`, `build-native`, `rust check` and `save-shared`. The other Rust and native jobs on that commit fail too, but I didn't read their logs.\n\n### How?\n\nThe worker-loader closure now reads the chunk type the same way as the other call sites in `make_chunk_group` (and `chunk_item_batch.rs`). There is no behavior change.\n\nA search of the tree found no other `into_trait_ref()` call on the methods #103190 converted.\n\n### Verification\n\nOn `canary` (`945610ca`):\n- Without the change, `cargo check -p turbopack-core` fails with the error above.\n- With the change, these pass:\n  - `cargo check -p next-napi-bindings -p turbopack-tests --tests`\n  - `cargo clippy -p turbopack-core\n…(truncated)",
+      "files": [
+        "turbopack/crates/turbopack-core/src/chunk/chunk_group.rs (+1 -6)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 103228,
+      "title": "docs: point staleTimes readers to stable Cache Components alternative",
+      "url": "https://github.com/vercel/next.js/pull/103228",
+      "author": "aurorascharff",
+      "mergedAt": "2026-12-11T15:06:21Z",
+      "labels": [
+        "created-by: Next.js team",
+        "Documentation"
+      ],
+      "hint": "other",
+      "release": "📦 v16.6.0-canary.18",
+      "filesTotal": 1
+    },
+    {
+      "number": 102670,
+      "title": "Per-route prerender-manifest.json",
+      "url": "https://github.com/vercel/next.js/pull/102670",
+      "author": "mischnic",
+      "mergedAt": "2026-12-11T15:56:54Z",
+      "labels": [
+        "type: next",
+        "Turbopack",
+        "created-by: Turbopack team",
+        "tests"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.6.0-canary.18",
+      "body": "### What?\n\nIn production, each route now loads its own prerender manifest instead of the global `.next/prerender-manifest.json`.\n\n- The build writes one manifest per route to `.next/server/manifests/{app,pages}/<route>/`, named after the leaf of the route's entry like `page_client-reference-manifest.js`: `page_prerender-manifest.json` for app pages and Pages Router routes, `route_prerender-manifest.json` for app route handlers. It contains only the runtime fields (`PrerenderManifestRuntime`) of that route's entries, plus `notFoundRoutes`.\n- `RouteModule` loads that file in production. Dev and edge are unchanged.\n- The global `.next/prerender-manifest.json` is still written for builders and adapters, but no longer shipped as a shared server asset.\n- Each route's `.nft.json` lists its manifest, with both webpack and Turbopack.\n\n### Why?\n\n- Each function ships only the prerender data of its own route, instead of the data for every route.\n- A change to one route's prerender data no longer changes every other function.\n\n### How?\n\n- **Location:** the manifests live in their own `server/manifests/` tree rather than next to the route's output, one directory per route so more per-route manifests can be added there. Next to the output, a manifest could share a path with another route's prerendered output (the SSG data of `/blog/prerender-manifest` is `server/pages/blog/prerender-manifest.json`).\n- **Path mapping:** `getPrerenderManifestRoutePath` (`shared/lib/page-path/prerender-manife\n…(truncated)",
+      "files": [
+        "crates/next-api/src/app.rs (+5 -1)",
+        "crates/next-api/src/instrumentation.rs (+10 -3)",
+        "crates/next-api/src/middleware.rs (+10 -3)",
+        "crates/next-api/src/nft_json.rs (+71 -1)",
+        "crates/next-api/src/nft_json_builder.rs (+17 -3)",
+        "crates/next-api/src/pages.rs (+4 -1)",
+        "packages/next/src/build/adapter/build-complete.ts (+17 -4)",
+        "packages/next/src/build/collect-build-traces.ts (+78 -7)",
+        "packages/next/src/build/index.ts (+208 -69)",
+        "packages/next/src/build/nft.ts (+5 -3)"
+      ],
+      "filesTotal": 53
+    },
+    {
+      "number": 103078,
+      "title": "Handle Pages Router HMR changes announced before hydration",
+      "url": "https://github.com/vercel/next.js/pull/103078",
+      "author": "jimmyhmiller",
+      "mergedAt": "2026-12-11T18:26:27Z",
+      "labels": [
+        "type: next",
+        "created-by: Turbopack team",
+        "tests"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.6.0-canary.18",
+      "body": "Pages Router HMR dropped changes announced while the page's scripts were still loading before hydration finished. `pageBootstrap` called `connectHMR` immediately, opening the WebSocket, but only registered its `addMessageListener` inside `hydrate().then()`. Any `SERVER_ONLY_CHANGES`, `MIDDLEWARE_CHANGES`, `CLIENT_CHANGES`, or `DEV_PAGES_MANIFEST_UPDATE` received during that window was lost, leaving the hydrated page showing stale data.\n\n`pageBootstrap` now registers its message listener before `connectHMR`, buffers those messages until hydration completes, coalesces multiple early `SERVER_ONLY_CHANGES` into a single refresh, and replays them once the router is ready.\n\nModeled in Alloy: https://gist.github.com/jimmyhmiller/485cb07528dddad3fc5374a830efedc3 (`pages-bootstrap.als`, `OwnCatchUpLostBeforeHydration`). The witness connects before the bootstrap listener is registered, so an early data change for the current page is dropped and never applied after hydration. Installing the buffer before connecting delivers it once the router is ready.\n\nThe video shows the bug and the fix: while `/q`'s scripts are still loading, `/q`'s `getServerSideProps` data is edited before hydration completes. Without this change `/q` hydrates and keeps the old data; with it, `/q` refreshes with the edit.\n\nhttps://github.com/user-attachments/assets/f91b1e23-6eb3-4ae2-99f6-727887092b6f",
+      "files": [
+        "packages/next/src/client/page-bootstrap.ts (+44 -3)",
+        "test/development/hmr-data-change-before-hydration/hmr-data-change-before-hydration.test.ts (+176 -0)",
+        "test/development/hmr-data-change-before-hydration/lib/data.ts (+1 -0)",
+        "test/development/hmr-data-change-before-hydration/pages/index.tsx (+16 -0)",
+        "test/development/hmr-data-change-before-hydration/proxy.ts (+7 -0)"
+      ],
+      "filesTotal": 5
+    },
+    {
+      "number": 101751,
+      "title": "test: stop Playwright traces on the shared context",
+      "url": "https://github.com/vercel/next.js/pull/101751",
+      "author": "sokra",
+      "mergedAt": "2026-12-11T18:51:36Z",
+      "labels": [
+        "created-by: Turbopack team",
+        "tests"
+      ],
+      "hint": "other",
+      "release": "📦 v16.6.0-canary.18",
+      "filesTotal": 2
+    },
+    {
+      "number": 103118,
+      "title": "Turbopack: narrow static namespace accesses in module fragments",
+      "url": "https://github.com/vercel/next.js/pull/103118",
+      "author": "jimmyhmiller",
+      "mergedAt": "2026-12-11T19:52:55Z",
+      "labels": [
+        "Turbopack",
+        "created-by: Turbopack team",
+        "tests"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.6.0-canary.18",
+      "body": "### What?\n\nNarrow statically known namespace member reads (e.g. `import * as ns from 'lib'; ns.foo()` and `ns['foo']()`) to named export fragments when `experimental.turbopackModuleFragments` is enabled.\n\n### Why?\n\nNamespace-member narrowing was previously disabled whenever `module_fragments_enabled` was true, causing namespace consumers (including internal `import * as core from '../core/index.js'` usage in libraries like Zod) to pull in the entire target module's exports instead of only the referenced fragments. Building on #100897 and #102849, this lets static namespace reads prune unused exports and scope-hoist only the surviving fragments while preserving full namespaces when they escape or are mutated.\n\n### How?\n\n- In `analyze_ecmascript_module_internal` (`turbopack/crates/turbopack-ecmascript/src/references/mod.rs`), run the namespace-member rewrite when `options.module_fragments_enabled` is true, matching `None | Some(ModulePart::Exports)` when `!original_reference.has_internal_binding()` (so internal `ImportedSymbol::ExportsBinding` edges are not rewritten) and `!eval_context.imports.should_import_all(esm_reference_index)`.\n- In `turbopack/crates/turbopack-ecmascript/src/analyzer/imports.rs`, mark namespace imports as full-star imports whenever a namespace member appears in a write, update, delete, or destructuring/loop-target position (`ns.x = ...`, `ns['x'] = ...`, `(ns.x) = ...`, `ns.x++`, `delete ns.x`, `delete ns?.x`, `[ns.x] = ...`, `({ a: ns.x } = ...)`, `for \n…(truncated)",
+      "files": [
+        "turbopack/crates/turbopack-ecmascript/src/analyzer/imports.rs (+52 -8)",
+        "turbopack/crates/turbopack-ecmascript/src/references/esm/base.rs (+6 -0)",
+        "turbopack/crates/turbopack-ecmascript/src/references/mod.rs (+6 -3)",
+        "test/e2e/app-dir/turbopack-fragments-best-case/app/namespace/page.tsx (+10 -0)",
+        "test/e2e/app-dir/turbopack-fragments-best-case/turbopack-fragments-best-case.test.ts (+50 -2)",
+        "test/e2e/app-dir/turbopack-fragments-zod/turbopack-fragments-zod.test.ts (+44 -0)",
+        "turbopack/crates/turbopack-tests/tests/execution/turbopack/tree-shaking/mergeable-parts/input/index.js (+5 -0)",
+        "turbopack/crates/turbopack-tests/tests/execution/turbopack/tree-shaking/namespace-narrowing/input/computed.js (+2 -0)",
+        "turbopack/crates/turbopack-tests/tests/execution/turbopack/tree-shaking/namespace-narrowing/input/escaped.js (+2 -0)",
+        "turbopack/crates/turbopack-tests/tests/execution/turbopack/tree-shaking/namespace-narrowing/input/index.js (+31 -0)"
+      ],
+      "filesTotal": 15
+    },
+    {
+      "number": 103077,
+      "title": "Refresh Pages Router data when a change arrives during navigation",
+      "url": "https://github.com/vercel/next.js/pull/103077",
+      "author": "jimmyhmiller",
+      "mergedAt": "2026-12-11T20:01:28Z",
+      "labels": [
+        "type: next",
+        "created-by: Turbopack team",
+        "tests"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.6.0-canary.18",
+      "body": "HMR dropped Pages Router server-side data changes (`SERVER_ONLY_CHANGES`) announced while a navigation was in flight. When the change was for the destination page, `router.pathname` was still the old route so the message was ignored and the navigation finished with stale data. When the change was for the current page, `router.clc` was set so the refresh was skipped even if the navigation was later canceled or replaced by a shallow navigation that didn't fetch fresh data.\n\n`pageBootstrap` now tracks the latest `SERVER_ONLY_CHANGES` sequence number per page against the count when the currently displayed page's data was fetched. On `routeChangeComplete`, it advances the shown count unless the navigation was a same-route shallow navigation (cross-route navigations ignore `shallow` and fetch fresh data). In development only (`process.env.NODE_ENV !== 'production'`, zero production bundle impact), `Router` tracks active `change()` calls and notifies `pageBootstrap` once all in-flight navigations have settled without a hard navigation, refreshing the current page's data if a newer change arrived.\n\nModeled in Alloy: https://gist.github.com/jimmyhmiller/052fbc61f66b4ded16c79b56393efbe0 (`pages-nav.als`, `pages-cancel.als`, `pages-concurrent.als`, `pages-shallow.als`). The witnesses show pathname filtering dropping an edit during navigation (`OtherRouteNavigationMissesNotice`), cancellation stranding a deferred edit to the displayed page (`CancellingLeavesStalePage`), a second canceled\n…(truncated)",
+      "files": [
+        "packages/next/src/client/page-bootstrap.ts (+102 -24)",
+        "packages/next/src/shared/lib/router/router.ts (+227 -52)",
+        "test/development/hmr-data-change-during-navigation/hmr-data-change-during-navigation.test.ts (+420 -0)",
+        "test/development/hmr-data-change-during-navigation/lib/a-data.ts (+1 -0)",
+        "test/development/hmr-data-change-during-navigation/lib/p-data.ts (+1 -0)",
+        "test/development/hmr-data-change-during-navigation/pages/api/no-content.ts (+5 -0)",
+        "test/development/hmr-data-change-during-navigation/pages/b.tsx (+7 -0)",
+        "test/development/hmr-data-change-during-navigation/pages/index.tsx (+52 -0)",
+        "test/development/hmr-data-change-during-navigation/pages/p.tsx (+9 -0)"
+      ],
+      "filesTotal": 9
+    },
+    {
+      "number": 103209,
+      "title": "fix: default permanentRedirect to push in Server Actions",
+      "url": "https://github.com/vercel/next.js/pull/103209",
+      "author": "icyJoseph",
+      "mergedAt": "2026-12-11T21:22:57Z",
+      "labels": [
+        "type: next",
+        "created-by: Next.js team",
+        "tests"
+      ],
+      "hint": "fix",
+      "release": "📦 v16.6.0-canary.18",
+      "body": "### What?\n\nDefault `permanentRedirect()`'s `type` parameter to `'push'` when called inside a Server Action and `'replace'` elsewhere, matching `redirect()` and the documentation. Also updates `permanentRedirect`'s JSDoc to document this default and link to the `permanentRedirect` API reference instead of `redirect`.\n\n### Why?\n\nBefore #70279, `serverActionReducer` always pushed for every Server Action redirect regardless of redirect type.\n\nWhen #70279 updated Server Actions to honor the redirect type in `x-action-redirect`, it updated `redirect()` in `packages/next/src/client/components/redirect.ts` to default to `'push'` when `actionAsyncStorage?.getStore()?.isAction` is true, but missed `permanentRedirect()`.\n\nAs a result, `permanentRedirect()` silently started using `'replace'` in Server Actions even though both `redirect` and `permanentRedirect` are documented to default to `'push'` in Server Actions.\n\n### How?\n\n- Change `permanentRedirect(url, type?: RedirectType)` in `packages/next/src/client/components/redirect.ts` to resolve `type ??= actionAsyncStorage?.getStore()?.isAction ? 'push' : 'replace'`, matching `redirect()`.\n- Add e2e tests in `test/e2e/app-dir/actions/app-action-navigation.test.ts` verifying that `permanentRedirect()` pushes by default in a Server Action and replaces when `type` is `'replace'`.\n\nFixes #103203\n\n### Verification\n\n- `HEADLESS=true pnpm test-dev-turbo test/e2e/app-dir/actions/app-action-navigation.test.ts` (11 passed, 1 skipped)\n- `HEADLESS=tr\n…(truncated)",
+      "files": [
+        "packages/next/src/client/components/redirect.ts (+5 -2)",
+        "test/e2e/app-dir/actions/app-action-navigation.test.ts (+40 -0)",
+        "test/e2e/app-dir/actions/app/header/actions.ts (+6 -1)",
+        "test/e2e/app-dir/actions/app/header/page.js (+2 -0)",
+        "test/e2e/app-dir/actions/app/header/ui.js (+30 -0)"
+      ],
+      "filesTotal": 5
+    },
+    {
+      "number": 103072,
+      "title": "Turbopack: don't emit raw worker source files from SSR builds",
+      "url": "https://github.com/vercel/next.js/pull/103072",
+      "author": "jimmyhmiller",
+      "mergedAt": "2026-12-11T21:39:12Z",
+      "labels": [
+        "Turbopack",
+        "created-by: Turbopack team",
+        "tests"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.6.0-canary.18",
+      "body": "### What?\n\nStops Turbopack from copying raw browser worker source files (such as `.next/static/media/worker.<hash>.ts`) into static output when compiling `\"use client\"` modules containing `new Worker(new URL(\"./worker.ts\", import.meta.url))`, `new SharedWorker(...)`, or `navigator.serviceWorker.register(...)` for SSR / non-client targets.\n\nAlso drops the replaced URL argument effects for `navigator.serviceWorker.register(...)` on client targets, matching `Worker` and `SharedWorker` from #101297.\n\n### Why?\n\nOn client builds (`Rendering::Client`), #101297 dropped `argument_effects[0]` because `WorkerAssetReferenceCodeGen` replaces the `new Worker(new URL(...))` expression. On SSR builds (`Rendering::Server`), the `Rendering::Client` check was skipped, so the inner `new URL(\"./worker.ts\", import.meta.url)` fell through to `UrlAssetReference` (with `static_url_tag: \"client\"` in `AppSSR` / `Pages`), copying the raw, uncompiled `.ts` worker source into `.next/static/media/` where it was served publicly.\n\n`navigator.serviceWorker.register(new URL(...))` had the same issue on both client and server because it never dropped or suppressed its first argument's URL asset reference.\n\n### How?\n\nUnlike the client build, non-client builds do not replace the `new Worker(...)` / `navigator.serviceWorker.register(...)` AST node, so dropping `argument_effects[0]` outright would also drop `Effect::ImportMeta` and leave raw `import.meta` in CJS/factory server chunks (`SyntaxError: Cannot use 'impo\n…(truncated)",
+      "files": [
+        "turbopack/crates/turbopack-ecmascript/src/references/mod.rs (+321 -27)",
+        "test/e2e/app-dir/service-worker/service-worker-register.test.ts (+25 -1)",
+        "test/e2e/app-dir/worker/worker.test.ts (+23 -0)",
+        "test/production/app-dir/use-cache-code-hash/app/use-cache-worker/page.tsx (+0 -10)",
+        "test/production/app-dir/use-cache-code-hash/app/use-cache-worker/worker.ts (+0 -1)",
+        "test/production/app-dir/use-cache-code-hash/use-cache-code-hash-invalidation-runtime-dependencies.test.ts (+0 -5)",
+        "test/production/app-dir/use-cache-code-hash/use-cache-code-hash.test.ts (+0 -9)",
+        "turbopack/crates/turbopack-tests/tests/execution/turbopack/basic/worker-server-url/input/asset.txt (+1 -0)",
+        "turbopack/crates/turbopack-tests/tests/execution/turbopack/basic/worker-server-url/input/index.js (+93 -0)",
+        "turbopack/crates/turbopack-tests/tests/execution/turbopack/basic/worker-server-url/input/shared-worker.ts (+2 -0)"
+      ],
+      "filesTotal": 22
+    },
+    {
+      "number": 103247,
+      "title": "Turbopack: refresh stale worker snapshots after createWorker update",
+      "url": "https://github.com/vercel/next.js/pull/103247",
+      "author": "sokra",
+      "mergedAt": "2026-12-11T23:59:49Z",
+      "labels": [
+        "Turbopack",
+        "created-by: Turbopack team"
+      ],
+      "hint": "other",
+      "release": "📦 v16.6.0-canary.18",
+      "filesTotal": 16
+    },
+    {
+      "number": 103252,
+      "title": "test: avoid hardcoding the deploy build directory",
+      "url": "https://github.com/vercel/next.js/pull/103252",
+      "author": "jimmyhmiller",
+      "mergedAt": "2026-12-12T02:33:56Z",
+      "labels": [
+        "created-by: Turbopack team",
+        "tests"
+      ],
+      "hint": "other",
+      "release": "📦 v16.6.0-canary.18",
+      "filesTotal": 1
+    },
+    {
+      "number": 103261,
+      "title": "[static-gen] Batch short routes and simplify adaptive scheduling",
+      "url": "https://github.com/vercel/next.js/pull/103261",
+      "author": "timneutkens",
+      "mergedAt": "2026-12-12T15:50:35Z",
+      "labels": [
+        "type: next",
+        "created-by: Turbopack team"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.6.0-canary.18",
+      "body": "### What?\n\nBatch short routes in the opt-in adaptive static generation scheduler from #101694. The default scheduler is unchanged.\n\n### Why?\n\nA worker could have room for eight pages but receive just one because the route ended. Sending several short routes together reduces worker round trips while there is plenty of work left.\n\n### How?\n\nFill each handoff up to the existing capacity and chunk limits. Stop combining routes when at most one chunk per slot remains so the next free worker can claim a route. Keep event-loop and memory admission unchanged.\n\nReplace the unclaimed-route set and iterator with a cursor that rewinds on returned work. Pick the highest-cost route to help in one pass, preserving original order on ties. Index tasks by ID and remove completions only from the reporting worker. Advertise zero capacity during isolated crash retries so unrelated pages aren't queued behind them.\n\n### Verification\n\n185 tests passed across six suites covering scheduling, chunk sizing, profiling and WorkerPool. Prettier and `git diff --check` passed.\n\nMean `static-generation` trace duration over four interleaved runs per variant, not total build time. Each app reused its own Turbopack compile output with 12 vCPUs, 11 workers and a per-worker cap of 8. Compared scheduler modules from `2b11162c` and this patch on Next.js 16.6.0-canary.16.\n\n| App | Pages | Fixed | Adaptive canary | This PR | vs. adaptive |\n| --- | ---: | ---: | ---: | ---: | ---: |\n| Vercel Site | 854 | 61.34s | 46.12\n…(truncated)",
+      "files": [
+        "packages/next/src/export/adaptive/orchestrator.ts (+20 -12)",
+        "packages/next/src/export/adaptive/route-queue.ts (+26 -52)",
+        "packages/next/src/export/adaptive/worker-session.ts (+2 -0)",
+        "packages/next/src/export/adaptive/orchestrator.test.ts (+83 -0)"
+      ],
+      "filesTotal": 4
+    },
+    {
+      "number": 103234,
+      "title": "Expose Next.js configuration warnings through MCP",
+      "url": "https://github.com/vercel/next.js/pull/103234",
+      "author": "aurorascharff",
+      "mergedAt": "2026-12-12T16:46:54Z",
+      "labels": [
+        "type: next",
+        "created-by: Next.js team",
+        "Documentation",
+        "tests"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.6.0-canary.18",
+      "body": "## Summary\n\nThe Next.js MCP `get_errors` tool now returns warnings emitted while the development server loads `next.config`. This includes deprecated options and incompatible settings, such as enabling Cache Components without setting `partialPrefetching`. Developers and tools can read these warnings as soon as the server starts, even before a browser connects.\n\nPreviously, configuration validation added invalid options to the state that MCP reads. Other config checks wrote their warnings directly to the terminal, so those messages were missing from the MCP response. This change routes those checks through a shared logger that prints to the terminal and records the full message for MCP. The response includes each distinct warning in `configErrors` with `name: \"Warning\"`.\n\n## Verification\n\n- The MCP integration test checks that the missing `partialPrefetching` and deprecated `experimental.useCache` warnings are returned with and without a connected browser. It also checks that they clear after the config is corrected and the server restarts.\n- Targeted ESLint and Prettier checks passed.",
+      "files": [
+        "packages/next/src/server/config.ts (+144 -64)",
+        "packages/next/src/server/mcp/tools/get-errors.ts (+4 -2)",
+        "packages/next/src/server/mcp/tools/next-instance-error-state.ts (+2 -0)",
+        "packages/next/src/server/mcp/tools/utils/format-errors.ts (+8 -1)",
+        "docs/01-app/02-guides/mcp.mdx (+1 -1)",
+        "test/development/mcp-server/mcp-server-get-errors.test.ts (+58 -0)"
+      ],
+      "filesTotal": 6
+    },
+    {
+      "number": 103250,
+      "title": "turbo-tasks-backend: tolerate missing tasks when canceling at shutdown",
+      "url": "https://github.com/vercel/next.js/pull/103250",
+      "author": "lukesandberg",
+      "mergedAt": "2026-12-12T17:06:03Z",
+      "labels": [
+        "Turbopack",
+        "created-by: Turbopack team"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.6.0-canary.18",
+      "body": "### What?\n\nWhen Turbopack cancels a task during shutdown and that task no longer exists, it now skips the task instead of aborting the process.\n\n### Why?\n\n`turbo-tasks-fetch::fetch ttl_invalidates_within_session` was seen to abort on CI with:\n\n```text\ntask TaskId 3 (task, MustExist): task is missing in memory or persistent storage\n```\n\nThe panic came from the cancellation path. That path runs when a scheduled task is picked up after shutdown has started. It exists to wake waiters, record the canceled output, and mark the task dirty for the next session. A task the lookup reports as absent has no task state left to notify or update. Panicking there is outside the per-task panic boundary, so it aborts the whole process.\n\nI couldn't reproduce the original CI failure, so the exact sequence that made this task unavailable is still unconfirmed. This change only prevents the missing-task abort. It doesn't change behavior for tasks that still exist.\n\n### How?\n\nCancellation now uses the allow-missing task lookup and returns early when the task is absent.\n\nI considered adding separate storage-teardown state, but that adds more shutdown-ordering surface than this case needs. Gating the detached fetch timer is narrower but leaves the same abort possible for any other task canceled after it is gone. Both are left as possible follow-ups.\n\n### Verification\n\n- New regression test: cancels a never-created persistent task ID. It reproduces the same `MustExist` panic without the fix and passes \n…(truncated)",
+      "files": [
+        "turbopack/crates/turbo-tasks-backend/src/backend/mod.rs (+7 -1)",
+        "turbopack/crates/turbo-tasks-backend/tests/cancel_missing_task.rs (+35 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 103242,
+      "title": "turbo-persistence: add ChunkedLeU32 key hashing, 16 KB small value blocks, and Zstd3 for TaskMeta",
+      "url": "https://github.com/vercel/next.js/pull/103242",
+      "author": "jimmyhmiller",
+      "mergedAt": "2026-12-12T17:27:17Z",
+      "labels": [
+        "Turbopack",
+        "created-by: Turbopack team"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.6.0-canary.18",
+      "body": "### What?\n\nImproves Turbopack persistent cache compression and read locality for integer `TaskId` keyspaces (`TaskMeta` and `TaskData`):\n\n- Adds `KeyHash::ChunkedLeU32` to `turbo-persistence` (persisted and validated in `.meta` headers) and enables it on `TaskMeta` and `TaskData`.\n- Raises `MIN_SMALL_VALUE_BLOCK_SIZE` from 8 KB to 16 KB.\n- Switches `TaskMeta` compression from `Compression::Lz4` to `Compression::Zstd3` (matching `TaskData`).\n\n### Why?\n\n`TaskMeta` and `TaskData` keys are sequential 4-byte `TaskId`s, so tasks with nearby IDs belong to the same module/subgraph and share similar metadata, paths, and types. Hashing keys with `xxh3` scatters adjacent `TaskId`s across random 8 KB blocks, reducing compression context and read locality.\n\nMeasured on `v0/chat` (`next build --experimental-build-mode=compile`, 4.14M tasks, ABBA interleaved `n = 2` per arm vs `canary` `3191584193d`):\n\n| Metric | Baseline | Candidate | Delta |\n| --- | ---: | ---: | ---: |\n| Cold total cache | 1,191.2 MB | 1,025.5 MB | -165.7 MB (-13.9%) |\n| Compacted total cache | 1,193.9 MB | 962.1 MB | -231.8 MB (-19.4%) |\n| `TaskMeta` (compacted) | 201.0 MB | 122.4 MB | -78.6 MB (-39.1%) |\n| `TaskData` (compacted) | 917.7 MB | 768.1 MB | -149.5 MB (-16.3%) |\n| Cold instructions / RSS | 1,512.6B / 9.17 GB | 1,508.2B / 9.11 GB | -0.3% / -0.6% |\n| Warm 1 (compacts) instr / user / RSS | 168.5B / 12.8s / 3.44 GB | 158.6B / 11.9s / 3.18 GB | -5.9% / -6.5% / -7.5% |\n| Warm 2 (no-op) instr / RSS | 93.6B / 2.36 G\n…(truncated)",
+      "files": [
+        "turbopack/crates/turbo-persistence/benches/mod.rs (+6 -1)",
+        "turbopack/crates/turbo-persistence/src/collector.rs (+8 -6)",
+        "turbopack/crates/turbo-persistence/src/constants.rs (+1 -1)",
+        "turbopack/crates/turbo-persistence/src/db.rs (+27 -13)",
+        "turbopack/crates/turbo-persistence/src/key.rs (+182 -1)",
+        "turbopack/crates/turbo-persistence/src/lib.rs (+4 -1)",
+        "turbopack/crates/turbo-persistence/src/meta_file.rs (+30 -8)",
+        "turbopack/crates/turbo-persistence/src/meta_file_builder.rs (+10 -2)",
+        "turbopack/crates/turbo-persistence/src/static_sorted_file.rs (+28 -8)",
+        "turbopack/crates/turbo-persistence/src/static_sorted_file_builder.rs (+56 -20)"
+      ],
+      "filesTotal": 15
+    },
+    {
+      "number": 103271,
+      "title": "turbo-tasks-backend: encode CellData ids as runs of (type, length)",
+      "url": "https://github.com/vercel/next.js/pull/103271",
+      "author": "lukesandberg",
+      "mergedAt": "2026-12-13T01:00:57Z",
+      "labels": [
+        "Turbopack",
+        "created-by: Turbopack team"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.6.0-canary.18",
+      "body": "### What?\n\nTurbopack's persistent cache now writes the ids of a task's cells more compactly. The cache for a large app gets about 0.17% smaller, and build time is unchanged.\n\n### Why?\n\nThis resolves the `TODO: consider sorting by type_id and delta encoding indices` in `CellData::encode`. Each persisted cell was written as a fixed 4-byte `CellId`, after a count of the map's entries. I added temporary instrumentation and ran a cold build of a large app (vercel-site, 4.9M maps). Findings:\n\n- 79.6% of maps hold exactly one persistable cell, and 95% of value-type groups are a single cell.\n- In 100% of groups, the cell indexes run from 0 with no gaps. A task gives out cell indexes from a counter per value type, and cells past the counter are removed when the task finishes. So delta-encoding the indexes buys nothing: a group's indexes are implied by its length.\n- The header (the count plus the `CellId`s) is 32.6 MB, about 1% of the 3.33 GB of encoded cell values.\n\n### How?\n\nPersistable cells are sorted by `CellId` and grouped into runs of one value type with consecutive indexes:\n\n```\nrun count                      LEB128\nper run:\n  value type id                LEB128\n  (len - 1) << 1 | has_start   LEB128\n  start index                  LEB128, only if has_start (otherwise the run starts at 0)\n  len encoded values\n```\n\nGaps or a non-zero start just produce another run, so any map round-trips without special cases. A single-cell map's header shrinks from 5 bytes to 3–4. Encoding now do\n…(truncated)",
+      "files": [
+        "turbopack/crates/turbo-tasks-backend/src/backend/cell_data.rs (+169 -44)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 103273,
+      "title": "Trace Jest test files and prewarm the Haste index in Storm",
+      "url": "https://github.com/vercel/next.js/pull/103273",
+      "author": "timneutkens",
+      "mergedAt": "2026-12-13T18:54:26Z",
+      "labels": [
+        "type: next",
+        "created-by: Turbopack team",
+        "tests"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.6.0-canary.18",
+      "body": "### What?\n\nRecord per-file Jest spans and startup timings in Storm runs. Prewarm the Jest Haste index in the runner snapshot and invoke assigned test files by path.\n\n### Why?\n\nThe command duration hid how much time Jest spent before its first test. Reusing the snapshot index reduces the setup work repeated across sandboxes.\n\n### How?\n\nA Storm-specific Jest runner forwards Circus events and records startup phases through first-file setup. On Linux with Jest 29.7, a metadata scan refreshes the snapshot index after Storm applies changes and builds. Jest uses its standard crawl if the snapshot index is unavailable or the scan fails.\n\n### Verification\n\n- Ran `test/unit/storm-scripts.test.ts` in-band with Jest. All 7 tests passed.\n- Checked the changed files with Prettier and ESLint.\n- Verified per-file and startup spans on 100 test files across 32 Storm sandboxes. All 1,294 test cases passed and all 32 sandboxes reported snapshot-delta Haste timing.\n- Full dev and production suites were outside this focused verification.",
+      "files": [
+        "jest.config.js (+33 -2)",
+        "packages/next/src/build/jest/jest.ts (+6 -5)",
+        "run-tests.js (+7 -2)",
+        "scripts/storm/jest-haste-map.js (+158 -0)",
+        "scripts/storm/jest-haste-scan.js (+72 -0)",
+        "scripts/storm/jest-runner.js (+108 -0)",
+        "scripts/storm/run-tests.mjs (+0 -0)",
+        "scripts/storm/test.mjs (+8 -7)",
+        "storm.config.mts (+48 -2)",
+        "test/unit/storm-scripts.test.ts (+8 -6)"
+      ],
+      "filesTotal": 10
+    },
+    {
+      "number": 103282,
+      "title": "[static-gen] Simplify export worker setup",
+      "url": "https://github.com/vercel/next.js/pull/103282",
+      "author": "timneutkens",
+      "mergedAt": "2026-12-13T19:07:40Z",
+      "labels": [
+        "type: next",
+        "created-by: Turbopack team"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.6.0-canary.18",
+      "body": "### What?\n\nSimplify export worker setup for both static generation schedulers without changing scheduling or resume data collection.\n\n### Why?\n\nThe fixed and adaptive paths assembled nearly identical worker inputs and render contexts. The adaptive worker also kept a redundant module-level incremental cache alongside its phase-local state, and reported status fields the parent didn't use.\n\n### How?\n\n- Share export inputs and render-context creation. Keep one incremental cache per fixed batch or adaptive session phase and clear failed creation so it can be retried.\n- Drop unused worker status fields and the rolling post-GC minimum. Keep event-loop and memory admission decisions local to each worker.\n\n### Verification\n\n194 focused export and WorkerPool tests passed after removing the resume data optimization. Formatting and `git diff --check` passed. The Vercel Site benchmark was not rerun for this revision.",
+      "files": [
+        "packages/next/src/export/adaptive/memory-monitor.ts (+2 -14)",
+        "packages/next/src/export/adaptive/types.ts (+0 -8)",
+        "packages/next/src/export/adaptive/worker-session.ts (+0 -9)",
+        "packages/next/src/export/index.ts (+24 -45)",
+        "packages/next/src/export/types.ts (+0 -5)",
+        "packages/next/src/export/worker.ts (+29 -89)",
+        "packages/next/src/export/adaptive/orchestrator.test.ts (+0 -8)"
+      ],
+      "filesTotal": 7
+    }
+  ],
+  "errors": []
+}
