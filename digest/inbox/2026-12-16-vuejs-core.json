@@ -1,0 +1,79 @@
+{
+  "kind": "repo",
+  "repo": "vuejs/core",
+  "branch": "main",
+  "collectedAt": "2026-12-16T09:31:29Z",
+  "range": {
+    "from": "2026-12-10T07:49:23Z",
+    "to": "2026-12-16T09:31:29Z"
+  },
+  "maxPrs": 60,
+  "latest": {
+    "stable": {
+      "tag": "v3.5.47",
+      "publishedAt": "2026-12-03T07:08:42Z",
+      "url": "https://github.com/vuejs/core/releases/tag/v3.5.47"
+    },
+    "prerelease": {
+      "tag": "v3.6.0-rc.19",
+      "publishedAt": "2026-12-11T08:36:36Z",
+      "url": "https://github.com/vuejs/core/releases/tag/v3.6.0-rc.19"
+    }
+  },
+  "releasesInRange": [],
+  "prs": [
+    {
+      "number": 16363,
+      "title": "fix(hydration): skip fragment mismatch error under data-allow-mismatch",
+      "url": "https://github.com/vuejs/core/pull/16363",
+      "author": "jrandolf",
+      "mergedAt": "2026-12-15T23:58:45Z",
+      "labels": [
+        ":cake: p2-nice-to-have"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "When a `v-for` renders more items on the server than on the client, `hydrateFragment` encounters an extra child where it expects the closing `` anchor. It logs `Hydration completed but contains mismatches.` even under `data-allow-mismatch=\"children\"` in both development and production.\n\nThe [Vue 3.5.47 reproduction](https://play.vuejs.org/#__SSR__eJxVj09LxDAQxb/KM5cq9A+4ilDainj0qDezSG1naTSdlCSNLqXfXdqurF6G4c28eb+ZxMMwpGEkkYvCNVYNHo78OFSSVT8Y6zFB8Qc1PoZz9tGwp2//REfMOFjTIwojRZIlZxleOoIjG8jCErdkHXZQnnoXw3eERitij+tUcmPYeRh+3tbLU8jlv4wYPGp9hYuyXLtf23oS5dl+j9eojmJE70tpoj3ys7KXXGTbb9UCWnjqB117qiQDRasC2trXSa21+Up65fraN10pRdMp3VpiKdZNoHBDzQjJwdhSioUCijcaKZB/0vEkS1FN0zrAPBfZYtvCslaFauH5wyBi8RbIOmVY5GKX3qY3d2L+AXzRiqQ=) renders three items on the server and two on the client. The [original Vue 3.5.45 example](https://play.vuejs.org/#__SSR__eNpVkU9PwzAMxb+KySUgda3E2GVqhxBHjnAjEwqppwVSJ0qywlT1u+O1498limP//N5TBnEXQtkfUKxFnUy0IUPCfAgbRbYLPmYYwNIbmlxASvHeU8bP/IBHGGEXfQeSYalIUVXB0x6Zjj1GiEgtxgTXYDN2qYDMPeMsUoZlqch4Shk8Pc7jzVnk8p9GAXRw7goumma6fWPTSmZ+8Ft4lloWIF/lFta/BR9GbhXV1ZxtczJaMx2czsgVQN3aHlqd9UI75z8WnU2dzmbfKGH21rUcRIlpkmdT0AT9Yucjt08u2PbsRglYv+Px/MzEMEwNGEcWZ2wWq1htc/Lzx4MoxAuHSNYT/8KyXJU3KzF+AX4viqI=) renders two on the server and three on the client. #15987 already covers that direction.\n\n### Fix\n\n`hydrateFragment` now checks `isMismatchAllowed(container, MismatchTypes.CHILDREN)` before logging the error. It still inserts the end anchor in either case. The shared check also handles a \n…(truncated)",
+      "files": [
+        "packages/runtime-core/src/hydration.ts (+8 -3)",
+        "packages/runtime-core/__tests__/hydration.spec.ts (+45 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 16707,
+      "title": "fix(build): polyfill dependencies outside the project root",
+      "url": "https://github.com/vuejs/core/pull/16707",
+      "author": "edison1105",
+      "mergedAt": "2026-12-16T03:14:19Z",
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "## Summary by CodeRabbit\n\n* **Chores**\n  * Updated dependency handling in non-CJS builds to include JavaScript files from installed packages. The CJS build remains unchanged.",
+      "files": [
+        "rollup.config.js (+4 -1)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 16710,
+      "title": "fix(suspense): drop the leaving branch's out-in afterLeave once it runs",
+      "url": "https://github.com/vuejs/core/pull/16710",
+      "author": "ondrhn",
+      "mergedAt": "2026-12-16T08:27:40Z",
+      "labels": [
+        "ready to merge",
+        "scope: suspense",
+        ":hammer: p3-minor-bug"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "When a `<Suspense>` sits inside a `<Transition mode=\"out-in\">` — the structure Nuxt renders for pages — every branch switch leaves a hook behind on the branch that just left. That hook closes over the branch that is entering and over the `effects` array holding its `mounted` hooks, so each switch adds a link from the old branch to the new one. Normally the leaving branch is collected and nothing shows up, but if anything retains a single old branch, every branch after it stays reachable and memory grows with each navigation.\n\nIn `resolve()` (`packages/runtime-core/src/components/Suspense.ts`), the `delayEnter` path assigns `activeBranch!.transition!.afterLeave` and never removes it once the renderer has called it. The closure now drops itself from the transition hooks first thing, guarded by an identity check so it does not clear a hook that something else installed in the meantime — the branch can switch again before the leave finishes (#8105), and `BaseTransition` overwrites `leavingHooks.afterLeave` on a dynamic transition. `renderer.ts` destructures `afterLeave` before invoking it, so removing it does not affect the call.\n\n`BaseTransition` already does the same thing for its own out-in hook (#11833, #12182); this is the copy in `Suspense` that was missed. Note that in a DEV build the old instances stay alive regardless of this patch, so there is a separate reason there that this does not address.\n\nfix #16709\n\n## Summary by CodeRabbit\n\n* **Bug Fixes**\n  * Improved transiti\n…(truncated)",
+      "files": [
+        "packages/runtime-core/src/components/Suspense.ts (+9 -1)",
+        "packages/runtime-core/__tests__/components/Suspense.spec.ts (+51 -0)"
+      ],
+      "filesTotal": 2
+    }
+  ],
+  "errors": []
+}

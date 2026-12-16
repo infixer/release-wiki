@@ -1,0 +1,807 @@
+{
+  "kind": "repo",
+  "repo": "pnpm/pnpm",
+  "branch": "main",
+  "collectedAt": "2026-12-16T09:31:29Z",
+  "range": {
+    "from": "2026-12-13T21:51:37Z",
+    "to": "2026-12-16T09:31:29Z"
+  },
+  "maxPrs": 30,
+  "latest": {
+    "stable": {
+      "tag": "v12.29.0",
+      "publishedAt": "2026-12-10T00:48:31Z",
+      "url": "https://github.com/pnpm/pnpm/releases/tag/v12.29.0"
+    },
+    "prerelease": {
+      "tag": "v13.0.0-alpha.0",
+      "publishedAt": "2026-12-11T15:00:26Z",
+      "url": "https://github.com/pnpm/pnpm/releases/tag/v13.0.0-alpha.0"
+    }
+  },
+  "releasesInRange": [],
+  "prs": [
+    {"number":18836,"title":"docs: say what a rustup tool dependency gives a crate tool","hint":"other","release":"⏳ 未リリース","brief":true},
+    {"number":18920,"title":"chore: update dependencies, Node.js, pnpm, and GitHub Actions","hint":"other","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 18918,
+      "title": "fix: link runtimes from the global virtual store in project-local installs",
+      "url": "https://github.com/pnpm/pnpm/pull/18918",
+      "author": "zkochan",
+      "mergedAt": "2026-12-14T11:25:32Z",
+      "labels": [
+        "product: pacquet",
+        "reviewed: coderabbit"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\npnpm 11 placed runtimes (`node@runtime:`, `bun@runtime:`, `deno@runtime:`) in the global virtual store even when a project used its own virtual store (pnpm/pnpm#10233). The Rust CLI decides the store for the whole install, so every project with `virtualStoreType: project` (the default) got its own copy of Node.js in `node_modules/.pnpm`. This restores the pnpm 11 behaviour.\n\n### Layout\n\n- `runtime_in_global_virtual_store` decides which snapshots move: a runtime in a project-local install, unless `frozenStore` is on (an install must not write that store) or a patch makes the runtime the project's own. The layout, the `node_modules/.pnpm` sweep and the up-to-date probe all use it.\n- In a project-local install, `VirtualStoreLayout` carries those runtimes' global slots, and `slot_dir` returns them, so every caller that asks the layout for a slot follows.\n- A runtime slot is hashed the way a global-store install hashes a package no build reaches: without the engine, over the runtime's own closure. Every caller of the layout computes the same path, and the other snapshots are not hashed.\n- The checks that asked \"is this install using the global store\" about one snapshot now ask about that snapshot (`is_global_slot`):\n  - the warm-slot probe treats a runtime slot as content-addressed;\n  - the import of a runtime slot uses the shared-slot import, which tolerates another install filling the same slot;\n  - a runtime's own shims get the options of a slot other projects link.\n…(truncated)",
+      "files": [
+        "pnpm/crates/cli/src/cli_args/dlx/cache.rs (+3 -0)",
+        "pnpm/crates/cli/src/shim_dispatch/runtime_env.rs (+4 -3)",
+        "pnpm/crates/deps-inspection/src/pkg_info/resolve_path.rs (+15 -3)",
+        "pnpm/crates/deps-restorer/src/create_virtual_dir_by_snapshot.rs (+12 -6)",
+        "pnpm/crates/deps-restorer/src/create_virtual_dir_by_snapshot/tests.rs (+18 -18)",
+        "pnpm/crates/deps-restorer/src/create_virtual_store/snapshot_plan.rs (+12 -4)",
+        "pnpm/crates/deps-restorer/src/create_virtual_store/snapshot_plan/runtime_children.rs (+89 -0)",
+        "pnpm/crates/deps-restorer/src/create_virtual_store/snapshot_plan/runtime_children/tests.rs (+78 -0)",
+        "pnpm/crates/deps-restorer/src/dir_clone_cache.rs (+7 -1)",
+        "pnpm/crates/deps-restorer/src/dir_clone_cache/tests.rs (+1 -0)"
+      ],
+      "filesTotal": 38
+    },
+    {
+      "number": 18922,
+      "title": "fix(update): apply update.ignoreDeps to GitHub Actions",
+      "url": "https://github.com/pnpm/pnpm/pull/18922",
+      "author": "zkochan",
+      "mergedAt": "2026-12-14T13:58:17Z",
+      "labels": [
+        "product: pacquet",
+        "reviewed: coderabbit"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\n`pnpm outdated` and `pnpm update` matched GitHub Actions only against the command-line selectors. An action listed in `update.ignoreDeps` was still reported and bumped.\n\n`github_actions::action_matcher` in the CLI crate now builds the action filter from two matchers:\n\n- the command-line selectors, as before;\n- the `update.ignoreDeps` patterns shaped like `owner/repo`, compiled as their own ordered list with the same expansion a `!owner/repo` selector gets.\n\nA new `Matcher::except` in `pnpm-matcher` subtracts the second from the first. Each list keeps its own `!` rules, so `[\"actions/*\", \"!actions/checkout\"]` holds every action except `actions/checkout`. Behavior:\n\n- `actions/cache` also holds back `actions/cache/save` and `actions/cache/restore`.\n- Package patterns such as `react*` or `@babel/*` never reach the action matcher, so they don't hide an action like `reactivecircus/...`.\n- An ignored action stays unchanged even when it is named on the command line. That matches how `update.ignoreDeps` treats Cargo crates and the Rust toolchain.\n\nAll entry points use it: `pnpm outdated` (single project and workspace) and `pnpm update` (non-interactive, actions-only, and interactive).\n\nCloses pnpm/pnpm#18921\n\n## Checklist\n\n- [x] I checked the referenced issue and verified that none of the PRs\n  already linked to it solves it.\n- [x] Added a changeset (`pnpm changeset`) if this PR changes any published\n  package. Keep it short and written for pnpm users — it becomes a relea\n…(truncated)",
+      "files": [
+        "pnpm/crates/cli/src/cli_args/outdated.rs (+1 -1)",
+        "pnpm/crates/cli/src/cli_args/outdated/workspace.rs (+1 -2)",
+        "pnpm/crates/cli/src/cli_args/update.rs (+2 -3)",
+        "pnpm/crates/cli/src/cli_args/update/execution.rs (+15 -12)",
+        "pnpm/crates/cli/src/cli_args/update/tests.rs (+1 -1)",
+        "pnpm/crates/cli/src/github_actions.rs (+28 -0)",
+        "pnpm/crates/cli/src/github_actions/tests.rs (+47 -0)",
+        "pnpm/crates/matcher/src/lib.rs (+26 -0)",
+        "pnpm/crates/matcher/src/tests.rs (+22 -0)",
+        ".changeset/ignore-deps-github-actions.md (+5 -0)"
+      ],
+      "filesTotal": 12
+    },
+    {
+      "number": 18891,
+      "title": "fix(network): keep authorization on same-origin redirects",
+      "url": "https://github.com/pnpm/pnpm/pull/18891",
+      "author": "alitas",
+      "mergedAt": "2026-12-14T15:30:37Z",
+      "labels": [
+        "product: pacquet",
+        "state: automerge",
+        "reviewed: coderabbit"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nFixes pnpm/pnpm#18888.\n\npnpm selected the `Authorization` header for a request and then looked it up again for every redirect target, keeping it only when that lookup returned the same value. A registry under `/registry/` that redirects a tarball to `/downloads/` on the same origin therefore lost the header and got a 401.\n\npnpm now selects the header once, for the original request, and keeps it on every redirect that stays on that origin (scheme, host, and port) when the request goes over HTTPS or to loopback. The redirect target is not looked up again, so the outcome no longer depends on which auth keys happen to cover the target path. npm, Yarn, and Bun follow the same rule, and pnpm did before 11.29.0.\n\nTwo cases still check each redirect and keep the header only when the lookup selects the same one for the target, as before:\n\n- A request over cleartext HTTP to a host other than loopback. Its header stays within the path it was selected for. This also keeps a Basic header taken from URL userinfo from being sent again after the userinfo is stripped.\n- A route hook, which decides the header for each URL.\n\nA redirect to another origin gets no header, as before.\n\nAn earlier revision of this PR kept the header only when no key covered the redirect target. That needed the lookup to tell \"no key\" apart from \"send nothing\", and each review round found another case where the two were confused. The rule above has no target lookup to get wrong.\n\n`SECURITY.md` now states t\n…(truncated)",
+      "files": [
+        "pnpm/crates/network/src/auth.rs (+8 -4)",
+        "pnpm/crates/network/src/auth/tests.rs (+87 -7)",
+        "pnpm/crates/network/src/auth/transport.rs (+43 -11)",
+        "pnpm/crates/network/src/lib.rs (+2 -1)",
+        "pnpm/crates/network/src/package_request.rs (+5 -3)",
+        ".agents/skills/review-code/references/REVIEW_GUIDE.md (+5 -0)",
+        ".changeset/same-origin-redirect-keeps-auth.md (+5 -0)",
+        "SECURITY.md (+18 -0)",
+        "pnpm/crates/network/src/tests/authorization.rs (+42 -0)",
+        "pnpm/docs/package-sources.md (+2 -2)"
+      ],
+      "filesTotal": 10
+    },
+    {
+      "number": 18925,
+      "title": "feat(install): download a GitHub release file through the API when its download URL is unavailable",
+      "url": "https://github.com/pnpm/pnpm/pull/18925",
+      "author": "zkochan",
+      "mergedAt": "2026-12-14T17:42:48Z",
+      "labels": [
+        "product: pacquet",
+        "reviewed: coderabbit"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nImplements the idea in https://github.com/orgs/pnpm/discussions/18884.\n\nA `Binary` resolution whose URL is `https://github.com/<owner>/<repository>/releases/download/<tag>/<file>` is downloaded from that URL alone. When github.com answers it with a server error for longer than the retries last, the install fails even while GitHub's API still serves the same file.\n\nAfter the retries end in a 5xx, 408 or 429, pnpm now:\n\n1. reads the owner, repository, tag and file name from the URL,\n2. asks the API for the release by tag and finds the asset with that name,\n3. requests the asset with `Accept: application/octet-stream` without following the redirect,\n4. runs the ordinary download on the storage address the API redirects to.\n\nDesign decisions:\n\n- **No new trust.** The second download is verified against the integrity in the lockfile, exactly as the first. The lockfile is unchanged.\n- **Keyed on the URL**, so it covers `gh-release:` and `aqua:` tools and the runtimes released on GitHub, and a custom fetcher that delegates to the binary fetcher.\n- **The archive pipeline stays unaware of GitHub.** Resolving the redirect up front means the pipeline needs no extra request header and never sees a credential. The GitHub knowledge lives in `pnpm-github-releases` (`ReleaseDownloadFallback`); `pnpm-deps-restorer` only decides when to ask.\n- **Credentials** follow the policy the resolvers already use: `GH_TOKEN`, or else `GITHUB_TOKEN`, sent to `api.github.com` only, and not at a\n…(truncated)",
+      "files": [
+        ".config/crate-layers.toml (+1 -1)",
+        "Cargo.lock (+2 -0)",
+        "pnpm/crates/deps-restorer/Cargo.toml (+1 -0)",
+        "pnpm/crates/deps-restorer/src/custom_fetcher/callbacks/native.rs (+8 -4)",
+        "pnpm/crates/deps-restorer/src/install_package_by_snapshot.rs (+1 -4)",
+        "pnpm/crates/deps-restorer/src/install_package_by_snapshot/fetch/sources.rs (+9 -6)",
+        "pnpm/crates/deps-restorer/src/install_package_by_snapshot/runtime.rs (+3 -0)",
+        "pnpm/crates/deps-restorer/src/install_package_by_snapshot/runtime/release_fallback.rs (+100 -0)",
+        "pnpm/crates/deps-restorer/src/install_package_by_snapshot/tests.rs (+2 -0)",
+        "pnpm/crates/github-releases/Cargo.toml (+1 -0)"
+      ],
+      "filesTotal": 16
+    },
+    {
+      "number": 18926,
+      "title": "fix: retry a pnpm packument body that fails to read or parse",
+      "url": "https://github.com/pnpm/pnpm/pull/18926",
+      "author": "zkochan",
+      "mergedAt": "2026-12-14T17:45:36Z",
+      "labels": [
+        "product: pacquet",
+        "reviewed: coderabbit"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nRelated to https://github.com/orgs/pnpm/discussions/18631\n\nWhen the pnpm version pinned by `packageManager` differs from the running one, pnpm verifies the pinned release's npm registry signature before switching. To do that it fetches the full `pnpm` packument, which is about 5.8 MB. That fetch used `send_with_retry`, which retries the request: transport errors and 408, 429, and 5xx responses. Reading and parsing the body happened outside that loop. A connection cut partway through the body (`error decoding response body`), or a body that ended cleanly but was truncated, failed the run with `ERR_PNPM_PNPM_ENGINE_IDENTITY_UNVERIFIABLE`. Re-running the job passed. This is the failure the discussion reports.\n\nThe resolver's metadata fetchers already handle this with a second layer: `retry_async` re-issues the whole fetch when the body fails to read or parse. The signature check now does the same:\n\n- `fetch_packument_once` returns a `PackumentFetchError` that separates request failures from body failures.\n- `fetch_packument` wraps it in `retry_async` and retries only `Body`. Transport and status failures keep their `send_with_retry` budget, so one flake is not retried twice.\n- An oversized packument stays non-retryable.\n- The canonical-registry fallback still passes `retries: 0`, so it makes a single attempt as before.\n\nget-pnpm, the installer bundled by the pnpm npm package and by `pnpm/setup`, had the same gap. `fetchJsonOnce` treated a JSON parse failure as final.\n…(truncated)",
+      "files": [
+        "pnpm/crates/cli/src/cli_args/self_update/verify_engine/signatures.rs (+67 -11)",
+        "pnpm/crates/cli/src/cli_args/self_update/verify_engine/tests.rs (+105 -0)",
+        "pnpm/npm/get-pnpm/src/registry.ts (+6 -3)",
+        ".changeset/retry-malformed-pnpm-metadata.md (+6 -0)",
+        "pnpm/npm/get-pnpm/test/downloadExecutable.test.ts (+29 -0)"
+      ],
+      "filesTotal": 5
+    },
+    {
+      "number": 18927,
+      "title": "feat(skills): add skills.gitignore to stop managing .gitignore",
+      "url": "https://github.com/pnpm/pnpm/pull/18927",
+      "author": "zkochan",
+      "mergedAt": "2026-12-14T17:47:58Z",
+      "labels": [
+        "product: pacquet",
+        "reviewed: coderabbit"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\npnpm lists the agent skill links it creates in a `# pnpm` block of the `.gitignore` of each agent skill directory. When the directory is already ignored, for example by a `*` rule in that same file, the block is redundant and it changes a tracked file whenever the linked skills change.\n\n`skills.gitignore: false` makes pnpm stop listing the links there:\n\n```yaml\nskills:\n  gitignore: false\n```\n\nDesign decisions:\n\n- An explicit setting, not detection. Knowing that git already ignores a link means evaluating git's whole ignore chain (parent `.gitignore` files, `info/exclude`, the global excludes file), which pnpm has no matcher for. A setting is predictable and cheap.\n- With the setting off, pnpm removes a `# pnpm` block it wrote earlier and makes no other change to the file. A `.gitignore` without the block is never written. Leaving the block in place would let it go stale: a link pruned while the setting is off keeps its rule, and a directory with no links left is never revisited.\n- A project's `pnpm-workspace.yaml` may set it, unlike a non-empty `skills.dirs`. Whether the links are ignored is a fact about the repository, not the machine. `drop_skills_dirs_list` now drops only `dirs` and keeps the rest of the section.\n- The value is recorded in the workspace state, so the install after a change to it syncs the links again. Opting out removes every block while its directory is still recorded, and opting back in writes the blocks.\n- It applies to projects only. Removi\n…(truncated)",
+      "files": [
+        "pnpm/crates/cli/src/config_deps/hooks.rs (+1 -0)",
+        "pnpm/crates/cli/src/config_deps/hooks/apply.rs (+2 -6)",
+        "pnpm/crates/cli/src/config_deps/hooks/apply/tests.rs (+25 -4)",
+        "pnpm/crates/cli/src/config_deps/hooks/cli_skills_fields.rs (+29 -0)",
+        "pnpm/crates/config/src/config_types/tests.rs (+6 -0)",
+        "pnpm/crates/config/src/env_overlay.rs (+4 -3)",
+        "pnpm/crates/config/src/env_overlay/tests.rs (+7 -3)",
+        "pnpm/crates/config/src/settings.rs (+4 -0)",
+        "pnpm/crates/config/src/workspace_yaml/permissions.rs (+21 -5)",
+        "pnpm/crates/config/src/workspace_yaml/reset.rs (+4 -1)"
+      ],
+      "filesTotal": 27
+    },
+    {
+      "number": 18928,
+      "title": "feat(overrides): allow catalog: values on wildcard override targets",
+      "url": "https://github.com/pnpm/pnpm/pull/18928",
+      "author": "zkochan",
+      "mergedAt": "2026-12-14T19:27:52Z",
+      "labels": [
+        "product: pacquet",
+        "product: pnpr",
+        "reviewed: coderabbit"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nImplements https://github.com/orgs/pnpm/discussions/18572: an override with a wildcard target can now use a `catalog:` or `catalog:<name>` value.\n\n```yaml\ncatalogs:\n  scope:\n    \"@scope/core\": \"2.1.0\"\n    \"@scope/utils\": \"2.1.3\"\noverrides:\n  \"parent>@scope/*\": \"catalog:scope\"\n```\n\nPreviously parsing failed with `No catalog entry '@scope/*' was found`, because the catalog lookup used the wildcard pattern as the entry name. Wildcard selectors and `catalog:` values each worked alone.\n\n### Design\n\nThe parser expands the wildcard against the catalog's keys. It does not defer the catalog lookup to install time. Each catalog entry whose name the wildcard matches becomes its own override with that entry's specifier. This answers the two open questions in the discussion:\n\n- **Matched dependency absent from the catalog:** it is not overridden, because there is no catalog version to apply. A wildcard that matches no entry in the catalog fails parsing, so a typo is still caught.\n- **Lockfile representation:** `pnpm-lock.yaml#overrides` records each expansion under the written key with the catalog entry's name in place of the wildcard, such as `parent>@scope/core: 2.1.0`. This keeps the existing contract that the lockfile stores `catalog:` values already resolved. Adding, removing, or changing a matched catalog entry makes the lockfile outdated. The lockfile's `catalogs` section only records entries that importers use, so it cannot catch this.\n\nDetails:\n\n- `VersionOverride::se\n…(truncated)",
+      "files": [
+        ".config/crate-layers.toml (+1 -1)",
+        "Cargo.lock (+1 -0)",
+        "pnpm/crates/cli/src/cli_args/dlx/cache.rs (+1 -1)",
+        "pnpm/crates/config-parse-overrides/Cargo.toml (+1 -0)",
+        "pnpm/crates/config-parse-overrides/src/catalog_wildcard.rs (+188 -0)",
+        "pnpm/crates/config-parse-overrides/src/lib.rs (+93 -20)",
+        "pnpm/crates/config-parse-overrides/src/tests.rs (+248 -0)",
+        "pnpm/crates/package-manager/src/fast_update_overrides/planning.rs (+1 -1)",
+        "pnpm/crates/package-manager/src/fast_update_overrides/tests.rs (+6 -0)",
+        "pnpm/crates/package-manager/src/install_with_fresh_lockfile/lockfile_build.rs (+1 -1)"
+      ],
+      "filesTotal": 21
+    },
+    {
+      "number": 18923,
+      "title": "feat: install npm packages and runtimes as tools linked under node_modules/.pnpm-tools",
+      "url": "https://github.com/pnpm/pnpm/pull/18923",
+      "author": "zkochan",
+      "mergedAt": "2026-12-14T21:08:42Z",
+      "labels": [
+        "product: pacquet",
+        "reviewed: coderabbit",
+        "reviewed: qodo"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nAn npm package that a project only runs (a linter's or bundler's CLI) can now be installed as a **tool** by marking it in `dependenciesMeta`:\n\n```json\n{\n  \"devDependencies\": { \"turbo\": \"^2.3.0\" },\n  \"dependenciesMeta\": { \"turbo\": { \"tool\": true } }\n}\n```\n\n`crate:`, `aqua:`, and `gh-release:` entries of `devDependencies` are tools by their protocol. A runtime (`node@runtime:`, `bun`, `deno`, and the `tool:` provisioned tools) is a tool in any dependency field. All of them get the same layout.\n\n### Layout\n\n- **Link:** a tool's link is `node_modules/.pnpm-tools/<alias>`, not `node_modules/<alias>`. No package name starts with a dot, so the project's code cannot import the tool. Bins are linked from that link, and the rest of the direct-dependency machinery reuses it by link name (`direct_dep_link_name`):\n  - stale-link removal;\n  - the frozen up-to-date probe;\n  - `store prune`, which follows the link;\n  - `list`/`why`.\n- **Hoisting:** `build_direct_deps_by_importer` leaves tools out of the hoisting roots, so nothing reachable only through a tool is hoisted.\n- **Global virtual store:** a tool and its dependencies are placed there even in a project-local install, as runtimes are since pnpm/pnpm#18918.\n  - The runtime-only `RuntimeSlots` becomes `SharedSlots`, which also covers the dependency closure of every tool of the lockfile's importers.\n  - The layout constructors take a `LockfileGraph` (snapshots, packages, importers).\n  - Tool slots are hashed with the config's\n…(truncated)",
+      "files": [
+        "pnpm/crates/cli/src/cli_args/add.rs (+16 -1)",
+        "pnpm/crates/cli/src/cli_args/add/execution.rs (+11 -6)",
+        "pnpm/crates/cli/src/cli_args/deploy/peers.rs (+1 -5)",
+        "pnpm/crates/cli/src/cli_args/dispatch_install.rs (+6 -29)",
+        "pnpm/crates/cli/src/cli_args/dlx.rs (+4 -1)",
+        "pnpm/crates/cli/src/cli_args/global/install.rs (+6 -1)",
+        "pnpm/crates/cli/src/cli_args/global/shims.rs (+18 -5)",
+        "pnpm/crates/cli/src/cli_args/global/tests.rs (+18 -0)",
+        "pnpm/crates/cli/src/cli_args/pack_app/build.rs (+13 -2)",
+        "pnpm/crates/cli/src/shim_dispatch/runtime_env.rs (+7 -1)"
+      ],
+      "filesTotal": 85
+    },
+    {"number":18934,"title":"chore(docker): refresh base image digests and keep them current","hint":"other","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 18931,
+      "title": "feat(outdated): list dependents only when the projects differ",
+      "url": "https://github.com/pnpm/pnpm/pull/18931",
+      "author": "zkochan",
+      "mergedAt": "2026-12-15T00:29:13Z",
+      "labels": [
+        "product: pacquet",
+        "reviewed: coderabbit"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nIn a large workspace, `pnpm outdated -r` fills the `Dependents` cell of shared tooling (`typescript`, `eslint`, ...) with every project name. Related to https://github.com/orgs/pnpm/discussions/18900, which proposes grouping by project. That trades one long cell for one row per project per dependency, so this PR takes another approach.\n\nThe project list only helps when the projects that use a package differ: they declare it with different specifiers, have it installed at different versions, or some of them are already up to date. Otherwise the row alone says what to update (one catalog entry, or `pnpm update -r <pkg>`).\n\nChanges to the table and list formats:\n\n- A package's entries are merged across dependency types, so one current/latest pair (with one deprecation message) is one row. The `(dev)`-style label stays only when every merged entry shares it.\n- A row lists its projects only when its package has more than one row, its projects declare it with more than one specifier, or fewer projects have it outdated than declare it in `package.json`.\n- The `Dependents` column is dropped when no row needs it.\n- `--notes` blocks follow the merged rows, so a package's notes are not printed twice.\n\n`--json` keeps its shape: one entry per package, current version, and dependency type with every dependent, since scripts consume it. Workspace entries are now grouped by target as well, so two projects with different `--compatible` targets no longer share one, and the JSON ren\n…(truncated)",
+      "files": [
+        "pnpm/crates/cli/src/cli_args/ecosystem_deps/cargo.rs (+1 -0)",
+        "pnpm/crates/cli/src/cli_args/ecosystem_deps/python.rs (+1 -0)",
+        "pnpm/crates/cli/src/cli_args/ecosystem_deps/rust_toolchain.rs (+1 -0)",
+        "pnpm/crates/cli/src/cli_args/outdated.rs (+25 -8)",
+        "pnpm/crates/cli/src/cli_args/outdated/query.rs (+45 -13)",
+        "pnpm/crates/cli/src/cli_args/outdated/query/candidates.rs (+63 -33)",
+        "pnpm/crates/cli/src/cli_args/outdated/query/candidates/resolved_candidate.rs (+82 -0)",
+        "pnpm/crates/cli/src/cli_args/outdated/query/candidates/resolved_candidate/tests.rs (+17 -0)",
+        "pnpm/crates/cli/src/cli_args/outdated/render.rs (+80 -57)",
+        "pnpm/crates/cli/src/cli_args/outdated/render/json.rs (+34 -6)"
+      ],
+      "filesTotal": 16
+    },
+    {
+      "number": 18946,
+      "title": "fix(semver): reject strict-invalid ranges in subset checks",
+      "url": "https://github.com/pnpm/pnpm/pull/18946",
+      "author": "zkochan",
+      "mergedAt": "2026-12-15T11:25:13Z",
+      "labels": [
+        "product: pacquet",
+        "reviewed: coderabbit"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\n`ParsedSemverRange::parse` read each comparator with `node_semver`'s loose parser. Ranges that strict npm `semver.validRange` rejects were therefore accepted, for example `|| 01.02.03` or `|| * 1.2.3 - 2.0.0`. `is_semver_subset` then reported them as covering other ranges, although its contract says it returns `false` for an invalid input. This affects `pnpm audit` range coverage and override selector parsing, where an invalid selector range now falls back to the non-semver (exact string) selector.\n\n`parse` now checks the input with the crate's existing strict validator, `is_valid_semver_range`, before it builds intervals.\n\nThat validator bounds components by `node_semver::MAX_SAFE_INTEGER`. An X-range or caret at that bound expands past it and is rejected. So the existing boundary test now uses the value one below the bound.\n\nCloses pnpm/pnpm#18944\n\n## Checklist\n\n- [x] I checked the referenced issue and verified that none of the PRs\n  already linked to it solves it.\n- [x] Added a changeset (`pnpm changeset`) if this PR changes any published\n  package. Keep it short and written for pnpm users — it becomes a release note.\n- [x] Added or updated tests.\n\n---\nWritten by an agent (Claude Code, claude-opus-5-5).\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n---\n<sup><a href=\"https://app.blacksmith.sh/pnpm/codesmith/pnpm/pr/18946?autoLogin=true&ref=codesmith_pr_footer\">Open in [code]smith</a> · Need help on this PR? Tag <code>@codesmith-bot</code> wit\n…(truncated)",
+      "files": [
+        "pnpm/crates/semver-include-prerelease/src/subset.rs (+4 -0)",
+        "pnpm/crates/semver-include-prerelease/src/subset/tests.rs (+12 -3)",
+        ".changeset/strict-semver-subset-ranges.md (+5 -0)"
+      ],
+      "filesTotal": 3
+    },
+    {"number":18940,"title":"chore: update dependencies, Node.js, pnpm, and GitHub Actions","hint":"other","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 18938,
+      "title": "fix(node-resolver): retry Node.js checksum and signature downloads",
+      "url": "https://github.com/pnpm/pnpm/pull/18938",
+      "author": "zkochan",
+      "mergedAt": "2026-12-15T11:33:21Z",
+      "labels": [
+        "product: pacquet",
+        "reviewed: coderabbit"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nThe Node.js runtime resolver downloaded a release's `SHASUMS256.txt` and its detached signature `SHASUMS256.txt.sig` once. A single timeout or 5xx from the mirror failed the install, even with `fetchRetries` configured. Registry metadata and the Bun and Python checksum lists already retry.\n\nThis PR:\n\n- Routes the verified Node.js fetch (body and signature) through `ThrottledClient::get_bytes_with_secure_auth_and_retry`. The unverified path already used it. Each attempt re-selects URL-scoped credentials, and certificate failures are not retried, so authentication and TLS behavior stay as they were. Signature verification is unchanged and still runs on the downloaded pair.\n- Adds `retry_opts` to `NodeResolver`, set from `config.retry_opts()` at the three places that build it. It reaches all four SHASUMS fetch paths: signed or unsigned, with or without mirror credentials. The musl list from unofficial-builds is covered too. A 404 there is still the only tolerated failure, and 404 is not retried.\n- Folds the resolver's per-mirror arguments into a `MirrorClient` struct to keep the argument count within the lint limit, and splits the signed and unsigned fetch paths into their own functions.\n\nThe release index (`index.json`) fetch still runs once. The reported case, an exact version, skips the index. That fetch has other callers outside the resolver, so it is left for a separate change.\n\nCloses pnpm/pnpm#18937\n\n### Tests\n\n- `pnpm-crypto-shasums-file`: a verified fetch re\n…(truncated)",
+      "files": [
+        "pnpm/crates/crypto-shasums-file/src/lib.rs (+80 -56)",
+        "pnpm/crates/crypto-shasums-file/src/tests.rs (+34 -17)",
+        "pnpm/crates/engine-runtime-node-resolver/src/node_resolver.rs (+19 -12)",
+        "pnpm/crates/engine-runtime-node-resolver/src/node_resolver/assets.rs (+59 -46)",
+        "pnpm/crates/engine-runtime-node-resolver/src/node_resolver/tests.rs (+58 -26)",
+        "pnpm/crates/package-manager/src/install_with_fresh_lockfile/resolver_setup.rs (+1 -0)",
+        "pnpm/crates/package-manager/src/resolution_policy.rs (+1 -0)",
+        "pnpm/crates/resolving-default-resolver/src/standalone.rs (+1 -0)",
+        ".changeset/node-shasums-retry.md (+5 -0)",
+        "pnpm/crates/crypto-shasums-file/src/tests/retry.rs (+118 -0)"
+      ],
+      "filesTotal": 10
+    },
+    {
+      "number": 18936,
+      "title": "fix: name a runtime peer once in a deduplicated peer suffix",
+      "url": "https://github.com/pnpm/pnpm/pull/18936",
+      "author": "zkochan",
+      "mergedAt": "2026-12-15T11:33:54Z",
+      "labels": [
+        "product: pacquet",
+        "reviewed: coderabbit"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nFollow-up to pnpm/pnpm#18923, addressing the two review findings left on its last round.\n\n**A runtime peer was named twice under `dedupePeers`.** A runtime's resolution has no structured name and version, so `peer_id_pair` fell back to the resolution id. That id already starts with the name, so the peer suffix read `node@node@runtime:<version>`. `peer_id_pair` now drops the `<name>@` prefix from such an id. The same fallback doubled the name of a package reused from the lockfile, whose resolution id is its lockfile key. A git peer therefore read `git-pkg@git-pkg@git+…` when reused and `git-pkg@git+…` when freshly resolved. `peer_id_pair` strips the package's own name, read from its manifest, when what remains still names the package: the peer already carries that name, or the git resolver produced the id, so the rest is the URL of a git checkout or of a hosting provider's archive. An aliased git peer is therefore named once too, while two crates of one version under one alias keep their names apart. Fresh URL and `file:` ids carry no such prefix and are left unchanged. A custom resolver's id is opaque and kept verbatim, so two custom ids that differ only by that prefix still name two peers. This also affects released pnpm, whose lockfile recorded the doubled keys, hence the changeset.\n\nThe tool peer checks from pnpm/pnpm#18923 compare a parent's recorded peer bindings with the edge's target. Because of the doubled key they took the edge to `node@runtime:<version>`\n…(truncated)",
+      "files": [
+        "pnpm/crates/package-manager/src/install_with_fresh_lockfile/tools.rs (+3 -1)",
+        "pnpm/crates/package-manager/src/install_with_fresh_lockfile/tools/peers.rs (+117 -96)",
+        "pnpm/crates/resolving-deps-resolver/src/resolve_peers/context/peer_specifier.rs (+22 -1)",
+        ".changeset/runtime-peer-suffix.md (+5 -0)",
+        "pnpm/crates/cli/tests/suite/install_runtimes.rs (+44 -0)",
+        "pnpm/crates/resolving-deps-resolver/src/resolve_peers/tests/workspace_peer_contexts.rs (+74 -0)"
+      ],
+      "filesTotal": 6
+    },
+    {
+      "number": 18945,
+      "title": "fix(get-pnpm): accept any pinned signature that verifies",
+      "url": "https://github.com/pnpm/pnpm/pull/18945",
+      "author": "zkochan",
+      "mergedAt": "2026-12-15T11:35:46Z",
+      "labels": [
+        "product: pacquet",
+        "reviewed: coderabbit"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\n`verifyRegistrySignature` in get-pnpm verified only the first signature whose `keyid` is pinned. If a package carries two signatures under pinned keys and the first is invalid or from an expired key, the installer refused the package even though the second one verifies (for example across an npm signing-key rotation).\n\nIt now collects every signature from a pinned key, checks each (expiry, then the ECDSA signature), and accepts the package if any verifies. If none does, it throws the first candidate's failure, so the existing error messages are unchanged. Signatures from unpinned keys still yield the \"unexpected npm key\" error when no pinned one exists. The Rust self-update engine check already accepts any valid signature, so this aligns the two.\n\nCloses pnpm/pnpm#18941\n\n## Checklist\n\n- [x] I checked the referenced issue and verified that none of the PRs\n  already linked to it solves it.\n- [x] Added a changeset.\n- [x] Added or updated tests. The two new tests fail on the previous code.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n---\nWritten by an agent (Claude Code, claude-opus-5-5).\n\n---\n<sup><a href=\"https://app.blacksmith.sh/pnpm/codesmith/pnpm/pr/18945?autoLogin=true&ref=codesmith_pr_footer\">Open in [code]smith</a> · Need help on this PR? Tag <code>@codesmith-bot</code> with what you need.</sup>\n\n## Summary by CodeRabbit\n\n* **Bug Fixes**\n  * Package installation now succeeds when any signature validates against a trusted, unexpired key, e\n…(truncated)",
+      "files": [
+        "pnpm/npm/get-pnpm/src/verifySignature.ts (+41 -19)",
+        ".changeset/get-pnpm-any-pinned-signature.md (+6 -0)",
+        "pnpm/npm/get-pnpm/test/unit.test.ts (+57 -0)"
+      ],
+      "filesTotal": 3
+    },
+    {
+      "number": 18947,
+      "title": "fix(semver): detect every any-version spelling as `*`",
+      "url": "https://github.com/pnpm/pnpm/pull/18947",
+      "author": "zkochan",
+      "mergedAt": "2026-12-15T11:44:02Z",
+      "labels": [
+        "product: pacquet",
+        "reviewed: coderabbit"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\n`is_any_version_range` is documented as matching JS `semver.validRange(range, true) === \"*\"`, but it only detected an empty `||` member. Ranges such as `x`, `X`, `*.*`, `>=0.0.0`, `^*` and `* - *` were treated as bounded. So the npm resolver kept `x` as the fetch spec instead of `*` and skipped the `latest`-tag preference. Peer range normalization and lockfile freshness also treated these ranges differently from `*`.\n\nThe check now lives in `semver_range/any_version.rs`:\n\n- An empty comparator set is unbounded, as before.\n- A non-empty set is unbounded when it desugars under the existing strict reading (`desugar_branch`, shared with `is_valid_semver_range`) and every comparator in it is the unbounded comparator.\n- The union is unbounded when any set is.\n- A range that may hold a version JS rejects outright is never unbounded. That covers a token over the length limit and a digit run at or above `Number.MAX_SAFE_INTEGER`. JS rejects the whole union in that case, so `* || 99999999999999999.0.0` must stay invalid.\n\nThe strict reading of a non-empty set is deliberate. JS loose mode drops comparators it cannot parse, so `* latest` is `*` in JS. Reproducing exactly which comparators loose mode drops takes a second hand-written grammar, and every gap in that grammar turns a bounded range such as `* 1.2.x-01` into `*`. A set holding a loose-only comparator therefore keeps the range as written. That can miss a JS `*` for nonsense input, but it never widens a bounded range.\n…(truncated)",
+      "files": [
+        "pnpm/crates/lockfile/src/freshness/manifest.rs (+1 -2)",
+        "pnpm/crates/resolving-npm-resolver/src/parse_bare_specifier/tests.rs (+10 -0)",
+        "pnpm/crates/semver-include-prerelease/src/semver_range.rs (+3 -15)",
+        "pnpm/crates/semver-include-prerelease/src/semver_range/any_version.rs (+71 -0)",
+        "pnpm/crates/semver-include-prerelease/src/semver_range/tests.rs (+42 -0)",
+        ".changeset/any-version-range-spellings.md (+5 -0)"
+      ],
+      "filesTotal": 6
+    },
+    {
+      "number": 18950,
+      "title": "fix(get-pnpm): drop sec-fetch headers from registry requests",
+      "url": "https://github.com/pnpm/pnpm/pull/18950",
+      "author": "zkochan",
+      "mergedAt": "2026-12-15T12:48:50Z",
+      "labels": [
+        "product: pacquet",
+        "reviewed: coderabbit"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nThe pnpm installer (`get-pnpm`, which the `pnpm` npm package bundles to download its native executable) calls Node's global `fetch` directly. undici adds `sec-fetch-mode: cors` to every request, and Azure Artifacts answers a request carrying it with a 400 when it has to pull an uncached package from its upstream. pnpm/pnpm#11602 fixed this for the pnpm v11 network layer with an undici interceptor. The installer never got that fix.\n\n`get-pnpm` has no undici dependency, so it can't use `compose()`. Instead, `fetchHop` now passes fetch a small `dispatcher` that drops the `sec-fetch-*` headers and then hands the request to the global dispatcher, looked up per request under `Symbol.for('undici.globalDispatcher.1')`. Fetch would use that same dispatcher without the option. This means a proxy that `http.setGlobalProxyFromEnv` or `NODE_USE_ENV_PROXY` installs still carries the request. The existing proxy tests cover that.\n\nNode doesn't document that key. If a future Node release stops keeping the dispatcher under it, `fetchDispatcher()` returns `undefined` and fetch uses its own dispatcher. The headers then go out as before, instead of every request failing.\n\nVerified on Node 22.13.0, 24.14.0 and 26.13.1. Without the fix, the new test and the extended proxy test fail because the fixture servers receive `sec-fetch-mode`.\n\nFixes pnpm/pnpm#18949\n\n## Checklist\n\n- [x] I checked the referenced issue and verified that none of the PRs\n  already linked to it solves it.\n- [x] Added\n…(truncated)",
+      "files": [
+        "pnpm/npm/get-pnpm/src/registry.ts (+63 -1)",
+        ".changeset/get-pnpm-no-sec-fetch-headers.md (+6 -0)",
+        "pnpm/npm/get-pnpm/test/downloadExecutable.test.ts (+19 -0)",
+        "pnpm/npm/get-pnpm/test/unit.test.ts (+33 -0)"
+      ],
+      "filesTotal": 4
+    },
+    {
+      "number": 18973,
+      "title": "fix(package-is-installable): apply a negation listed after a match",
+      "url": "https://github.com/pnpm/pnpm/pull/18973",
+      "author": "zkochan",
+      "mergedAt": "2026-12-15T13:07:03Z",
+      "labels": [
+        "product: pacquet",
+        "reviewed: coderabbit"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\n`platform_value_match` returned at the first entry that named the host value, so in `\"os\": [\"linux\", \"!linux\"]` the `!linux` entry was never reached and the package was taken as supported on Linux. The reverse order rejected it, so the result depended on entry order.\n\nIt now checks every `!value` entry before any positive entry, matching pnpm's `checkList`, which computes the excluded values first. The fix covers `os`, `cpu`, and `libc`, and both the host value and the values named in `supportedArchitectures`, since all of them go through the same function.\n\nCloses pnpm/pnpm#18952\n\n## Checklist\n\n- [x] I checked the referenced issue and verified that none of the PRs\n  already linked to it solves it.\n- [x] Added a changeset (`pnpm changeset`) if this PR changes any published\n  package. Keep it short and written for pnpm users — it becomes a release note.\n- [x] Added or updated tests.\n\n---\nWritten by an agent (Claude Code, claude-opus-5-5).\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n---\n<sup><a href=\"https://app.blacksmith.sh/pnpm/codesmith/pnpm/pr/18973?autoLogin=true&ref=codesmith_pr_footer\">Open in [code]smith</a> · Need help on this PR? Tag <code>@codesmith-bot</code> with what you need.</sup>\n\n## Summary by CodeRabbit\n\n* **Bug Fixes**\n  * Corrected platform checks so a matching exclusion takes precedence over a matching inclusion. Packages that exclude a platform in their OS, CPU, or libc settings are no longer considered installable there\n…(truncated)",
+      "files": [
+        "pnpm/crates/package-is-installable/src/check_platform.rs (+13 -8)",
+        ".changeset/platform-negation-order.md (+5 -0)",
+        "pnpm/crates/package-is-installable/src/tests/check_platform.rs (+30 -0)"
+      ],
+      "filesTotal": 3
+    },
+    {
+      "number": 19027,
+      "title": "fix(patching): reject a hunk start that overflows with the fuzz offset",
+      "url": "https://github.com/pnpm/pnpm/pull/19027",
+      "author": "zkochan",
+      "mergedAt": "2026-12-15T13:24:23Z",
+      "labels": [
+        "product: pacquet",
+        "reviewed: coderabbit"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nA hunk header whose old-range start does not fit in `isize` saturates to `isize::MAX` in the tolerant applier. Adding the first positive fuzz offset to it then overflowed, which panics in builds with overflow checks and wraps in release builds.\n\nThe fuzzed start is now computed with `checked_add`. An overflowing position is skipped like any other position that cannot match, so the hunk fails with the usual `error applying hunk #N` diagnostic.\n\nAt the file level, the existing reverse-patch fallback still runs afterwards. A file that already carries the hunk's post-image is treated as already patched, the same as for any other hunk.\n\nA unit test in `tolerant/tests.rs` covers a hunk with a `u64::MAX` start line.\n\nFixes pnpm/pnpm#18963\n\n## Checklist\n\n- [x] I checked the referenced issue and verified that none of the PRs\n  already linked to it solves it.\n- [x] Added a changeset (`pnpm changeset`) if this PR changes any published\n  package. Keep it short and written for pnpm users — it becomes a release note.\n- [x] Added or updated tests.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n---\nWritten by an agent (Claude Code, claude-opus-5-5).\n\n---\n<sup><a href=\"https://app.blacksmith.sh/pnpm/codesmith/pnpm/pr/19027?autoLogin=true&ref=codesmith_pr_footer\">Open in [code]smith</a> · Need help on this PR? Tag <code>@codesmith-bot</code> with what you need.</sup>\n\n## Summary by CodeRabbit\n\n* **Bug Fixes**\n  * Applying a patch with a hunk starting beyond the s\n…(truncated)",
+      "files": [
+        "pnpm/crates/patching/src/apply/tolerant.rs (+4 -1)",
+        "pnpm/crates/patching/src/apply/tolerant/tests.rs (+17 -0)",
+        ".changeset/patch-hunk-start-overflow.md (+5 -0)"
+      ],
+      "filesTotal": 3
+    },
+    {"number":19033,"title":"docs(ffi-webcontainer): state that open_lock opens an existing lock file","hint":"other","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 19035,
+      "title": "fix(wasm): keep length and coding headers on bodyless responses",
+      "url": "https://github.com/pnpm/pnpm/pull/19035",
+      "author": "zkochan",
+      "mergedAt": "2026-12-15T13:33:55Z",
+      "labels": [
+        "product: pacquet",
+        "reviewed: coderabbit"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nThe WebContainer host network module removed `Content-Length` and `Content-Encoding` from every response whose coding fetch can decode (gzip, deflate, br). Fetch only decodes a response body, and per the Fetch spec a response to `HEAD` or with a null-body status (204, 304, and so on) has a null body. Those responses lost the server's headers even though nothing was decoded.\n\n`decodedHeaders` now strips the two headers only when `response.body` is non-null. A new `pnpm/wasm/host/network.test.mjs` runs `request` against a local HTTP server and covers a gzip body (headers stripped), a `HEAD` response, and a `204` response (headers kept). The two bodyless cases fail without the fix.\n\nCloses pnpm/pnpm#18991\n\n## Checklist\n\n- [x] I checked the referenced issue and verified that none of the PRs\n  already linked to it solves it.\n- [x] Added a changeset (`pnpm changeset`) if this PR changes any published\n  package. Keep it short and written for pnpm users — it becomes a release note.\n- [x] Added or updated tests.\n\n---\nWritten by an agent (Claude Code, claude-opus-5-5).\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n---\n<sup><a href=\"https://app.blacksmith.sh/pnpm/codesmith/pnpm/pr/19035?autoLogin=true&ref=codesmith_pr_footer\">Open in [code]smith</a> · Need help on this PR? Tag <code>@codesmith-bot</code> with what you need.</sup>\n\n## Summary by CodeRabbit\n\n- **Bug Fixes**\n  - Corrected how response headers are reported for compressed responses. Encoding a\n…(truncated)",
+      "files": [
+        "pnpm/wasm/host/network.mjs (+8 -3)",
+        ".changeset/wasm-head-keeps-content-length.md (+5 -0)",
+        "pnpm/wasm/host/network.test.mjs (+52 -0)"
+      ],
+      "filesTotal": 3
+    },
+    {
+      "number": 19029,
+      "title": "fix(directory-fetcher): list a sibling directory link under both paths",
+      "url": "https://github.com/pnpm/pnpm/pull/19029",
+      "author": "zkochan",
+      "mergedAt": "2026-12-15T13:35:00Z",
+      "labels": [
+        "product: pacquet",
+        "reviewed: coderabbit"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nThe directory walker's symlink-cycle guard kept every canonical directory it had walked. A link to a sibling directory walked earlier was therefore taken for a cycle, and either the link's path or its target's path lost its files, depending on `read_dir` order.\n\nThe guard now tracks only the directories on the current recursion path. A link to an ancestor (`foo -> .`, `a/b/up -> ..`) still stops the descent; a link to a sibling lists the linked contents under its own path, as `Symlinks::Keep` and `Symlinks::Resolve` document.\n\nTrade-off: a non-cyclic tree where many links point at the same directories is walked once per link path. That output is finite and is what the caller asked for.\n\nNo changeset: every production caller builds its fetcher through `CopyFiles::fetcher`, which uses `Symlinks::Preserve` and never descends into a linked directory. Only direct users of `DirectoryFetcher` with `Keep` or `Resolve` saw the dropped files.\n\nCloses https://github.com/pnpm/pnpm/issues/18961\n\n## Checklist\n\n- [x] I checked the referenced issue and verified that none of the PRs already linked to it solves it.\n- [x] Added or updated tests.\n\n---\nWritten by an agent (Claude Code, claude-opus-5-5).\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n---\n<sup><a href=\"https://app.blacksmith.sh/pnpm/codesmith/pnpm/pr/19029?autoLogin=true&ref=codesmith_pr_footer\">Open in [code]smith</a> · Need help on this PR? Tag <code>@codesmith-bot</code> with what you need.</sup>\n\n\n…(truncated)",
+      "files": [
+        "pnpm/crates/directory-fetcher/src/walker.rs (+29 -21)",
+        "pnpm/crates/directory-fetcher/src/walker/tests.rs (+37 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 19031,
+      "title": "fix(wasm): return a failed resource close as a status",
+      "url": "https://github.com/pnpm/pnpm/pull/19031",
+      "author": "zkochan",
+      "mergedAt": "2026-12-15T13:35:37Z",
+      "labels": [
+        "product: pacquet",
+        "reviewed: coderabbit"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nA guest `resource_close` on an unknown or already-closed handle, or on a resource whose `close()` rejects, rejected the host RPC in `guest-operations.mjs`. The worker listener turned that rejection into a worker `error`, which `run.mjs` treats as fatal, so the whole runtime aborted. The `close-resource` RPC now answers `-1`, and `close_resource` on the Rust side returns its regular `Failed to close WASM host resource` error. The worker stays alive.\n\n`operation_cancel` had the same path: if releasing a completed result's resources failed, the RPC rejected and killed the worker. That failure is now recorded with the other cleanup errors and surfaces from `close()` at shutdown, as an oversized response's cleanup failure already does.\n\nThe rejection message is not forwarded to the guest, since `resource_close` returns only a status. The Rust caller already reports a generic close error for any nonzero status.\n\nCloses https://github.com/pnpm/pnpm/issues/18990\n\n## Checklist\n\n- [x] I checked the referenced issue and verified that none of the PRs\n  already linked to it solves it.\n- [x] Added a changeset (`pnpm changeset`) if this PR changes any published\n  package. Keep it short and written for pnpm users — it becomes a release note.\n- [x] Added or updated tests.\n\nTests: `node --test pnpm/wasm/host/guest-operations.test.mjs` passes; both new tests fail without the fix.\n\n---\nWritten by an agent (Claude Code, claude-opus-5-5).\n\n🤖 Generated with [Claude Code](https://claude\n…(truncated)",
+      "files": [
+        "pnpm/wasm/host/guest-operations.mjs (+13 -3)",
+        ".changeset/wasm-failed-resource-close.md (+5 -0)",
+        "pnpm/wasm/host/guest-operations.test.mjs (+45 -0)"
+      ],
+      "filesTotal": 3
+    },
+    {
+      "number": 19036,
+      "title": "fix(get-pnpm): read uppercase proxy variables first, as pnpm does",
+      "url": "https://github.com/pnpm/pnpm/pull/19036",
+      "author": "zkochan",
+      "mergedAt": "2026-12-15T13:36:28Z",
+      "labels": [
+        "product: pacquet",
+        "reviewed: coderabbit"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nCloses pnpm/pnpm#18984\n\nThe installer's `pnpmProxyConfig` read `https_proxy`, `http_proxy`, `proxy`, and `no_proxy` before their uppercase spellings. pnpm reads the uppercase spelling first (`apply_proxy_cascade` in `pnpm/crates/config/src/npmrc_auth.rs`). So when both spellings were set and differed, for example an empty `https_proxy` next to a set `HTTPS_PROXY`, the installer and pnpm chose different proxies. The installer now reads the uppercase spelling first.\n\nThe issue's other case is not changed. An empty `HTTPS_PROXY` with `HTTP_PROXY` set turns the proxy off. pnpm documents this in `pnpm/docs/settings/network.md` (\"a shell that exports `HTTPS_PROXY=` disables the proxy\"), and `ProxyKeys` in `proxy_keys.rs` implements it on purpose. The \"empty, false, or null reads as unset\" rule covers pnpm's proxy settings, not the environment variables. A test now pins that behavior.\n\n## Checklist\n\n- [x] I checked the referenced issue and verified that none of the PRs\n  already linked to it solves it.\n- [x] Added a changeset (`pnpm changeset`) if this PR changes any published\n  package. Keep it short and written for pnpm users — it becomes a release note.\n- [x] Added or updated tests.\n\n---\nWritten by an agent (Claude Code, claude-opus-5-5).\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n---\n<sup><a href=\"https://app.blacksmith.sh/pnpm/codesmith/pnpm/pr/19036?autoLogin=true&ref=codesmith_pr_footer\">Open in [code]smith</a> · Need help on this PR? Tag <c\n…(truncated)",
+      "files": [
+        "pnpm/npm/get-pnpm/src/pnpmConfig.ts (+2 -1)",
+        ".changeset/get-pnpm-uppercase-proxy-env.md (+6 -0)",
+        "pnpm/npm/get-pnpm/test/pnpmConfig.test.ts (+19 -0)"
+      ],
+      "filesTotal": 3
+    },
+    {
+      "number": 19038,
+      "title": "fix(pnpr): skip an OSV range whose event version does not parse",
+      "url": "https://github.com/pnpm/pnpm/pull/19038",
+      "author": "zkochan",
+      "mergedAt": "2026-12-15T13:37:12Z",
+      "labels": [
+        "product: pnpr",
+        "reviewed: coderabbit"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\n`parse_npm_range` dropped unparsable `introduced`, `fixed`, and `last_affected` events one at a time and enforced what was left. A malformed `fixed` or `last_affected` event therefore left an open-ended range. Every later version was reported as vulnerable, and `fixed_versions` lost the fix.\n\nNow any unparsable event version drops the whole range. This matches what the warning already said. An unparsable `limit` stays ignored, as before (covered by `bulk_advisories_skips_git_ranges_and_handles_limit_events`), because ignoring a cap only widens the range.\n\nCloses pnpm/pnpm#18978\n\n## Checklist\n\n- [x] I checked the referenced issue and verified that none of the PRs\n  already linked to it solves it.\n- [x] Added a changeset.\n- [x] Added or updated tests.\n\n---\nWritten by an agent (Claude Code, claude-opus-5-5).\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n---\n<sup><a href=\"https://app.blacksmith.sh/pnpm/codesmith/pnpm/pr/19038?autoLogin=true&ref=codesmith_pr_footer\">Open in [code]smith</a> · Need help on this PR? Tag <code>@codesmith-bot</code> with what you need.</sup>\n\n## Summary by CodeRabbit\n\n* **Bug Fixes**\n  * OSV vulnerability ranges with version bounds the app cannot parse are now skipped entirely. Previously, a malformed bound could leave a range open-ended and incorrectly flag later package versions as vulnerable. Other valid ranges in the same record continue to be evaluated normally.",
+      "files": [
+        "pnpr/crates/osv/src/ranges.rs (+19 -17)",
+        "pnpr/crates/osv/src/tests.rs (+37 -0)",
+        ".changeset/osv-unparsable-range-bound.md (+5 -0)"
+      ],
+      "filesTotal": 3
+    },
+    {
+      "number": 19044,
+      "title": "fix(package-manifest): accept an interpreter attached to `env -S`",
+      "url": "https://github.com/pnpm/pnpm/pull/19044",
+      "author": "zkochan",
+      "mergedAt": "2026-12-15T13:53:21Z",
+      "labels": [
+        "product: pacquet",
+        "reviewed: coderabbit",
+        "reviewed: qodo"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\n`strip_env_prefix` removed `-S` only when whitespace followed it. For a shebang such as `#!/usr/bin/env -Snode`, the parsed runtime was `-Snode`. `PackageBin::is_valid` rejects a `prog` that starts with `-`, so the bin entry was dropped.\n\nThe grammar documented on `parse_shebang` is `(?:\\s+-S\\s*)?`, which allows zero whitespace after `-S`, and `env` itself accepts the attached form. `strip_env_prefix` now strips a leading `-S` whether or not whitespace follows it. A bare `#!/usr/bin/env -S` still yields no runtime, because the remaining program is empty.\n\nCloses pnpm/pnpm#19026\n\n## Checklist\n\n- [x] I checked the referenced issue and verified that none of the PRs\n  already linked to it solves it.\n- [x] Added a changeset (`pnpm changeset`) if this PR changes any published\n  package. Keep it short and written for pnpm users — it becomes a release note.\n- [x] Added or updated tests.\n\n---\nWritten by an agent (Claude Code, claude-opus-5-5).\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n---\n<sup><a href=\"https://app.blacksmith.sh/pnpm/codesmith/pnpm/pr/19044?autoLogin=true&ref=codesmith_pr_footer\">Open in [code]smith</a> · Need help on this PR? Tag <code>@codesmith-bot</code> with what you need.</sup>\n\n## Summary by CodeRabbit\n\n* **Bug Fixes**\n  * Fixed binary linking for scripts whose shebang uses `/usr/bin/env -S` with the interpreter name attached directly, with or without trailing arguments.\n* **Tests**\n  * Added coverage for both attached-interpr\n…(truncated)",
+      "files": [
+        "pnpm/crates/package-manifest/src/bins.rs (+1 -6)",
+        "pnpm/crates/package-manifest/src/bins/tests.rs (+13 -0)",
+        ".changeset/env-split-string-attached-interpreter.md (+5 -0)"
+      ],
+      "filesTotal": 3
+    },
+    {
+      "number": 19040,
+      "title": "fix(versioning): strip only one `.md` suffix from a change intent ID",
+      "url": "https://github.com/pnpm/pnpm/pull/19040",
+      "author": "zkochan",
+      "mergedAt": "2026-12-15T14:02:50Z",
+      "labels": [
+        "product: pacquet",
+        "reviewed: coderabbit"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\n`read_change_intents` derived a change intent's ID with `trim_end_matches(\".md\")`, which strips every trailing `.md`. A file named `foo.md.md` then shared the ID `foo` with `foo.md`. The release plan keys bumps by intent ID, so one file's bumps replaced the other's. A `major` bump could silently become a `patch`.\n\nThe ID now drops exactly one `.md` suffix (`foo.md.md` gets the ID `foo.md`). Every file in `.changeset` gets a distinct ID, so every intent contributes to the plan and the ledger records each one separately. The file path is rebuilt as `{id}.md`, which matches the original name.\n\nCloses pnpm/pnpm#18995\n\n## Checklist\n\n- [x] I checked the referenced issue and verified that none of the PRs\n  already linked to it solves it.\n- [x] Added a changeset (`pnpm changeset`) if this PR changes any published\n  package. Keep it short and written for pnpm users — it becomes a release note.\n- [x] Added or updated tests.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n---\nWritten by an agent (Claude Code, claude-opus-5-5).\n\n---\n<sup><a href=\"https://app.blacksmith.sh/pnpm/codesmith/pnpm/pr/19040?autoLogin=true&ref=codesmith_pr_footer\">Open in [code]smith</a> · Need help on this PR? Tag <code>@codesmith-bot</code> with what you need.</sup>\n\n## Summary by CodeRabbit\n\n* **Bug Fixes**\n  * Change files with repeated `.md` extensions now retain distinct IDs, so each file’s declared package version bump is preserved.\n  * README files are ignored regardless of \n…(truncated)",
+      "files": [
+        "pnpm/crates/versioning/src/intents.rs (+10 -9)",
+        "pnpm/crates/versioning/src/intents/tests.rs (+20 -0)",
+        ".changeset/doubled-md-intent-id.md (+5 -0)"
+      ],
+      "filesTotal": 3
+    },
+    {
+      "number": 19037,
+      "title": "fix(pnpr): resolve the launcher's symlinks without PATH helpers",
+      "url": "https://github.com/pnpm/pnpm/pull/19037",
+      "author": "zkochan",
+      "mergedAt": "2026-12-15T14:04:17Z",
+      "labels": [
+        "product: pnpr",
+        "reviewed: coderabbit"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nFixes https://github.com/pnpm/pnpm/issues/19012.\n\nThe sh launcher of `@pnpm/pnpr` (used when the native binary was not installed) resolved its own symlinks with `readlink`/`dirname` taken from the caller's `PATH` and had no cap on the walk. It now uses the same symlink walk as pnpm's launcher (`pnpm/npm/pnpm/pnpm`):\n\n- `readlink` runs through `command -p`; it falls back to `PATH` only when the system path lacks it, and then without `node_modules` or relative entries.\n- Directories come from `${self%/*}`, so no `dirname` runs.\n- The walk stops after 40 hops and must end at a regular file.\n- Native Windows `$0` under MSYS/Cygwin is handled, and node gets the entry point as a Windows path there.\n\n## Tests\n\n`pnpr/npm/pnpr/test/fallback.test.mjs` gains tests that:\n\n- hold the walk (minus comments) to pnpm's launcher, so a future fix to one reaches the other;\n- plant `readlink`/`dirname` decoys in a `node_modules/.bin` and a plain `PATH` entry and check they are not used;\n- feed the walk a symlink cycle and check it exits with an error.\n\nThe three new tests fail against the old launcher. CI's Compile & Lint job now runs the wrapper's tests.\n\n---\nWritten by an agent (Claude Code, claude-opus-5-5).\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n---\n<sup><a href=\"https://app.blacksmith.sh/pnpm/codesmith/pnpm/pr/19037?autoLogin=true&ref=codesmith_pr_footer\">Open in [code]smith</a> · Need help on this PR? Tag <code>@codesmith-bot</code> with what you need.\n…(truncated)",
+      "files": [
+        "pnpr/npm/pnpr/bin/pnpr (+59 -7)",
+        ".changeset/pnpr-launcher-system-helpers.md (+5 -0)",
+        ".github/workflows/ci.yml (+4 -0)",
+        "pnpr/npm/pnpr/test/fallback.test.mjs (+159 -0)"
+      ],
+      "filesTotal": 4
+    },
+    {
+      "number": 19042,
+      "title": "fix(lockfile): imply no version from a range or a dist-tag",
+      "url": "https://github.com/pnpm/pnpm/pull/19042",
+      "author": "zkochan",
+      "mergedAt": "2026-12-15T14:07:48Z",
+      "labels": [
+        "product: pacquet",
+        "reviewed: coderabbit"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nIn the next lockfile format, a project dependency or a catalog entry written as the specifier alone takes its version from that specifier (`implied_version` / `catalog_implied_version`). Outside `workspace:` and `catalog:`, the specifier itself was returned as the version. A hand-written or corrupted document with `\"foo\": \"^1.0.0\"` or `\"foo\": \"latest\"` was therefore accepted, with `^1.0.0` stored as a non-semver version.\n\nA specifier now implies itself only when it is:\n\n- an exact version (`1.2.3`, or `npm:bar@1.2.3` → `bar@1.2.3`), or\n- a reference with a scheme (`file:`, `link:`, a tarball URL, a registry-qualified version).\n\nRanges, dist-tags, and `npm:bar` without a version imply nothing. The reader then fails with `ERR_PNPM_NEXT_LOCKFILE_UNDERIVABLE_VERSION`. The writer uses the same functions to decide whether a version may be dropped, so every document pnpm writes still round-trips. The writer never dropped a version for a range, since a recorded version never equals a range.\n\nCloses pnpm/pnpm#19020\n\n## Checklist\n\n- [x] I checked the referenced issue and verified that none of the PRs\n  already linked to it solves it.\n- [x] Added a changeset (`pnpm changeset`) if this PR changes any published\n  package. Keep it short and written for pnpm users — it becomes a release note.\n- [x] Added or updated tests.\n\n`cargo test -p pnpm-lockfile` passes, and so do the Rust pre-push checks (fmt, clippy, dylint, rustdoc, typos, taplo).\n\n🤖 Generated with [Claude Code](https:\n…(truncated)",
+      "files": [
+        "pnpm/crates/lockfile/src/implied_version.rs (+37 -19)",
+        "pnpm/crates/lockfile/src/implied_version/tests.rs (+20 -0)",
+        "pnpm/crates/lockfile/src/next_format/tests.rs (+17 -0)",
+        ".changeset/next-lockfile-rejects-range-specifiers.md (+5 -0)"
+      ],
+      "filesTotal": 4
+    },
+    {
+      "number": 19075,
+      "title": "fix(pnpr): validate every component of a wheel filename",
+      "url": "https://github.com/pnpm/pnpm/pull/19075",
+      "author": "zkochan",
+      "mergedAt": "2026-12-15T14:36:07Z",
+      "labels": [
+        "product: pnpr",
+        "reviewed: coderabbit"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\n`parse_distribution_filename` only checked that a wheel filename split into five or six dash-separated parts and that the name and version were valid. Empty Python, ABI, or platform tags, empty members of a compressed tag set (`py2..py3`), tag characters outside `[A-Za-z0-9_]`, and build tags that do not start with a digit were all accepted, so the publish endpoint stored such wheels.\n\nThe upload handler now parses the filename with a new `parse_upload_filename`, which also checks the wheel's tags against the binary distribution format:\n\n- an optional build tag starts with an ASCII digit and is a safe path segment. The format allows any string after the leading digits, so `1+x` is accepted;\n- each of the Python, ABI, and platform tags is a `.`-separated set of non-empty `[A-Za-z0-9_]` tags.\n\n`parse_distribution_filename` keeps its lenient reading. `ProjectDocument::versions()` and the publishing-notes check use it on files already stored or served by an upstream, and the strict rules would hide those versions while their files stayed listed.\n\nSdist parsing already rejected an empty name or version through `normalize_name` and the PEP 440 parse; the tests now cover both cases.\n\nCloses pnpm/pnpm#18980\n\n## Checklist\n\n- [x] I checked the referenced issue and verified that none of the PRs\n  already linked to it solves it.\n- [x] Added a changeset (`pnpm changeset`) if this PR changes any published\n  package. Keep it short and written for pnpm users — it becomes a releas\n…(truncated)",
+      "files": [
+        "pnpr/crates/pypi/src/lib.rs (+34 -3)",
+        "pnpr/crates/pypi/src/tests.rs (+18 -0)",
+        ".changeset/pnpr-wheel-filename-tags.md (+5 -0)"
+      ],
+      "filesTotal": 3
+    },
+    {
+      "number": 18948,
+      "title": "fix(semver): evaluate includePrerelease ranges with npm's strict parser",
+      "url": "https://github.com/pnpm/pnpm/pull/18948",
+      "author": "zkochan",
+      "mergedAt": "2026-12-15T14:36:56Z",
+      "labels": [
+        "product: pacquet",
+        "reviewed: coderabbit"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\n`IncludePrereleaseRange` (engine, peer, and lockfile-reuse range checks) tokenized ranges itself and passed each token to `node_semver`, silently dropping comparators it rejected. Compared with npm `semver.satisfies(v, range, { includePrerelease: true })`:\n\n- invalid ranges such as `* || latest` and `x.1.0` matched every version;\n- valid npm spellings such as `==*` and `1.2+build` matched nothing.\n\nThe fix reuses the crate's existing strict desugarer (the one behind `is_valid_semver_range` / `parse_strict_semver_range`) and teaches it npm's `includePrerelease` rule: a lower bound synthesized for an omitted component gets a `-0` prerelease (`^18.x` → `>=18.0.0-0 <19.0.0-0`, `1.2.3 - 2` → `>=1.2.3-0 <3.0.0-0`). `IncludePrereleaseRange` now holds the desugared comparators and tests prereleases without the eligibility rule. A range the strict reading rejects is satisfied by nothing. The custom per-token bookkeeping (`omits_a_component`, `names_a_prerelease`, …) is gone; the two helpers still used by `subset.rs` moved there, and the per-comparator caret/tilde/X-range expanders moved to `semver_range/expand.rs` to keep `semver_range.rs` under the file-length limit.\n\nEvery case in the `IncludePrereleaseRange` table test was checked against npm `semver` 7.8.6. The `<18.x.0` expectation changed: semver 7.8 rejects that range (older 7.7 accepted it), which `is_valid_semver_range` already follows.\n\nCloses pnpm/pnpm#18943\n\n## Checklist\n\n- [x] I checked the referenced issue an\n…(truncated)",
+      "files": [
+        "pnpm/crates/resolving-deps-resolver/src/peer_provider.rs (+1 -4)",
+        "pnpm/crates/semver-include-prerelease/src/lib.rs (+36 -180)",
+        "pnpm/crates/semver-include-prerelease/src/semver_range.rs (+50 -178)",
+        "pnpm/crates/semver-include-prerelease/src/semver_range/any_version.rs (+1 -1)",
+        "pnpm/crates/semver-include-prerelease/src/semver_range/expand.rs (+185 -0)",
+        "pnpm/crates/semver-include-prerelease/src/semver_range/partial.rs (+5 -1)",
+        "pnpm/crates/semver-include-prerelease/src/semver_range/tests.rs (+2 -0)",
+        "pnpm/crates/semver-include-prerelease/src/subset.rs (+5 -2)",
+        "pnpm/crates/semver-include-prerelease/src/subset/token.rs (+54 -0)",
+        "pnpm/crates/semver-include-prerelease/src/tests.rs (+39 -3)"
+      ],
+      "filesTotal": 11
+    },
+    {
+      "number": 19077,
+      "title": "fix(versioning): validate lane names read from versioning.lanes",
+      "url": "https://github.com/pnpm/pnpm/pull/19077",
+      "author": "zkochan",
+      "mergedAt": "2026-12-15T14:42:26Z",
+      "labels": [
+        "product: pacquet",
+        "reviewed: coderabbit"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nRelease planning only rejected a `versioning.lanes` entry named `main`. Any other configured lane name went straight into the prerelease identifier, so an empty name, a name with `/` or a space, or an all-digit name produced invalid versions (`1.0.1-.0`, `1.0.1-alpha/beta.0`) or a numeric prerelease identifier that sorts differently.\n\n- `pnpm-versioning` now exports `is_valid_lane_name`: non-empty, ASCII alphanumerics and hyphens only, not purely numeric. This is the rule the docs already state for lane names.\n- `resolve_lanes` rejects such names with a new `VersioningError::InvalidLaneName`, under the existing `ERR_PNPM_VERSIONING_INVALID_LANE_NAME` code. The previous `main` variant is renamed `ReservedLaneName` and keeps its message.\n- `pnpm lane` uses the same function, so the command and the config check share one rule.\n\nThe CLI behavior of `pnpm lane` is unchanged. Docs already describe this rule, so no docs change is needed.\n\nCloses pnpm/pnpm#18955\n\n## Checklist\n\n- [x] I checked the referenced issue and verified that none of the PRs\n  already linked to it solves it.\n- [x] Added a changeset (`pnpm changeset`) if this PR changes any published\n  package. Keep it short and written for pnpm users — it becomes a release note.\n- [x] Added or updated tests.\n\n---\nWritten by an agent (Claude Code, claude-opus-5-5).\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n---\n<sup><a href=\"https://app.blacksmith.sh/pnpm/codesmith/pnpm/pr/19077?autoLogin=true&r\n…(truncated)",
+      "files": [
+        "pnpm/crates/cli/src/cli_args/lane.rs (+1 -8)",
+        "pnpm/crates/versioning/src/error.rs (+6 -0)",
+        "pnpm/crates/versioning/src/lib.rs (+1 -0)",
+        "pnpm/crates/versioning/src/plan/configuration.rs (+18 -6)",
+        "pnpm/crates/versioning/src/settings.rs (+13 -0)",
+        ".changeset/validate-configured-lane-names.md (+5 -0)",
+        "pnpm/crates/versioning/src/plan/tests/dependencies.rs (+27 -0)"
+      ],
+      "filesTotal": 7
+    },
+    {
+      "number": 19080,
+      "title": "fix(pnpr): stream staged archives into a publish",
+      "url": "https://github.com/pnpm/pnpm/pull/19080",
+      "author": "zkochan",
+      "mergedAt": "2026-12-15T14:43:13Z",
+      "labels": [
+        "product: pnpr",
+        "reviewed: coderabbit"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nCloses pnpm/pnpm#19039\n\nA publish commit that referenced a staged archive read the whole archive into a `Vec<u8>` before decoding it into its blob slot, while it held a tar-decode permit. The decode semaphore has 64 permits and an archive can be up to 100 MiB, so concurrent staged publishes could hold several GiB.\n\nThe claim now passes a blocking reader to the streaming verify-and-write:\n\n- `HostedBackend::open_record` returns a `RecordReader` (`Box<dyn std::io::Read + Send>`) over a record's bytes.\n  - The filesystem backend opens the record file in place.\n  - The object-store backend wraps the GET body stream in `tokio_util::io::StreamReader` and `SyncIoBridge`. The archive streams from the bucket into the decoder with no heap buffer and no scratch file. `tokio-util` was already in the lockfile as a transitive dependency.\n- `Storage::read_staged_archive` becomes `open_staged_archive` and returns that reader.\n- `claim_staged_archive` and the slot-write path carry `Option<RecordReader>` and hand a `BufReader` of it to `verify_and_write`, which already accepts any `Read`. The read happens inside the existing `spawn_blocking` of the slot write, which `SyncIoBridge` requires.\n\nMemory per claim is now a read buffer instead of the whole archive. An integrity mismatch, including a truncated body, still fails in `verify_and_write`.\n\nA read error from a staged source is now `RegistryError::Io`, a server error. Only a base64 decode failure of inline data stays an `EINTEGRI\n…(truncated)",
+      "files": [
+        "pnpr/crates/pnpr/src/server/lifecycle/tests.rs (+8 -8)",
+        "pnpr/crates/pnpr/src/server/publishing/attachments/slot_writes.rs (+12 -11)",
+        "pnpr/crates/pnpr/src/server/staged_archives.rs (+4 -4)",
+        "pnpr/crates/storage/src/backend.rs (+5 -0)",
+        "pnpr/crates/storage/src/local_store/hosted_backend.rs (+8 -0)",
+        "pnpr/crates/storage/src/s3/archive_reads.rs (+11 -4)",
+        "pnpr/crates/storage/src/s3/hosted_backend.rs (+4 -0)",
+        "pnpr/crates/storage/src/s3/records.rs (+11 -0)",
+        "pnpr/crates/storage/src/s3/tests.rs (+17 -0)",
+        "pnpr/crates/storage/src/staged_archives/operations.rs (+8 -4)"
+      ],
+      "filesTotal": 12
+    },
+    {"number":19082,"title":"fix(github-releases): match the API address at a URL boundary","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":19083,"title":"fix(pnpr): reject wheel metadata directories with a repeated .dist-info suffix","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":18972,"title":"fix(filter): walk dependents' dependencies per selector","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":19043,"title":"fix(versioning): quote every YAML null and boolean spelling in the ledger","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":19067,"title":"fix(real-hoist): percent-encode non-ASCII importer ids like encodeURIComponent","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":19071,"title":"fix(npm-resolver): warn about a held-back update only when the pick is older","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":19001,"title":"fix(release): link the pnpr Windows binaries with a static CRT","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":19093,"title":"fix(pnpr): validate the SCIM token like the metrics token","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":19074,"title":"fix(napi): merge proxyConfig and networkConfig over the resolved config","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":19000,"title":"fix(versioning): take the highest bump across duplicate intent references","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":19081,"title":"fix(tarball): read a tar.xz to its end when listing its files","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":19066,"title":"fix(crypto-shasums-file): do not cache a moving SHASUMS body without rows","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":19086,"title":"fix(semver): accept build metadata after a hyphen range","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":19072,"title":"fix(engine-pm-yarn-resolver): install a musl-only Yarn build on musl hosts","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":19097,"title":"perf(pnpr): key hosted packument renders by generation","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":19095,"title":"fix(workspace-task-scheduler): keep dependencies between cycles when breaking cycles","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":19079,"title":"fix(filter): drop changed files outside every project","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":19030,"title":"fix(pnpr): look up the native binary only next to the npm wrapper","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":19091,"title":"fix(default-reporter): floor seconds in pretty_ms like pretty-ms","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":19092,"title":"fix(publish): check publishConfig.directory before --new-version writes","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":19108,"title":"fix(ci): never write through a symlink in the docs website checkout","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":19107,"title":"fix(ci): reject a dangling symlink in a .bench output path","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":19068,"title":"fix(pnpr): reject storage names that alias on Windows","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":19076,"title":"fix(pnpr): keep package publish times server-owned","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":19105,"title":"perf(pnpr): make batch publish duplicate and touched-key checks linear","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":19109,"title":"fix(wasm): close guest files in standard descriptor slots on cleanup","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":19050,"title":"fix(config): let the later env var win between config spellings","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":19028,"title":"fix(patching): reject escaping paths in plain unified diffs","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":19032,"title":"fix(version-policy): validate exact versions with npm's `semver.valid`","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":19096,"title":"fix(fs-packlist): read selected files from their on-disk path","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":19088,"title":"perf(pnpr): check OCI manifest references in linear time","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":19089,"title":"perf(lockfile-verification): hash the lockfile without a JSON Value tree","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":19104,"title":"perf(package-manager): skip lockfile JSON conversion when afterAllResolved is absent","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":19106,"title":"perf(workspace-projects-filter): borrow graph paths and memoize globstar matching","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":19073,"title":"fix(local-resolver): never read another resolver's protocol as a path","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":19098,"title":"perf(pnpr): read hosted search documents concurrently","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":19102,"title":"perf(pnpr): resolve shared artifact candidates concurrently","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":19099,"title":"perf(resolver): synthesize each reused lockfile entry once","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":19119,"title":"fix(tarball): leave zip symlinks out when the walk skips links","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":19115,"title":"fix(preferred-versions): key exact-version pins without build metadata","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":19116,"title":"fix(import): skip yarn.lock URL entries with userinfo","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":19085,"title":"perf(hooks): serialize a readPackage result once","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":19070,"title":"fix(real-hoist): link a peer provider only under the peer it binds","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":19078,"title":"fix(versioning): fail the plan when a lane's prerelease number overflows","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":19111,"title":"fix(pnpr): ignore Content-Type parameters when resolving a manifest media type","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":19112,"title":"fix(pnpr): stream S3 staged archives and report failed reads as server errors","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":19113,"title":"fix(semver): keep 0.0.0 prereleases when a range spells `*` or `>=0.0.0`","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":19118,"title":"fix(pnpr): treat only UNIQUE and PRIMARY KEY failures as unique violations","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":19114,"title":"fix(get-pnpm): ignore inherited keys when resolving a version","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":19101,"title":"perf(python): reuse store digests for the installed RECORD","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":19117,"title":"refactor(cmd-shim): reuse the drive-aware relative path for shim targets","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":19110,"title":"fix(pnpr): ship a shebang-less bin placeholder and a pnpr.cmd for Windows","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":19120,"title":"fix(pnpr): match versions against an OSV explicit affected range","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":19125,"title":"perf(lockfile): fold lockfile merges in place without upfront cloning","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":19127,"title":"perf(pnpr): parse PyPI multipart uploads without regex or copying","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":19123,"title":"perf(lockfile-verification): skip unmatched candidates and JSON dedupe","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":19128,"title":"fix(cmd-shim): escape PowerShell expansion characters in .ps1 shims","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":19130,"title":"fix(yaml-document-sync): escape U+2028 and U+2029 when serializing","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":19136,"title":"fix(network): match no-proxy entries regardless of hostname case","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":19134,"title":"fix(pnpr): screen upstream attestations like the version they describe","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":19126,"title":"perf(package-manager): index catalog and importer lookups in fast-update paths","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":19137,"title":"perf(pnpr): share the cached lockfile across resolution cache hits","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":19131,"title":"fix(patching): read patchedDependencies ranges with npm's strict parser","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":19124,"title":"perf(fs-packlist): eliminate per-entry allocations and double rule walks in ignore walker","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":19100,"title":"perf(pnpr): reuse parsed hosted documents across reads","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":19145,"title":"fix(pnpr): reject percent escapes in an attestation version","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":19138,"title":"perf(esm-loader): skip hashing store files unmodified since install","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":19129,"title":"fix(manifest): read YAML 1.1 boolean words in package.yaml as strings","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":19143,"title":"fix(pnpr): reject a Maven snapshot lastUpdated that is not a timestamp","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":19140,"title":"perf(pnpr): size the archive verification cache by memory","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":19139,"title":"perf(pnpr): reuse local upload chunks and upload parts in parallel on S3","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":19135,"title":"fix(python): filter the interpreter search PATH outside a workspace","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":19146,"title":"perf(lockfile): share SCC unbound-peer sets and avoid redundant v13 write rounds","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":19141,"title":"fix(semver): accept numbers up to JavaScript's MAX_SAFE_INTEGER","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":19133,"title":"perf(pnpr): stop zero-filling a fresh buffer for every file-streamed chunk","hint":"unknown","release":"⏳ 未リリース","brief":true}
+  ],
+  "errors": [],
+  "excluded": {
+    "bots": {
+      "dependabot[bot]": 1
+    }
+  }
+}

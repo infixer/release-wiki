@@ -1,0 +1,134 @@
+{
+  "kind": "repo",
+  "repo": "react/react",
+  "branch": "main",
+  "collectedAt": "2026-12-16T09:31:29Z",
+  "range": {
+    "from": "2026-12-12T01:04:54Z",
+    "to": "2026-12-16T09:31:29Z"
+  },
+  "maxPrs": 60,
+  "latest": {
+    "stable": {
+      "tag": "v19.3.1",
+      "publishedAt": "2026-10-14T17:06:15Z",
+      "url": "https://github.com/react/react/releases/tag/v19.3.1"
+    },
+    "prerelease": null
+  },
+  "releasesInRange": [],
+  "prs": [
+    {
+      "number": 38748,
+      "title": "React DevTools 8.0.0 -> 8.0.1",
+      "url": "https://github.com/react/react/pull/38748",
+      "author": "hoxyq",
+      "mergedAt": "2026-12-14T12:22:49Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Full list of changes:\n\n* [suspense] add an unstable_suspenseThrottle root option ([rickhanlonii](https://github.com/rickhanlonii) in [#38688](https://github.com/react/react/pull/38688))\n* Harden React Native environment detection ([rubennorte](https://github.com/rubennorte) in [#38716](https://github.com/react/react/pull/38716))\n* [Legacy Mode] remove disableLegacyMode ([rickhanlonii](https://github.com/rickhanlonii) in [#38368](https://github.com/react/react/pull/38368))\n* Expose Suspense suspended state in facade inspection results ([eps1lon](https://github.com/eps1lon) in [#38227](https://github.com/react/react/pull/38227))\n* Upgrade @playwright/test to 1.65.1 across the repo ([eps1lon](https://github.com/eps1lon) in [#38263](https://github.com/react/react/pull/38263))\n* Upgrade react-devtools-cdt-mcp e2e fixture dependencies ([hoxyq](https://github.com/hoxyq) in [#38224](https://github.com/react/react/pull/38224))\n* Upgrade @babel/runtime and local-storage-fallback in react-devtools-shared ([hoxyq](https://github.com/hoxyq) in [#38220](https://github.com/react/react/pull/38220))\n* Upgrade immutable and semver in react-devtools-shell ([hoxyq](https://github.com/hoxyq) in [#38219](https://github.com/react/react/pull/38219))\n* Upgrade Playwright in react-devtools-inline ([hoxyq](https://github.com/hoxyq) in [#38218](https://github.com/react/react/pull/38218))\n* Upgrade rimraf to 6 in react-devtools-extensions ([hoxyq](https://github.com/hoxyq) in [#38217](https://github.com/\n…(truncated)",
+      "files": [
+        "packages/react-devtools-core/package.json (+1 -1)",
+        "packages/react-devtools-extensions/chrome/manifest.json (+2 -2)",
+        "packages/react-devtools-extensions/edge/manifest.json (+2 -2)",
+        "packages/react-devtools-extensions/firefox/manifest.json (+1 -1)",
+        "packages/react-devtools-inline/package.json (+1 -1)",
+        "packages/react-devtools/package.json (+2 -2)",
+        "packages/react-devtools/CHANGELOG.md (+24 -0)"
+      ],
+      "filesTotal": 7
+    },
+    {
+      "number": 38751,
+      "title": "[RN] Use registerCallableModule in ReactFabric shim instead of BatchedBridge",
+      "url": "https://github.com/react/react/pull/38751",
+      "author": "rubennorte",
+      "mergedAt": "2026-12-14T13:39:34Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Replace BatchedBridge.registerCallableModule from react-native/react-private-interface\nwith registerCallableModule from the react-native package, required lazily only\nwhen not running in bridgeless mode.",
+      "files": [
+        "scripts/rollup/shims/react-native/ReactFabric.js (+2 -3)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 38740,
+      "title": "[compiler] Don't treat IIFEs with no non-void return as creating components",
+      "url": "https://github.com/react/react/pull/38740",
+      "author": "noschiff",
+      "mergedAt": "2026-12-14T23:41:34Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\n`static-components` reports `Icon` here, a component picked with a Flow `match` that has no wildcard arm:\n\n```js\nimport {IconA, IconB} from './icons';\n\ncomponent Picker(kind: 'a' | 'b') {\n  const Icon = match (kind) {\n    'a' => IconA,\n    'b' => IconB,\n  };\n  return <Icon />; // Cannot create components during render\n}\n```\n\nWhen parsed for Babel, this `match` is lowered to a chain of conditionals whose last branch throws from an IIFE, because JavaScript has no throw expression:\n\n```js\nconst Icon = kind === 'a' ? IconA : kind === 'b' ? IconB : (() => { throw Error('Match: ...'); })();\n```\n\nPlain JavaScript that throws from an IIFE in a branch of `??`, `||` or `? :` is reported the same way:\n\n```js\nconst Component =\n  COMPONENTS[type] ??\n  (() => {\n    throw new Error(`Unknown type: ${type}`);\n  })();\nreturn <Component />; // Cannot create components during render\n```\n\n`validateStaticComponents` treats the result of every call as a component created during render, and `inlineImmediatelyInvokedFunctionExpressions` doesn't inline an IIFE in a branch of a conditional or logical expression, so the throwing IIFE marks the component even though it never returns.\n\nWith this change, an IIFE (a function expression called where it's written) that isn't async or a generator and has no non-void return no longer marks its result: it only throws or returns `undefined`, and neither is a component. IIFEs that return a value are treated as before, so a `match` that is lowered to on\n…(truncated)",
+      "files": [
+        "compiler/crates/react_compiler/src/entrypoint/pipeline.rs (+1 -1)",
+        "compiler/crates/react_compiler_hir/src/visitors.rs (+17 -1)",
+        "compiler/crates/react_compiler_validation/src/validate_static_components.rs (+27 -6)",
+        "compiler/crates/react_compiler_validation/src/validate_use_memo.rs (+2 -16)",
+        "compiler/packages/babel-plugin-react-compiler/src/HIR/visitors.ts (+15 -0)",
+        "compiler/packages/babel-plugin-react-compiler/src/Validation/ValidateStaticComponents.ts (+32 -4)",
+        "compiler/packages/babel-plugin-react-compiler/src/Validation/ValidateUseMemo.ts (+1 -14)",
+        "compiler/packages/babel-plugin-react-compiler/docs/passes/54-validateStaticComponents.md (+2 -2)",
+        "compiler/packages/babel-plugin-react-compiler/src/__tests__/fixtures/compiler/static-components/bug-match-expr-on-array-picks-imported-component.flow.expect.md (+56 -0)",
+        "compiler/packages/babel-plugin-react-compiler/src/__tests__/fixtures/compiler/static-components/bug-match-expr-on-array-picks-imported-component.flow.js (+16 -0)"
+      ],
+      "filesTotal": 30
+    },
+    {
+      "number": 38769,
+      "title": "[RN] Add identifierPrefix option to ReactFabric.render",
+      "url": "https://github.com/react/react/pull/38769",
+      "author": "rubennorte",
+      "mergedAt": "2026-12-15T14:30:55Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Exposes identifierPrefix through RenderRootOptions in ReactFabric.render (previously hardcoded to ''), matching ReactDOM's createRoot/hydrateRoot. Lets multiple roots in one runtime avoid useId collisions. Tested with a new ReactFabric test, plus yarn test (experimental + www-modern), yarn flow fabric and yarn linc.",
+      "files": [
+        "packages/react-native-renderer/src/ReactFabric.js (+5 -1)",
+        "packages/react-native-renderer/src/ReactNativeTypes.js (+1 -0)",
+        "packages/react-native-renderer/src/__tests__/ReactFabric-test.internal.js (+15 -0)"
+      ],
+      "filesTotal": 3
+    },
+    {
+      "number": 38692,
+      "title": "[suspense] add an unstable_throttle prop to Suspense",
+      "url": "https://github.com/react/react/pull/38692",
+      "author": "rickhanlonii",
+      "mergedAt": "2026-12-15T19:46:30Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Adds an experimental `unstable_throttle` prop to Suspense. It overrides the `unstable_suspenseThrottle` root or server option from #38688 for a single boundary.\n\n```jsx\n<Suspense unstable_throttle={0} fallback={<Spinner />}>\n  <Comments />\n</Suspense>\n```\n\nUse `0` to let a lazy route reveal as soon as it’s ready (#36569), or a larger value to keep a fallback visible longer (#17351). The value is a finite, nonnegative number of milliseconds. Invalid values warn in development and fall back to the root or server setting, which defaults to 300 ms.\n\nWith `enableSuspenseThrottleConfig` on, each boundary measures the delay from when its own fallback appears, even if it inherits the default. A sibling’s reveal won’t restart that delay. Once the delay expires, siblings that finish close together can paint separately. Exact timing is an implementation detail.\n\nThe client prepares the content before delaying the commit. Fizz passes the duration with the completion instruction and uses one timer for pending reveals.\n\n## Known limitations\n\nOn the client, retrying a SuspenseList with `revealOrder=\"together\"` can delay siblings outside the list. #38774 fixes this.\n\nWith different reveal deadlines, Fizz can reveal list items out of order. Deferred content can also render repeatedly. Will follow up with fixes.",
+      "files": [
+        "packages/react-devtools-shared/src/backend/fiber/renderer.js (+10 -2)",
+        "packages/react-dom-bindings/src/server/ReactDOMServerExternalRuntime.js (+19 -8)",
+        "packages/react-dom-bindings/src/server/ReactFizzConfigDOM.js (+36 -69)",
+        "packages/react-dom-bindings/src/server/ReactFizzConfigDOMLegacy.js (+0 -1)",
+        "packages/react-dom-bindings/src/server/fizz-instruction-set/ReactDOMFizzInlineCompleteBoundaryUpgradeToThrottle.js (+0 -5)",
+        "packages/react-dom-bindings/src/server/fizz-instruction-set/ReactDOMFizzInlineCompleteBoundaryWithThrottle.js (+8 -0)",
+        "packages/react-dom-bindings/src/server/fizz-instruction-set/ReactDOMFizzInlineCompleteThrottledBoundaryWithStyles.js (+8 -0)",
+        "packages/react-dom-bindings/src/server/fizz-instruction-set/ReactDOMFizzInstructionSetExternalRuntime.js (+16 -4)",
+        "packages/react-dom-bindings/src/server/fizz-instruction-set/ReactDOMFizzInstructionSetInlineCodeStrings.js (+4 -2)",
+        "packages/react-dom-bindings/src/server/fizz-instruction-set/ReactDOMFizzInstructionSetShared.js (+110 -54)"
+      ],
+      "filesTotal": 35
+    },
+    {
+      "number": 38551,
+      "title": "[Fiber] Fix endless render when a hidden Activity waits for an image",
+      "url": "https://github.com/react/react/pull/38551",
+      "author": "gaearon",
+      "mergedAt": "2026-12-16T05:08:23Z",
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "A hidden Activity could render again and again while an image inside it was loading.\n\n```js\n<Activity mode=\"hidden\">\n  <Suspense fallback={<Spinner />}>\n\n  </Suspense>\n</Activity>\n```\n\nThe image is not loaded yet.\n\nPreviously, the hidden content was rendered over and over until the image loaded. Now it is prerendered once.\n\nThis needs something that makes a commit wait: an image with `enableSuspenseyImages`, or a stylesheet. Without the Suspense boundary, it already worked.\n\n## What went wrong\n\nWhen React renders something that has to load before it can be shown, and it is not ready, React does one of two things. It lets the commit wait for it. Or it shows the fallback of the nearest Suspense boundary and asks to render the boundary again right away.\n\nDuring a prerender, React lets the commit wait only when the nearest boundary is the outermost one that is not on the screen yet. Otherwise waiting could hold back other new content.\n\nIn the example, the outermost one is the hidden Activity itself, not the Suspense boundary inside it. So the boundary showed its fallback and asked to be rendered again. That next render is another prerender of the same hidden tree. Nothing had changed, so it did the same thing, and asked again.\n\nA render that asks to be tried again has to be able to get further the next time. This one could not.\n\n## The fix\n\nWith this PR, a prerender of a hidden tree does not show a fallback for something that is still loading. A prerender is not shown, so it has \n…(truncated)",
+      "files": [
+        "packages/react-reconciler/src/ReactFiberWorkLoop.js (+8 -7)",
+        "packages/react-reconciler/src/__tests__/ReactSuspenseyCommitPhase-test.js (+42 -0)"
+      ],
+      "filesTotal": 2
+    }
+  ],
+  "errors": []
+}

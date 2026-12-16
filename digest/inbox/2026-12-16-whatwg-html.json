@@ -1,0 +1,471 @@
+{
+  "kind": "repo",
+  "repo": "whatwg/html",
+  "branch": "main",
+  "collectedAt": "2026-12-16T09:31:29Z",
+  "range": {
+    "from": "2026-12-13T12:02:22Z",
+    "to": "2026-12-16T09:31:29Z"
+  },
+  "maxPrs": 60,
+  "latest": {
+    "stable": null,
+    "prerelease": null
+  },
+  "releasesInRange": [],
+  "prs": [
+    {
+      "number": 13437,
+      "title": "Editorial: put parameter names before their types in infrastructure chapters",
+      "url": "https://github.com/whatwg/html/pull/13437",
+      "author": "annevk",
+      "mergedAt": "2026-12-14T14:42:19Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "This converts the algorithm declarations in \"Common infrastructure\", \"Semantics, structure, and APIs of HTML documents\", and \"Obsolete features\" to the parameter-declaration style from whatwg/infra#728, as was done for \"Fetching scripts\" in #13386. Each parameter's name now comes before its type, which goes in parentheses, and default values use \"with default\". For example:\n\n> To enqueue steps to *parallelQueue* (a parallel queue), given *steps* (a series of steps), enqueue *steps* to *parallelQueue*'s algorithm queue.\n\nThis also covers the microsyntax parsers (\"The rules to parse a month component, given *input* (a string) and *position* (a position variable for *input*), …\"), the serialization and transfer steps, and the reflection hooks. Call sites and algorithm steps are unchanged, apart from references to newly named parameters.\n\nJudgment calls worth a look:\n\n* Parameters without a name now have one: enqueue steps (*parallelQueue* and *steps*), determine the state of an attribute (*attribute*), determine the language of a node (*node*), and the advisory information of an element (*element*). Their bodies refer to the new variables instead of \"the attribute\", \"the node\", etc.\n* Roles are left untyped (e.g., the index and new value of the indexed property setters), and roles used as types were replaced by real types, e.g., \"a property name\" is now \"(a string)\" and \"a context node\" is now \"(a node)\".\n* \"with\", \"taking\", and \"takes as input\" became \"given\", e.g., in the seri\n…(truncated)",
+      "files": [
+        "source (+198 -188)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 13442,
+      "title": "Restrict OffscreenCanvas to the same agent cluster",
+      "url": "https://github.com/whatwg/html/pull/13442",
+      "author": "annevk",
+      "mergedAt": "2026-12-14T16:18:10Z",
+      "labels": [
+        "normative change",
+        "topic: canvas"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "An OffscreenCanvas object can hold a weak reference to its placeholder canvas element, which cannot be used outside its agent cluster. Restrict all OffscreenCanvas objects, as transferring one without a placeholder canvas element is of little use.\n\nTests: https://github.com/web-platform-tests/wpt/pull/63467.\n\nFixes #10112 and fixes #11912.\n\n- [x] At least two implementers are interested (and none opposed):\n   * WebKit\n   * Chromium\n   * Gecko\n- [x] [Tests](https://github.com/web-platform-tests/wpt) are written and can be reviewed and commented upon at:\n   * See commit message.\n- [x] [Implementation bugs](https://github.com/whatwg/meta/blob/main/MAINTAINERS.md#handling-pull-requests) are filed:\n   * Chromium: Captcha :-(\n   * Gecko: https://bugzilla.mozilla.org/show_bug.cgi?id=2105397\n   * WebKit: https://bugs.webkit.org/show_bug.cgi?id=336049\n- [x] Corresponding [HTML AAM](https://w3c.github.io/html-aam/) & [ARIA in HTML](https://w3c.github.io/html-aria/) issues & PRs: N/A\n- [x] [MDN issue](https://github.com/whatwg/meta/blob/main/MAINTAINERS.md#handling-pull-requests) is filed: N/A\n- [x] The top of this comment includes a [clear commit message](https://github.com/whatwg/meta/blob/main/COMMITTING.md) to use.\n\n(See [WHATWG Working Mode: Changes](https://whatwg.org/working-mode#changes) for more details.)\n\n***\n<a href=\"https://whatpr.org/html/13442/canvas.html\" title=\"Last updated on Dec 14, 2026, 3:43 PM UTC (a7d1a52)\">/canvas.html</a>  ( <a href=\"https://whatpr.org/html/13442\n…(truncated)",
+      "files": [
+        "source (+1 -1)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 13122,
+      "title": "Fix ImageData initialization when height is omitted",
+      "url": "https://github.com/whatwg/html/pull/13122",
+      "author": "JinDX",
+      "mergedAt": "2026-12-14T16:41:10Z",
+      "labels": [
+        "topic: canvas"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Initialize the data-taking ImageData constructor with the height derived from the supplied pixel data. The constructor currently computes height but forwards the optional sh argument instead.\n\nFor example, new ImageData(new Uint8ClampedArray(8), 1) has a derived height of 2. Passing the derived height also preserves the existing check for an explicitly supplied sh.\n\nSuggested regression coverage: omitted height, matching explicit height, and a mismatching explicit height.\n\nSpec: https://html.spec.whatwg.org/multipage/imagebitmap-and-animations.html#dom-imagedata-with-data\n\n- [ ] At least two implementers are interested (and none opposed):\n   * …\n   * …\n- [ ] [Tests](https://github.com/web-platform-tests/wpt) are written and can be reviewed and commented upon at:\n   * …\n- [ ] [Implementation bugs](https://github.com/whatwg/meta/blob/main/MAINTAINERS.md#handling-pull-requests) are filed:\n   * Chromium: …\n   * Gecko: …\n   * WebKit: …\n   * Deno (only for timers, structured clone, base64 utils, channel messaging, module resolution, web workers, and web storage): …\n   * Node.js (only for timers, structured clone, base64 utils, channel messaging, and module resolution): …\n- [ ] Corresponding [HTML AAM](https://w3c.github.io/html-aam/) & [ARIA in HTML](https://w3c.github.io/html-aria/) issues & PRs:\n- [ ] [MDN issue](https://github.com/whatwg/meta/blob/main/MAINTAINERS.md#handling-pull-requests) is filed: …\n- [ ] The top of this comment includes a [clear commit message](https://githu\n…(truncated)",
+      "files": [
+        "source (+2 -2)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 13126,
+      "title": "Guard a null ancestor when showing a hint popover",
+      "url": "https://github.com/whatwg/html/pull/13126",
+      "author": "JinDX",
+      "mergedAt": "2026-12-14T16:42:38Z",
+      "labels": [
+        "topic: popover"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Check that ancestor is not null before reading its opened in popover mode when assigning the hint stack parent. The topmost popover ancestor algorithm can return null, including for a standalone hint popover.\n\nSuggested regression coverage: showing a hint popover without an open popover ancestor, and showing one under an auto popover.\n\nSpec: https://html.spec.whatwg.org/multipage/popover.html#show-popover\n\n- [ ] At least two implementers are interested (and none opposed):\n   * …\n   * …\n- [ ] [Tests](https://github.com/web-platform-tests/wpt) are written and can be reviewed and commented upon at:\n   * …\n- [ ] [Implementation bugs](https://github.com/whatwg/meta/blob/main/MAINTAINERS.md#handling-pull-requests) are filed:\n   * Chromium: …\n   * Gecko: …\n   * WebKit: …\n   * Deno (only for timers, structured clone, base64 utils, channel messaging, module resolution, web workers, and web storage): …\n   * Node.js (only for timers, structured clone, base64 utils, channel messaging, and module resolution): …\n- [ ] Corresponding [HTML AAM](https://w3c.github.io/html-aam/) & [ARIA in HTML](https://w3c.github.io/html-aria/) issues & PRs:\n- [ ] [MDN issue](https://github.com/whatwg/meta/blob/main/MAINTAINERS.md#handling-pull-requests) is filed: …\n- [ ] The top of this comment includes a [clear commit message](https://github.com/whatwg/meta/blob/main/COMMITTING.md) to use.\n\n(See [WHATWG Working Mode: Changes](https://whatwg.org/working-mode#changes) for more details.)\n\n***\n<a href=\"https://\n…(truncated)",
+      "files": [
+        "source (+7 -4)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 13124,
+      "title": "Use absolute dimensions to initialize getImageData results",
+      "url": "https://github.com/whatwg/html/pull/13124",
+      "author": "JinDX",
+      "mergedAt": "2026-12-14T16:44:34Z",
+      "labels": [
+        "topic: canvas"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Pass the absolute magnitudes of sw and sh to the ImageData initialization algorithm. That algorithm requires positive dimensions, while getImageData accepts negative rectangle dimensions.\n\nKeep the signed sw and sh values for calculating the source rectangle.\n\nSuggested regression coverage: negative width, negative height, and both negative dimensions.\n\nSpec: https://html.spec.whatwg.org/multipage/canvas.html#dom-context-2d-getimagedata\n\n- [ ] At least two implementers are interested (and none opposed):\n   * …\n   * …\n- [ ] [Tests](https://github.com/web-platform-tests/wpt) are written and can be reviewed and commented upon at:\n   * …\n- [ ] [Implementation bugs](https://github.com/whatwg/meta/blob/main/MAINTAINERS.md#handling-pull-requests) are filed:\n   * Chromium: …\n   * Gecko: …\n   * WebKit: …\n   * Deno (only for timers, structured clone, base64 utils, channel messaging, module resolution, web workers, and web storage): …\n   * Node.js (only for timers, structured clone, base64 utils, channel messaging, and module resolution): …\n- [ ] Corresponding [HTML AAM](https://w3c.github.io/html-aam/) & [ARIA in HTML](https://w3c.github.io/html-aria/) issues & PRs:\n- [ ] [MDN issue](https://github.com/whatwg/meta/blob/main/MAINTAINERS.md#handling-pull-requests) is filed: …\n- [ ] The top of this comment includes a [clear commit message](https://github.com/whatwg/meta/blob/main/COMMITTING.md) to use.\n\n(See [WHATWG Working Mode: Changes](https://whatwg.org/working-mode#changes) for more \n…(truncated)",
+      "files": [
+        "source (+8 -0)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 13127,
+      "title": "Compare popover attribute states consistently",
+      "url": "https://github.com/whatwg/html/pull/13127",
+      "author": "JinDX",
+      "mergedAt": "2026-12-14T16:45:49Z",
+      "labels": [
+        "topic: popover"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Compare originalType with the current state of the popover attribute. originalType is initialized from the attribute state, but the later guard currently compares it with the attribute value.\n\nThis keeps the guard meaningful for values such as the empty string that map to the Auto state.\n\nSuggested regression coverage: equivalent attribute spellings and state changes caused by beforetoggle handlers while other popovers are hidden.\n\nSpec: https://html.spec.whatwg.org/multipage/popover.html#show-popover\n\n- [ ] At least two implementers are interested (and none opposed):\n   * …\n   * …\n- [ ] [Tests](https://github.com/web-platform-tests/wpt) are written and can be reviewed and commented upon at:\n   * …\n- [ ] [Implementation bugs](https://github.com/whatwg/meta/blob/main/MAINTAINERS.md#handling-pull-requests) are filed:\n   * Chromium: …\n   * Gecko: …\n   * WebKit: …\n   * Deno (only for timers, structured clone, base64 utils, channel messaging, module resolution, web workers, and web storage): …\n   * Node.js (only for timers, structured clone, base64 utils, channel messaging, and module resolution): …\n- [ ] Corresponding [HTML AAM](https://w3c.github.io/html-aam/) & [ARIA in HTML](https://w3c.github.io/html-aria/) issues & PRs:\n- [ ] [MDN issue](https://github.com/whatwg/meta/blob/main/MAINTAINERS.md#handling-pull-requests) is filed: …\n- [ ] The top of this comment includes a [clear commit message](https://github.com/whatwg/meta/blob/main/COMMITTING.md) to use.\n\n(See [WHATWG Working\n…(truncated)",
+      "files": [
+        "source (+1 -1)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 13123,
+      "title": "Read createImageData settings from the source ImageData",
+      "url": "https://github.com/whatwg/html/pull/13123",
+      "author": "JinDX",
+      "mergedAt": "2026-12-14T16:48:35Z",
+      "labels": [
+        "topic: canvas"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Read colorSpace and pixelFormat from the ImageData argument in createImageData(imageData). The current steps refer to these ImageData attributes on this, which is the rendering context.\n\nKeep the existing behavior of creating transparent black pixels with the source image data dimensions.\n\nSuggested regression coverage: createImageData with source ImageData using a different color space or pixel format from the context defaults.\n\nSpec: https://html.spec.whatwg.org/multipage/canvas.html#dom-context-2d-createimagedata-imagedata\n\n- [ ] At least two implementers are interested (and none opposed):\n   * …\n   * …\n- [ ] [Tests](https://github.com/web-platform-tests/wpt) are written and can be reviewed and commented upon at:\n   * …\n- [ ] [Implementation bugs](https://github.com/whatwg/meta/blob/main/MAINTAINERS.md#handling-pull-requests) are filed:\n   * Chromium: …\n   * Gecko: …\n   * WebKit: …\n   * Deno (only for timers, structured clone, base64 utils, channel messaging, module resolution, web workers, and web storage): …\n   * Node.js (only for timers, structured clone, base64 utils, channel messaging, and module resolution): …\n- [ ] Corresponding [HTML AAM](https://w3c.github.io/html-aam/) & [ARIA in HTML](https://w3c.github.io/html-aria/) issues & PRs:\n- [ ] [MDN issue](https://github.com/whatwg/meta/blob/main/MAINTAINERS.md#handling-pull-requests) is filed: …\n- [ ] The top of this comment includes a [clear commit message](https://github.com/whatwg/meta/blob/main/COMMITTING.md) to u\n…(truncated)",
+      "files": [
+        "source (+2 -2)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 13130,
+      "title": "Initialize the type of session and local Storage objects",
+      "url": "https://github.com/whatwg/html/pull/13130",
+      "author": "JinDX",
+      "mergedAt": "2026-12-14T16:59:59Z",
+      "labels": [
+        "topic: storage"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Set the type of Storage objects created by the sessionStorage and localStorage getters to \"session\" and \"local\", respectively.\n\nStorage defines a type field without a default value. The broadcast algorithm reads that field to select recipients and apply the session-storage traversable restriction.\n\nSuggested regression coverage: storage event delivery for local storage and for session storage in matching and different traversables.\n\nSpec: https://html.spec.whatwg.org/multipage/webstorage.html#the-sessionstorage-attribute\n\n- [ ] At least two implementers are interested (and none opposed):\n   * …\n   * …\n- [ ] [Tests](https://github.com/web-platform-tests/wpt) are written and can be reviewed and commented upon at:\n   * …\n- [ ] [Implementation bugs](https://github.com/whatwg/meta/blob/main/MAINTAINERS.md#handling-pull-requests) are filed:\n   * Chromium: …\n   * Gecko: …\n   * WebKit: …\n   * Deno (only for timers, structured clone, base64 utils, channel messaging, module resolution, web workers, and web storage): …\n   * Node.js (only for timers, structured clone, base64 utils, channel messaging, and module resolution): …\n- [ ] Corresponding [HTML AAM](https://w3c.github.io/html-aam/) & [ARIA in HTML](https://w3c.github.io/html-aria/) issues & PRs:\n- [ ] [MDN issue](https://github.com/whatwg/meta/blob/main/MAINTAINERS.md#handling-pull-requests) is filed: …\n- [ ] The top of this comment includes a [clear commit message](https://github.com/whatwg/meta/blob/main/COMMITTING.md) to use.\n\n\n…(truncated)",
+      "files": [
+        "source (+4 -2)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 13131,
+      "title": "Editorial: Remove an invalid structured serialization assertion",
+      "url": "https://github.com/whatwg/html/pull/13131",
+      "author": "JinDX",
+      "mergedAt": "2026-12-14T17:01:05Z",
+      "labels": [
+        "topic: serialize and transfer"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Remove the assertion that a serialized viewed buffer already has a completed buffer type. StructuredSerializeWithTransfer prepopulates memory with transfer placeholders whose Type is not initialized until after the initial serialization.\n\nFor example, serializing a Uint8Array while transferring its underlying ArrayBuffer can return such a placeholder here. The remaining algorithm already retains that record for later completion.\n\nSpec: https://html.spec.whatwg.org/multipage/structured-data.html#structuredserializeinternal\n\n- [ ] At least two implementers are interested (and none opposed):\n   * …\n   * …\n- [ ] [Tests](https://github.com/web-platform-tests/wpt) are written and can be reviewed and commented upon at:\n   * …\n- [ ] [Implementation bugs](https://github.com/whatwg/meta/blob/main/MAINTAINERS.md#handling-pull-requests) are filed:\n   * Chromium: …\n   * Gecko: …\n   * WebKit: …\n   * Deno (only for timers, structured clone, base64 utils, channel messaging, module resolution, web workers, and web storage): …\n   * Node.js (only for timers, structured clone, base64 utils, channel messaging, and module resolution): …\n- [ ] Corresponding [HTML AAM](https://w3c.github.io/html-aam/) & [ARIA in HTML](https://w3c.github.io/html-aria/) issues & PRs:\n- [ ] [MDN issue](https://github.com/whatwg/meta/blob/main/MAINTAINERS.md#handling-pull-requests) is filed: …\n- [ ] The top of this comment includes a [clear commit message](https://github.com/whatwg/meta/blob/main/COMMITTING.md) to use.\n\n…(truncated)",
+      "files": [
+        "source (+0 -3)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 13129,
+      "title": "Editorial: Correct the navigation back and forward signatures",
+      "url": "https://github.com/whatwg/html/pull/13129",
+      "author": "JinDX",
+      "mergedAt": "2026-12-14T17:05:01Z",
+      "labels": [
+        "topic: navigation"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Remove the key argument from the developer-facing signatures for navigation.back() and navigation.forward(). Both methods accept only an optional NavigationOptions dictionary.\n\nKeep key on traverseTo(), where it belongs. This aligns the usage examples with the IDL and method steps.\n\nSpec: https://html.spec.whatwg.org/multipage/nav-history-apis.html#dom-navigation-back-dev\n\n- [ ] At least two implementers are interested (and none opposed):\n   * …\n   * …\n- [ ] [Tests](https://github.com/web-platform-tests/wpt) are written and can be reviewed and commented upon at:\n   * …\n- [ ] [Implementation bugs](https://github.com/whatwg/meta/blob/main/MAINTAINERS.md#handling-pull-requests) are filed:\n   * Chromium: …\n   * Gecko: …\n   * WebKit: …\n   * Deno (only for timers, structured clone, base64 utils, channel messaging, module resolution, web workers, and web storage): …\n   * Node.js (only for timers, structured clone, base64 utils, channel messaging, and module resolution): …\n- [ ] Corresponding [HTML AAM](https://w3c.github.io/html-aam/) & [ARIA in HTML](https://w3c.github.io/html-aria/) issues & PRs:\n- [ ] [MDN issue](https://github.com/whatwg/meta/blob/main/MAINTAINERS.md#handling-pull-requests) is filed: …\n- [ ] The top of this comment includes a [clear commit message](https://github.com/whatwg/meta/blob/main/COMMITTING.md) to use.\n\n(See [WHATWG Working Mode: Changes](https://whatwg.org/working-mode#changes) for more details.)\n\n***\n<a href=\"https://whatpr.org/html/13129/nav-history-\n…(truncated)",
+      "files": [
+        "source (+8 -8)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 13143,
+      "title": "Initialize the integrity member of an empty import map",
+      "url": "https://github.com/whatwg/html/pull/13143",
+      "author": "JinDX",
+      "mergedAt": "2026-12-14T17:17:37Z",
+      "labels": [
+        "topic: script"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Define an empty import map with empty imports, scopes, and integrity maps.\n\nThe import map struct has all three members, and module integrity resolution reads integrity. The current empty-map definition initializes only imports and scopes.\n\nSpec: https://html.spec.whatwg.org/multipage/webappapis.html#empty-import-map\n\n- [ ] At least two implementers are interested (and none opposed):\n   * …\n   * …\n- [ ] [Tests](https://github.com/web-platform-tests/wpt) are written and can be reviewed and commented upon at:\n   * …\n- [ ] [Implementation bugs](https://github.com/whatwg/meta/blob/main/MAINTAINERS.md#handling-pull-requests) are filed:\n   * Chromium: …\n   * Gecko: …\n   * WebKit: …\n   * Deno (only for timers, structured clone, base64 utils, channel messaging, module resolution, web workers, and web storage): …\n   * Node.js (only for timers, structured clone, base64 utils, channel messaging, and module resolution): …\n- [ ] Corresponding [HTML AAM](https://w3c.github.io/html-aam/) & [ARIA in HTML](https://w3c.github.io/html-aria/) issues & PRs:\n- [ ] [MDN issue](https://github.com/whatwg/meta/blob/main/MAINTAINERS.md#handling-pull-requests) is filed: …\n- [ ] The top of this comment includes a [clear commit message](https://github.com/whatwg/meta/blob/main/COMMITTING.md) to use.\n\n(See [WHATWG Working Mode: Changes](https://whatwg.org/working-mode#changes) for more details.)\n\n***\n<a href=\"https://whatpr.org/html/13143/webappapis.html\" title=\"Last updated on Oct 25, 2026, 7:18 AM UTC (2\n…(truncated)",
+      "files": [
+        "source (+3 -2)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 13144,
+      "title": "Cancel the drop event in the drag-and-drop example",
+      "url": "https://github.com/whatwg/html/pull/13144",
+      "author": "JinDX",
+      "mergedAt": "2026-12-14T17:18:14Z",
+      "labels": [
+        "topic: drag and drop"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Call preventDefault() in the example drop handler to accept the drop.\n\nThe surrounding explanation requires canceling the drop event. Without cancellation, the default action can reset the current drag operation to none, preventing the following dragend example from treating it as a successful move.\n\nSpec: https://html.spec.whatwg.org/multipage/dnd.html#event-drag\n\n- [ ] At least two implementers are interested (and none opposed):\n   * …\n   * …\n- [ ] [Tests](https://github.com/web-platform-tests/wpt) are written and can be reviewed and commented upon at:\n   * …\n- [ ] [Implementation bugs](https://github.com/whatwg/meta/blob/main/MAINTAINERS.md#handling-pull-requests) are filed:\n   * Chromium: …\n   * Gecko: …\n   * WebKit: …\n   * Deno (only for timers, structured clone, base64 utils, channel messaging, module resolution, web workers, and web storage): …\n   * Node.js (only for timers, structured clone, base64 utils, channel messaging, and module resolution): …\n- [ ] Corresponding [HTML AAM](https://w3c.github.io/html-aam/) & [ARIA in HTML](https://w3c.github.io/html-aria/) issues & PRs:\n- [ ] [MDN issue](https://github.com/whatwg/meta/blob/main/MAINTAINERS.md#handling-pull-requests) is filed: …\n- [ ] The top of this comment includes a [clear commit message](https://github.com/whatwg/meta/blob/main/COMMITTING.md) to use.\n\n(See [WHATWG Working Mode: Changes](https://whatwg.org/working-mode#changes) for more details.)\n\n***\n<a href=\"https://whatpr.org/html/13144/dnd.html\" title=\"Las\n…(truncated)",
+      "files": [
+        "source (+1 -0)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 13145,
+      "title": "Append dropped items to the list handling the drop event",
+      "url": "https://github.com/whatwg/html/pull/13145",
+      "author": "JinDX",
+      "mergedAt": "2026-12-14T17:19:23Z",
+      "labels": [
+        "topic: drag and drop"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Append the new list item to event.currentTarget in the drag-and-drop example.\n\nThe handler is attached to the ol. When a drop targets an existing li and bubbles to the list, event.target is that li; appending there nests the new item inside it. currentTarget keeps the destination as the list.\n\nSpec: https://html.spec.whatwg.org/multipage/dnd.html#event-drag\n\n- [ ] At least two implementers are interested (and none opposed):\n   * …\n   * …\n- [ ] [Tests](https://github.com/web-platform-tests/wpt) are written and can be reviewed and commented upon at:\n   * …\n- [ ] [Implementation bugs](https://github.com/whatwg/meta/blob/main/MAINTAINERS.md#handling-pull-requests) are filed:\n   * Chromium: …\n   * Gecko: …\n   * WebKit: …\n   * Deno (only for timers, structured clone, base64 utils, channel messaging, module resolution, web workers, and web storage): …\n   * Node.js (only for timers, structured clone, base64 utils, channel messaging, and module resolution): …\n- [ ] Corresponding [HTML AAM](https://w3c.github.io/html-aam/) & [ARIA in HTML](https://w3c.github.io/html-aria/) issues & PRs:\n- [ ] [MDN issue](https://github.com/whatwg/meta/blob/main/MAINTAINERS.md#handling-pull-requests) is filed: …\n- [ ] The top of this comment includes a [clear commit message](https://github.com/whatwg/meta/blob/main/COMMITTING.md) to use.\n\n(See [WHATWG Working Mode: Changes](https://whatwg.org/working-mode#changes) for more details.)",
+      "files": [
+        "source (+1 -1)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 13425,
+      "title": "Use the parsed value when updating the document referrer policy",
+      "url": "https://github.com/whatwg/html/pull/13425",
+      "author": "JinDX",
+      "mergedAt": "2026-12-14T17:29:33Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Store the validated referrer policy value. The algorithm binds and normalizes value and never binds policy.\n\n- [ ] At least two implementers are interested (and none opposed):\n   * …\n   * …\n- [ ] [Tests](https://github.com/web-platform-tests/wpt) are written and can be reviewed and commented upon at:\n   * …\n- [ ] [Implementation bugs](https://github.com/whatwg/meta/blob/main/MAINTAINERS.md#handling-pull-requests) are filed:\n   * Chromium: …\n   * Gecko: …\n   * WebKit: …\n   * Deno (only for timers, structured clone, base64 utils, channel messaging, module resolution, web workers, and web storage): …\n   * Node.js (only for timers, structured clone, base64 utils, channel messaging, and module resolution): …\n- [ ] Corresponding [HTML AAM](https://w3c.github.io/html-aam/) & [ARIA in HTML](https://w3c.github.io/html-aria/) issues & PRs:\n- [ ] [MDN issue](https://github.com/whatwg/meta/blob/main/MAINTAINERS.md#handling-pull-requests) is filed: …\n- [ ] The top of this comment includes a [clear commit message](https://github.com/whatwg/meta/blob/main/COMMITTING.md) to use.\n\n(See [WHATWG Working Mode: Changes](https://whatwg.org/working-mode#changes) for more details.)\n\n***\n<a href=\"https://whatpr.org/html/13425/semantics.html\" title=\"Last updated on Dec 12, 2026, 6:26 AM UTC (1455d27)\">/semantics.html</a>  ( <a href=\"https://whatpr.org/html/13425/0e292f4...1455d27/semantics.html\" title=\"Last updated on Dec 12, 2026, 6:26 AM UTC (1455d27)\">diff</a> )",
+      "files": [
+        "source (+1 -1)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 13426,
+      "title": "Use elapsed animation time in the OffscreenCanvas worker example",
+      "url": "https://github.com/whatwg/html/pull/13426",
+      "author": "JinDX",
+      "mergedAt": "2026-12-14T17:30:38Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Schedule the first draw with requestAnimationFrame and compute the x position from elapsed milliseconds. This avoids an undefined initial timestamp and treats callback timestamps as times, not deltas.\n\n- [ ] At least two implementers are interested (and none opposed):\n   * …\n   * …\n- [ ] [Tests](https://github.com/web-platform-tests/wpt) are written and can be reviewed and commented upon at:\n   * …\n- [ ] [Implementation bugs](https://github.com/whatwg/meta/blob/main/MAINTAINERS.md#handling-pull-requests) are filed:\n   * Chromium: …\n   * Gecko: …\n   * WebKit: …\n   * Deno (only for timers, structured clone, base64 utils, channel messaging, module resolution, web workers, and web storage): …\n   * Node.js (only for timers, structured clone, base64 utils, channel messaging, and module resolution): …\n- [ ] Corresponding [HTML AAM](https://w3c.github.io/html-aam/) & [ARIA in HTML](https://w3c.github.io/html-aria/) issues & PRs:\n- [ ] [MDN issue](https://github.com/whatwg/meta/blob/main/MAINTAINERS.md#handling-pull-requests) is filed: …\n- [ ] The top of this comment includes a [clear commit message](https://github.com/whatwg/meta/blob/main/COMMITTING.md) to use.\n\n(See [WHATWG Working Mode: Changes](https://whatwg.org/working-mode#changes) for more details.)",
+      "files": [
+        "source (+5 -4)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 13427,
+      "title": "Use the supplied button for popover light-dismiss form guards",
+      "url": "https://github.com/whatwg/html/pull/13427",
+      "author": "JinDX",
+      "mergedAt": "2026-12-14T17:32:12Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Use node in the three checks for form-associated command buttons. The algorithm has already verified that node is a button element.\n\n- [ ] At least two implementers are interested (and none opposed):\n   * …\n   * …\n- [ ] [Tests](https://github.com/web-platform-tests/wpt) are written and can be reviewed and commented upon at:\n   * …\n- [ ] [Implementation bugs](https://github.com/whatwg/meta/blob/main/MAINTAINERS.md#handling-pull-requests) are filed:\n   * Chromium: …\n   * Gecko: …\n   * WebKit: …\n   * Deno (only for timers, structured clone, base64 utils, channel messaging, module resolution, web workers, and web storage): …\n   * Node.js (only for timers, structured clone, base64 utils, channel messaging, and module resolution): …\n- [ ] Corresponding [HTML AAM](https://w3c.github.io/html-aam/) & [ARIA in HTML](https://w3c.github.io/html-aria/) issues & PRs:\n- [ ] [MDN issue](https://github.com/whatwg/meta/blob/main/MAINTAINERS.md#handling-pull-requests) is filed: …\n- [ ] The top of this comment includes a [clear commit message](https://github.com/whatwg/meta/blob/main/COMMITTING.md) to use.\n\n(See [WHATWG Working Mode: Changes](https://whatwg.org/working-mode#changes) for more details.)",
+      "files": [
+        "source (+3 -3)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 13428,
+      "title": "Pass a RequestInit dictionary in the microtask batching example",
+      "url": "https://github.com/whatwg/html/pull/13428",
+      "author": "JinDX",
+      "mergedAt": "2026-12-14T17:32:52Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Use a RequestInit object with a POST method and JSON body in the queueMicrotask batching example. Passing the serialized batch as the second argument rejects before any request is sent.\n\n- [ ] At least two implementers are interested (and none opposed):\n   * …\n   * …\n- [ ] [Tests](https://github.com/web-platform-tests/wpt) are written and can be reviewed and commented upon at:\n   * …\n- [ ] [Implementation bugs](https://github.com/whatwg/meta/blob/main/MAINTAINERS.md#handling-pull-requests) are filed:\n   * Chromium: …\n   * Gecko: …\n   * WebKit: …\n   * Deno (only for timers, structured clone, base64 utils, channel messaging, module resolution, web workers, and web storage): …\n   * Node.js (only for timers, structured clone, base64 utils, channel messaging, and module resolution): …\n- [ ] Corresponding [HTML AAM](https://w3c.github.io/html-aam/) & [ARIA in HTML](https://w3c.github.io/html-aria/) issues & PRs:\n- [ ] [MDN issue](https://github.com/whatwg/meta/blob/main/MAINTAINERS.md#handling-pull-requests) is filed: …\n- [ ] The top of this comment includes a [clear commit message](https://github.com/whatwg/meta/blob/main/COMMITTING.md) to use.\n\n(See [WHATWG Working Mode: Changes](https://whatwg.org/working-mode#changes) for more details.)",
+      "files": [
+        "source (+5 -1)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 13439,
+      "title": "Handle null on either side of the speculation-tag comparison",
+      "url": "https://github.com/whatwg/html/pull/13439",
+      "author": "JinDX",
+      "mergedAt": "2026-12-14T18:14:30Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Sort the predefined null tag before strings without passing it to the string comparator, regardless of which operand it occupies.\n\n- [ ] At least two implementers are interested (and none opposed):\n   * …\n   * …\n- [ ] [Tests](https://github.com/web-platform-tests/wpt) are written and can be reviewed and commented upon at:\n   * …\n- [ ] [Implementation bugs](https://github.com/whatwg/meta/blob/main/MAINTAINERS.md#handling-pull-requests) are filed:\n   * Chromium: …\n   * Gecko: …\n   * WebKit: …\n   * Deno (only for timers, structured clone, base64 utils, channel messaging, module resolution, web workers, and web storage): …\n   * Node.js (only for timers, structured clone, base64 utils, channel messaging, and module resolution): …\n- [ ] Corresponding [HTML AAM](https://w3c.github.io/html-aam/) & [ARIA in HTML](https://w3c.github.io/html-aria/) issues & PRs:\n- [ ] [MDN issue](https://github.com/whatwg/meta/blob/main/MAINTAINERS.md#handling-pull-requests) is filed: …\n- [ ] The top of this comment includes a [clear commit message](https://github.com/whatwg/meta/blob/main/COMMITTING.md) to use.\n\n(See [WHATWG Working Mode: Changes](https://whatwg.org/working-mode#changes) for more details.)\n\n***\n<a href=\"https://whatpr.org/html/13439/speculative-loading.html\" title=\"Last updated on Dec 14, 2026, 5:31 PM UTC (dc6be99)\">/speculative-loading.html</a>  ( <a href=\"https://whatpr.org/html/13439/0e292f4...dc6be99/speculative-loading.html\" title=\"Last updated on Dec 14, 2026, 5:31 PM UTC (dc6be\n…(truncated)",
+      "files": [
+        "source (+3 -2)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 13440,
+      "title": "Declare the old value before broadcasting a storage removal",
+      "url": "https://github.com/whatwg/html/pull/13440",
+      "author": "JinDX",
+      "mergedAt": "2026-12-14T18:20:45Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Declare oldValue when reading the existing storage entry before removing it and broadcasting the storage event.\n\n- [ ] At least two implementers are interested (and none opposed):\n   * …\n   * …\n- [ ] [Tests](https://github.com/web-platform-tests/wpt) are written and can be reviewed and commented upon at:\n   * …\n- [ ] [Implementation bugs](https://github.com/whatwg/meta/blob/main/MAINTAINERS.md#handling-pull-requests) are filed:\n   * Chromium: …\n   * Gecko: …\n   * WebKit: …\n   * Deno (only for timers, structured clone, base64 utils, channel messaging, module resolution, web workers, and web storage): …\n   * Node.js (only for timers, structured clone, base64 utils, channel messaging, and module resolution): …\n- [ ] Corresponding [HTML AAM](https://w3c.github.io/html-aam/) & [ARIA in HTML](https://w3c.github.io/html-aria/) issues & PRs:\n- [ ] [MDN issue](https://github.com/whatwg/meta/blob/main/MAINTAINERS.md#handling-pull-requests) is filed: …\n- [ ] The top of this comment includes a [clear commit message](https://github.com/whatwg/meta/blob/main/COMMITTING.md) to use.\n\n(See [WHATWG Working Mode: Changes](https://whatwg.org/working-mode#changes) for more details.)",
+      "files": [
+        "source (+1 -1)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 13133,
+      "title": "Fix the event variable in the navigation interception example",
+      "url": "https://github.com/whatwg/html/pull/13133",
+      "author": "JinDX",
+      "mergedAt": "2026-12-15T13:30:18Z",
+      "labels": [
+        "topic: navigation"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Use `event` consistently in the navigation interception example\n\nName the listener parameter `event` and use it for every access in the example. This makes `event.destination.url` refer to the argument passed to the listener instead of the legacy global `event` property.\n\n[Navigation API introduction](https://html.spec.whatwg.org/multipage/nav-history-apis.html#navigation-api-intro)\n\nThis change only affects example code. No implementation, test, accessibility, or MDN changes are needed.\n\n***\n<a href=\"https://whatpr.org/html/13133/nav-history-apis.html\" title=\"Last updated on Dec 15, 2026, 4:23 AM UTC (c0dcfa7)\">/nav-history-apis.html</a>  ( <a href=\"https://whatpr.org/html/13133/b342939...c0dcfa7/nav-history-apis.html\" title=\"Last updated on Dec 15, 2026, 4:23 AM UTC (c0dcfa7)\">diff</a> )",
+      "files": [
+        "source (+5 -5)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 13137,
+      "title": "Use the submitted form when resolving submission attributes",
+      "url": "https://github.com/whatwg/html/pull/13137",
+      "author": "JinDX",
+      "mergedAt": "2026-12-15T13:35:26Z",
+      "labels": [
+        "topic: forms"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Use the submitted form when resolving submission attributes\n\nUse the form being submitted for `action`, `method`, `enctype`, the no-validate state, and target lookup. Keep the submit button’s `form*` overrides.\n\nThis handles both a form acting as its own submitter and a button whose form owner changes during `submit` or `formdata`. In the latter case the new owner’s attributes must not determine the submission.\n\n[Form submission algorithm](https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#form-submission-algorithm)\n\n- [x] Implementer interest and implementation bugs are not applicable. The [implementation comparison in the review](https://github.com/whatwg/html/pull/13137#issuecomment-7707629177) describes this behavior in Blink, Gecko, and WebKit.\n- [x] [Web platform tests](https://github.com/web-platform-tests/wpt/pull/66654) cover reassociation during each event and check the target, action, method, and encoding.\n- [x] No HTML AAM, ARIA in HTML, or MDN changes are needed.\n- [x] The suggested commit message is at the top.\n\n***\n<a href=\"https://whatpr.org/html/13137/form-control-infrastructure.html\" title=\"Last updated on Dec 15, 2026, 4:27 AM UTC (62bec2c)\">/form-control-infrastructure.html</a>  ( <a href=\"https://whatpr.org/html/13137/b342939...62bec2c/form-control-infrastructure.html\" title=\"Last updated on Dec 15, 2026, 4:27 AM UTC (62bec2c)\">diff</a> )",
+      "files": [
+        "source (+31 -29)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 13412,
+      "title": "Editorial: Improve CSS consistency (leading `0` but no trailing `0`s)",
+      "url": "https://github.com/whatwg/html/pull/13412",
+      "author": "j9t",
+      "mergedAt": "2026-12-15T13:35:38Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Addressing two small inconsistencies: The spec used leading `0`s in all but one case, and didn’t use trailing `0`s except in one example (which would now be consistently formatted, too, though not padded anymore).\n\n***\n<a href=\"https://whatpr.org/html/13412/interaction.html\" title=\"Last updated on Dec 10, 2026, 12:15 PM UTC (8a456fc)\">/interaction.html</a>  ( <a href=\"https://whatpr.org/html/13412/4f90534...8a456fc/interaction.html\" title=\"Last updated on Dec 10, 2026, 12:15 PM UTC (8a456fc)\">diff</a> )\n<a href=\"https://whatpr.org/html/13412/rendering.html\" title=\"Last updated on Dec 10, 2026, 12:15 PM UTC (8a456fc)\">/rendering.html</a>  ( <a href=\"https://whatpr.org/html/13412/4f90534...8a456fc/rendering.html\" title=\"Last updated on Dec 10, 2026, 12:15 PM UTC (8a456fc)\">diff</a> )",
+      "files": [
+        "source (+6 -9)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 13140,
+      "title": "Clear a stale Last-Event-ID header when the event ID is reset",
+      "url": "https://github.com/whatwg/html/pull/13140",
+      "author": "JinDX",
+      "mergedAt": "2026-12-15T13:37:00Z",
+      "labels": [
+        "topic: eventsource"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Clear a stale Last-Event-ID header when the event ID is reset\n\nWhen reconnecting, delete `Last-Event-ID` from the saved request if the last event ID string is empty. Otherwise a header set on the first reconnect can survive an empty `id:` field and be sent again on the next reconnect.\n\nThis matches the reset example in the [server-sent events section](https://html.spec.whatwg.org/multipage/server-sent-events.html#server-sent-events) and existing implementations.\n\n- [x] Implementer interest and implementation bugs are not applicable. This documents existing behavior.\n- [x] [Regression test](https://github.com/web-platform-tests/wpt/pull/66653) checks two reconnects on one EventSource and distinguishes a missing header from an empty one.\n- [x] HTML AAM, ARIA in HTML, and MDN changes are not applicable.\n- [x] The suggested commit message is at the top.\n\n***\n<a href=\"https://whatpr.org/html/13140/infrastructure.html\" title=\"Last updated on Dec 15, 2026, 4:26 AM UTC (1a994f6)\">/infrastructure.html</a>  ( <a href=\"https://whatpr.org/html/13140/b342939...1a994f6/infrastructure.html\" title=\"Last updated on Dec 15, 2026, 4:26 AM UTC (1a994f6)\">diff</a> )\n<a href=\"https://whatpr.org/html/13140/server-sent-events.html\" title=\"Last updated on Dec 15, 2026, 4:26 AM UTC (1a994f6)\">/server-sent-events.html</a>  ( <a href=\"https://whatpr.org/html/13140/b342939...1a994f6/server-sent-events.html\" title=\"Last updated on Dec 15, 2026, 4:26 AM UTC (1a994f6)\">diff</a> )",
+      "files": [
+        "source (+5 -0)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 13436,
+      "title": "Editorial: put parameter names before their types in forms",
+      "url": "https://github.com/whatwg/html/pull/13436",
+      "author": "annevk",
+      "mergedAt": "2026-12-15T15:41:37Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "This converts the algorithm declarations in the \"Forms\" section to the parameter-declaration style from whatwg/infra#728, as was done for \"Fetching scripts\" in #13386. Each parameter's name now comes before its type, which goes in parentheses, and default values use \"with default\". For example:\n\n> To set the selection range given *start* (an integer or null), *end* (an integer, null, or the special value infinity), and an optional *direction* (a string):\n\nThis also covers the \"algorithm to convert …\" paragraphs of the input types (\"The algorithm to convert a string to a number, given *input* (a string), is as follows: …\"), the encoding algorithms, activation behavior and validity steps, and the image button's inline *processResponseEndOfBody*. Call sites and algorithm steps are unchanged, apart from references to newly named parameters.\n\nJudgment calls worth a look:\n\n* Descriptions that aren't types are dropped from the parentheses: update an input element's type takes *oldState* (a type state) and *newState* (a type state) rather than \"its previous/new type state\", and open the picker and focus another option take \"(a select element)\" and \"(an option element)\" rather than \"a corresponding …\" and \"the new option element to focus\".\n* set the selection direction now names its parameters, *element* (an element) and *direction* (a string). set the selected index's \"value\" is now \"(an integer)\".\n* submit reads \"from *submitter* (an element), typically a button, given …\".\n* Older i\n…(truncated)",
+      "files": [
+        "source (+148 -148)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 13432,
+      "title": "Editorial: put parameter names before their types in embedded content",
+      "url": "https://github.com/whatwg/html/pull/13432",
+      "author": "annevk",
+      "mergedAt": "2026-12-15T15:42:29Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "This converts the algorithm declarations in the \"Embedded content\" section to the parameter-declaration style from whatwg/infra#728, as was done for \"Fetching scripts\" in #13386. Each parameter's name now comes before its type, which goes in parentheses, and default values use \"with default\". For example:\n\n> To navigate an iframe or frame given *element* (an element), *url* (a URL), *referrerPolicy* (a referrer policy), *srcdocString* (a string or null) with default null, and *initialInsertion* (a boolean) with default false:\n\nCall sites and algorithm steps are unchanged, apart from references to newly named parameters.\n\nJudgment calls worth a look:\n\n* Parameters without a name now have one: upgrade the pending request to the current request (*img*), take pending play promises and notify about playing (*element*), and create a MediaError (*errorCode*, replacing \"the given error code\", \"the supplied error code\", etc.).\n* \"with\" became \"given\" in queue a media element task, parse a sizes attribute, prepare an event, resolve/reject pending play promises, the dedicated media source failure steps, and process the iframe attributes. Some of their call sites still say \"with\".\n* Older idioms such as \"When the steps below say to …\" and \"the user agent must run the following steps\" keep their phrasing; only their parameters were converted.\n\nLeft for later: several media algorithms, such as the resource selection algorithm, the resource fetch algorithm, and the internal play/pause steps\n…(truncated)",
+      "files": [
+        "source (+141 -137)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 13433,
+      "title": "Editorial: put parameter names before their types in element sections",
+      "url": "https://github.com/whatwg/html/pull/13433",
+      "author": "annevk",
+      "mergedAt": "2026-12-15T15:43:49Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "This converts the algorithm declarations in the smaller sections of \"The elements of HTML\" to the parameter-declaration style from whatwg/infra#728, as was done for \"Fetching scripts\" in #13386. The sections are document metadata, sections, grouping content, links, and tabular data; the document element, text-level semantics, edits, and the idioms/selectors sections had nothing to convert. Each parameter's name now comes before its type, which goes in parentheses, and default values use \"with default\". For example:\n\n> To get an element's target, given *element* (an a, area, or form element) and *target* (a string or null) with default null:\n\nThis also covers hook definitions such as the per-link-type steps and algorithms declared inline in steps (*processResponse*, *processResponseConsumeBody*, etc.). Call sites and algorithm steps are unchanged.\n\nJudgment calls worth a look:\n\n* Prepositions that are part of an algorithm's name stay, e.g., \"follow the hyperlink created by *subject* (…)\", \"ordinal value … owned by *owner* (a list owner)\", and \"for\" in set the frozen base URL and consume a preloaded resource. \"with\" became \"given\", e.g., in handle as a download, even where call sites say \"with\".\n* \"*onResponseAvailable*, which is an algorithm accepting a response\" and similar clauses are unchanged, as is the \"which takes …\" wording of the link type hooks (fetch and process the linked resource, etc.). Expressing algorithm types is being looked at separately.\n* \"To find the appli\n…(truncated)",
+      "files": [
+        "source (+252 -244)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 13434,
+      "title": "Editorial: put parameter names before their types in interactive elements, scripting, and custom elements",
+      "url": "https://github.com/whatwg/html/pull/13434",
+      "author": "annevk",
+      "mergedAt": "2026-12-15T15:44:37Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "This converts the algorithm declarations in \"Interactive elements\", \"Scripting\" (script, noscript, template, slot, and canvas), and \"Custom elements\" to the parameter-declaration style from whatwg/infra#728, as was done for \"Fetching scripts\" in #13386. Each parameter's name now comes before its type, which goes in parentheses, and default values use \"with default\". For example:\n\n> The text preparation algorithm, given *text* (a string), *target* (a CanvasTextDrawingStyles object), and an optional *maxWidth* (a length), runs these steps. It returns …\n\nCall sites and algorithm steps are unchanged.\n\nJudgment calls worth a look:\n\n* \"with\", \"given as input\", \"It takes as input\", and \"where *image* is a CanvasImageSource object\" became \"given\", e.g., in close the dialog, upgrade an element, and text preparation. Some call sites still say \"with\".\n* \"A Document *document*'s appropriate template contents owner document is …\" became \"The appropriate template contents owner document of *document* (a Document) is …\".\n* Set an ImageBitmapRenderingContext's output bitmap's optional argument \"that refers to bitmap data\" is now \"an optional *bitmap* (bitmap data)\".\n* enqueue a custom element callback reaction's \"callback name\" is now \"(a string)\", as it's a key of the lifecycle callbacks map.\n* Parameters sharing a plural type are split, e.g., \"*x* (a number) and *y* (a number)\".\n* Older idioms such as \"When a user agent is required to …\" keep their phrasing; only their parameters were conv\n…(truncated)",
+      "files": [
+        "source (+331 -316)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 13446,
+      "title": "Remove isSubtreeRoot from moving steps",
+      "url": "https://github.com/whatwg/html/pull/13446",
+      "author": "lukewarlow",
+      "mergedAt": "2026-12-15T16:39:35Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Remove isSubtreeRoot from moving steps\n\nNow uses the subtreeRoot argument instead.\n\nDepends on DOM side: https://github.com/whatwg/dom/pull/1519\n\n- [ ] At least two implementers are interested (and none opposed):\n   * …\n   * …\n- [ ] [Tests](https://github.com/web-platform-tests/wpt) are written and can be reviewed and commented upon at:\n   * …\n- [ ] [Implementation bugs](https://github.com/whatwg/meta/blob/main/MAINTAINERS.md#handling-pull-requests) are filed:\n   * Chromium: …\n   * Gecko: …\n   * WebKit: …\n   * Deno (only for timers, structured clone, base64 utils, channel messaging, module resolution, web workers, and web storage): …\n   * Node.js (only for timers, structured clone, base64 utils, channel messaging, and module resolution): …\n- [ ] Corresponding [HTML AAM](https://w3c.github.io/html-aam/) & [ARIA in HTML](https://w3c.github.io/html-aria/) issues & PRs:\n- [ ] [MDN issue](https://github.com/whatwg/meta/blob/main/MAINTAINERS.md#handling-pull-requests) is filed: …\n- [x] The top of this comment includes a [clear commit message](https://github.com/whatwg/meta/blob/main/COMMITTING.md) to use.\n\n(See [WHATWG Working Mode: Changes](https://whatwg.org/working-mode#changes) for more details.)\n\n***\n<a href=\"https://whatpr.org/html/13446/embedded-content.html\" title=\"Last updated on Dec 15, 2026, 4:13 PM UTC (5b009b4)\">/embedded-content.html</a>  ( <a href=\"https://whatpr.org/html/13446/e754d57...5b009b4/embedded-content.html\" title=\"Last updated on Dec 15, 2026, 4:13 PM UTC \n…(truncated)",
+      "files": [
+        "source (+18 -17)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 13447,
+      "title": "Editorial: remove isSubtreeRoot from removing steps",
+      "url": "https://github.com/whatwg/html/pull/13447",
+      "author": "annevk",
+      "mergedAt": "2026-12-15T17:03:18Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Follow-up to #13446, which did this for the moving steps. The img and source removing steps now check whether removedNode's parent is null instead, which is equivalent because the removing steps run after the removed node is taken out of its parent's children.\n\nDOM change: https://github.com/whatwg/dom/pull/1541.\n\n***\n<a href=\"https://whatpr.org/html/13447/embedded-content.html\" title=\"Last updated on Dec 15, 2026, 4:54 PM UTC (d8bb41e)\">/embedded-content.html</a>  ( <a href=\"https://whatpr.org/html/13447/e0fe829...d8bb41e/embedded-content.html\" title=\"Last updated on Dec 15, 2026, 4:54 PM UTC (d8bb41e)\">diff</a> )\n<a href=\"https://whatpr.org/html/13447/form-elements.html\" title=\"Last updated on Dec 15, 2026, 4:54 PM UTC (d8bb41e)\">/form-elements.html</a>  ( <a href=\"https://whatpr.org/html/13447/e0fe829...d8bb41e/form-elements.html\" title=\"Last updated on Dec 15, 2026, 4:54 PM UTC (d8bb41e)\">diff</a> )\n<a href=\"https://whatpr.org/html/13447/forms.html\" title=\"Last updated on Dec 15, 2026, 4:54 PM UTC (d8bb41e)\">/forms.html</a>  ( <a href=\"https://whatpr.org/html/13447/e0fe829...d8bb41e/forms.html\" title=\"Last updated on Dec 15, 2026, 4:54 PM UTC (d8bb41e)\">diff</a> )\n<a href=\"https://whatpr.org/html/13447/infrastructure.html\" title=\"Last updated on Dec 15, 2026, 4:54 PM UTC (d8bb41e)\">/infrastructure.html</a>  ( <a href=\"https://whatpr.org/html/13447/e0fe829...d8bb41e/infrastructure.html\" title=\"Last updated on Dec 15, 2026, 4:54 PM UTC (d8bb41e)\">diff</a> )\n<a href=\"https:/\n…(truncated)",
+      "files": [
+        "source (+21 -22)"
+      ],
+      "filesTotal": 1
+    }
+  ],
+  "errors": []
+}

@@ -1,0 +1,227 @@
+{
+  "kind": "repo",
+  "repo": "vitest-dev/vitest",
+  "branch": "main",
+  "collectedAt": "2026-12-16T09:31:29Z",
+  "range": {
+    "from": "2026-12-12T09:29:17Z",
+    "to": "2026-12-16T09:31:29Z"
+  },
+  "maxPrs": 60,
+  "latest": {
+    "stable": {
+      "tag": "v5.1.2",
+      "publishedAt": "2026-11-25T11:42:58Z",
+      "url": "https://github.com/vitest-dev/vitest/releases/tag/v5.1.2"
+    },
+    "prerelease": {
+      "tag": "v5.2.0-beta.2",
+      "publishedAt": "2026-12-10T14:25:28Z",
+      "url": "https://github.com/vitest-dev/vitest/releases/tag/v5.2.0-beta.2"
+    }
+  },
+  "releasesInRange": [],
+  "prs": [
+    {
+      "number": 12296,
+      "title": "fix(watch): rerun files after resetting the filename filter",
+      "url": "https://github.com/vitest-dev/vitest/pull/12296",
+      "author": "magurotuna",
+      "mergedAt": "2026-12-14T11:00:06Z",
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "When a changed test file doesn't match the filename pattern, it remains in `changedTests`, causing subsequent changes to be ignored even after the filter is cleared.\n\nThis PR fixes this issue by clearing `changedTests` before filtering.\n\n---\n\nAI disclosure: Assisted by GPT6.3 Astra. I reviewed the fix and test myself.",
+      "files": [
+        "packages/vitest/src/node/core.ts (+1 -2)",
+        "test/e2e/test/watch/file-watching.test.ts (+22 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 12299,
+      "title": "fix(coverage): v8 to not ignore SSR import property reads",
+      "url": "https://github.com/vitest-dev/vitest/pull/12299",
+      "author": "AriPerkkio",
+      "mergedAt": "2026-12-14T11:00:40Z",
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Fixes https://github.com/vitest-dev/vitest/issues/12293.\n\nThe original detection from https://github.com/vitest-dev/vitest/pull/11023 wasn't narrow enough.",
+      "files": [
+        "packages/coverage-v8/src/provider.ts (+7 -1)",
+        "test/coverage-test/fixtures/src/cjs-dependency-named.ts (+6 -0)",
+        "test/coverage-test/fixtures/src/cjs-lib.shim.d.ts (+1 -0)",
+        "test/coverage-test/fixtures/src/node-built-ins.ts (+6 -0)",
+        "test/coverage-test/fixtures/test/cjs-dependency-named.test.ts (+6 -0)",
+        "test/coverage-test/fixtures/test/vite-ssr-imports.test.ts (+5 -1)",
+        "test/coverage-test/test/cjs-dependency.test.ts (+42 -1)",
+        "test/coverage-test/test/results-snapshot.test.ts (+17 -15)"
+      ],
+      "filesTotal": 8
+    },
+    {
+      "number": 12280,
+      "title": "refactor: simplify `resetModules`",
+      "url": "https://github.com/vitest-dev/vitest/pull/12280",
+      "author": "sheremet-va",
+      "mergedAt": "2026-12-14T12:29:43Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Vitest's own modules are always externalized, so resetting them only re-imports the instance Node.js has already cached, and skipping them is redundant. The `resetMocks` parameter is removed because nothing passes it after #12279.",
+      "files": [
+        "packages/vitest/src/runtime/utils.ts (+4 -12)",
+        "test/unit/test/utils.spec.ts (+2 -5)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 12309,
+      "title": "refactor(browser): remove unused provided context injection",
+      "url": "https://github.com/vitest-dev/vitest/pull/12309",
+      "author": "hi-ogawa",
+      "mergedAt": "2026-12-15T09:46:16Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "- split out of https://github.com/vitest-dev/vitest/pull/12275\n\n### Why\n\nThe orchestrator page received the provided context twice: once as `__vitest_browser_runner__.providedContext`, filled into the HTML by the server, and once in each run's `execute` message. Nothing reads the first copy. The tester's `inject()` values come only from the per-run message.\n\nThe injected copy was added in #5924, where the tester parsed it at startup. #7665 moved the context into the `execute` message and removed that read, but left the injection in place.\n\nThe path that delivers the context today:\n\n- the pool serializes it: packages/vitest/src/node/pools/browser.ts#L487 and sends it with each run: packages/vitest/src/node/pools/browser.ts#L718\n- the orchestrator forwards it in `execute`: packages/browser/src/client/orchestrator.ts#L196\n- the tester parses it into the worker state that `inject()` reads: packages/browser/src/client/tester/tester.ts#L92-L97\n\n### What\n\nRemoves the HTML placeholder, its value on the orchestrator and tester pages, and the unused `providedContext` field on the browser runner state.",
+      "files": [
+        "packages/browser/src/client/public/esm-client-injector.js (+0 -1)",
+        "packages/browser/src/client/utils.ts (+0 -1)",
+        "packages/browser/src/node/serverOrchestrator.ts (+0 -4)",
+        "packages/browser/src/node/serverTester.ts (+0 -1)"
+      ],
+      "filesTotal": 4
+    },
+    {
+      "number": 12304,
+      "title": "fix(client): prevent waitForConnection from returning a promise from an earlier reconnect attempt",
+      "url": "https://github.com/vitest-dev/vitest/pull/12304",
+      "author": "RSWilli",
+      "mergedAt": "2026-12-15T11:23:47Z",
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Fixes https://github.com/vitest-dev/vitest/issues/10166\n\nIn our CI we get flaky tests through vitest with an error message similar to:\n\n```\n⎯⎯⎯⎯⎯⎯ Unhandled Errors ⎯⎯⎯⎯⎯⎯\nVitest caught 1 unhandled error during the test run.\nThis might cause false positive tests. Resolve unhandled errors to make sure your tests are not affected.\n⎯⎯⎯⎯⎯⎯ Unhandled Error ⎯⎯⎯⎯⎯⎯⎯\nError: Failed to run the test /builds/xstream/xstream/www/src/routes/(main)/audios/new/StepList.stories.svelte.\n ❯ node_modules/vitest/dist/chunks/index.6pLw0FLK.js:4824:17\nCaused by: Error: Cannot connect to the server in 60 seconds\n ❯ BroadcastChannel.onReceived ../../../../__vitest_browser__/orchestrator-DN2UN49N.js:383:31\n```\n\nThis PR fixes the client. I used Claude to create a reproduction of the issue here: https://github.com/RSWilli/vitest-browser-reconnect-repro/tree/master\n\nEssentially the `waitForConnection` returns a Promise that is stale and will never be answered.\n\nThere was https://github.com/vitest-dev/vitest/pull/10251 earlier which tried to solve the same thing but was closed.",
+      "files": [
+        "packages/browser/src/client/client.ts (+18 -13)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 12285,
+      "title": "test: fix flaky row order in import-durations test",
+      "url": "https://github.com/vitest-dev/vitest/pull/12285",
+      "author": "maschwenk",
+      "mergedAt": "2026-12-15T16:44:02Z",
+      "hint": "other",
+      "release": "⏳ 未リリース",
+      "filesTotal": 4
+    },
+    {
+      "number": 12261,
+      "title": "perf(browser): speed up framework package detection (fix #12255)",
+      "url": "https://github.com/vitest-dev/vitest/pull/12261",
+      "author": "avihaymenahem0",
+      "mergedAt": "2026-12-16T08:16:10Z",
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Fixes #12255\n\n`resolveBrowserOptimizeDeps` checks whether `vitest-browser-svelte`, `vitest-browser-vue` and `@vue/test-utils` are installed, once per browser project. It used `local-pkg` for that, and a missing package makes it walk every parent node_modules folder.With many projects this adds up (in my case, 212 projects: ~70s on slow filesystem).\n\nNow it uses `module.findPackageJSON`, which is much faster (~13s for the same setup).\nOn Node versions without it (22.12-22.13) it falls back to the old check.\n\nI didn't use require.resolve because it respects `NODE_PATH`, which pnpm bin shims set, so it reported packages that were only hoisted transitive deps.\n\nAdded an e2e test that checks the optimizeDeps result with and without these packages installed. The \"not installed\" case passes on main too, it's there to protect against a replacement like require.resolve.",
+      "files": [
+        "packages/browser/src/node/index.ts (+1 -1)",
+        "packages/vitest/src/node/packageInstaller.ts (+13 -3)",
+        "test/e2e/test/config/browser-configs.test.ts (+48 -0)"
+      ],
+      "filesTotal": 3
+    },
+    {
+      "number": 12258,
+      "title": "feat(experimental): add `random.draw`",
+      "url": "https://github.com/vitest-dev/vitest/pull/12258",
+      "author": "sheremet-va",
+      "mergedAt": "2026-12-16T09:26:28Z",
+      "labels": [
+        "cr-tracked"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "Adds `random.draw(label, source)` and `vi.addRandomAdapter()`, so generators of other libraries (fast-check) take their values from the test seed and shrink with their own shrinker. The tape stores the shrinker steps of each draw, and the number passes leave the values of these draws alone.\n\n```ts\ntest('every refund is paid', { repeats: 99 }, ({ random }) => {\n  const amounts = random.draw('amounts', fc.array(fc.integer({ min: -100, max: 100 })))\n  expect(refund(amounts)).toEqual(amounts)\n})\n```\n\n```\nKeep  examples: [{ amounts: [-4] }]\n```\n\nA draw calls `generate` of its adapter. `generate` reads raw numbers and returns a value.\n\n- The search does not change the numbers that `generate` read, in the fork of the draw or in other forks. Passes 1 and 5 to 8 skip them.\n- Pass 4 makes the value of a draw simpler:\n  1. It calls `shrink(value)` and gets a list of candidates.\n  2. It tries the candidates in sequence, one run for each.\n  3. If a run fails with the same failure, the search keeps that candidate. The index of the candidate is a step of the draw.\n  4. It calls `shrink` again with the new value and repeats from 2.\n  5. The draw is complete when no candidate of the current value is accepted.\n- Passes 2 and 3 can remove a part that contains a draw. They remove the numbers and the steps of that draw too.",
+      "files": [
+        "packages/utils/src/random-source.ts (+196 -11)",
+        "packages/utils/src/random-tape-encoding.ts (+165 -0)",
+        "packages/utils/src/random-tape.ts (+130 -139)",
+        "packages/vitest/src/integrations/vi.ts (+13 -2)",
+        "packages/vitest/src/node/reporters/renderers/seeds.ts (+13 -4)",
+        "packages/vitest/src/public/index.ts (+4 -0)",
+        "packages/vitest/src/runtime/runner/example.ts (+9 -4)",
+        "packages/vitest/src/runtime/runner/shrink-attempt.ts (+2 -2)",
+        "packages/vitest/src/runtime/runner/shrink.ts (+188 -54)",
+        "packages/vitest/src/runtime/runner/types.ts (+2 -2)"
+      ],
+      "filesTotal": 28
+    },
+    {
+      "number": 12262,
+      "title": "perf(experimental): make the shrink search faster",
+      "url": "https://github.com/vitest-dev/vitest/pull/12262",
+      "author": "sheremet-va",
+      "mergedAt": "2026-12-16T09:29:00Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "The time of the shrink search grew with the square of the input size. A test that read 16,000 numbers needed 13 seconds of search for 5 runs. With this change, a step that does not run the test has a cost that does not depend on the input size, and the work after a run is only for the forks that changed.\n\n- Before: each step built the full candidate (a copy of all numbers), then made a text from all numbers of all forks and hashed it. Only then did the search know if the candidate ran before. Most steps end there, so most of the time went into copies and hashes of candidates that never ran.\n- Now: a step describes only its change, as a short list of segments (a slice of the current numbers, zeros, or one new number). The search calculates the key from the segments and from prefix hash tables that it makes one time for the current best input. It builds the numbers of a candidate only if the test runs.\n- After a run: the search compares each record of the run with the record of the same fork in the best input. A fork that the run read in the same way keeps its record, so the checks of the run, the key and the lists of parts need work only for the forks that changed. Before, each run made this work for all forks. A record that changed copies the prefix hash tables of the last record up to the first number that is different.\n\nThe search tries the same candidates in the same sequence. Local differential checks (not in the repo) gave the same records and the same run counts as befo\n…(truncated)",
+      "files": [
+        "packages/utils/src/random-tape.ts (+18 -0)",
+        "packages/vitest/src/runtime/runner/shrink-attempt.ts (+1 -1)",
+        "packages/vitest/src/runtime/runner/shrink.ts (+0 -870)",
+        "packages/vitest/src/runtime/runner/shrink/candidate.ts (+174 -0)",
+        "packages/vitest/src/runtime/runner/shrink/index.ts (+634 -0)",
+        "packages/vitest/src/runtime/runner/shrink/key.ts (+310 -0)",
+        "packages/vitest/src/runtime/runner/shrink/parts.ts (+308 -0)",
+        "packages/vitest/src/runtime/runner/shrink/records.ts (+169 -0)",
+        "test/e2e/test/config/random-draw.test.ts (+83 -0)",
+        "test/unit/test/random-tape.test.ts (+45 -2)"
+      ],
+      "filesTotal": 11
+    },
+    {
+      "number": 12318,
+      "title": "perf(experimental): resume shrinking from the last accepted draw",
+      "url": "https://github.com/vitest-dev/vitest/pull/12318",
+      "author": "sheremet-va",
+      "mergedAt": "2026-12-16T09:30:54Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Stacked on #12262.\n\nEach `random.draw` attempt used to regenerate the input and replay every accepted shrink step. Vitest can now reuse the last accepted value and context and try just the next step. The final replay still starts from the seed.\n\n[Fixed-length array case from #12258](https://github.com/vitest-dev/vitest/pull/12258#pullrequestreview-6366540653), seed `0`, median of 3 runs:\n\n| Length | Before | After | Accepted steps (before → after) |\n|---:|---:|---:|---:|\n| 100 | 116 ms | 40 ms | 109 → 109 |\n| 300 | 924 ms | 52 ms | 308 → 308 |\n| 1,000 | 10 s limit | 199 ms | 712 → 992 |\n| 3,000 | 10 s limit | 1.12 s | 408 → 2,945 |\n\nAll four now match `fc.assert`’s shrink path and counterexample for the same starting array.",
+      "files": [
+        "packages/utils/src/random-source.ts (+3 -1)",
+        "packages/utils/src/random-tape.ts (+61 -4)",
+        "packages/vitest/src/runtime/runner/shrink/index.ts (+12 -4)",
+        "docs/api/random.md (+3 -1)",
+        "docs/api/vi.md (+3 -2)",
+        "docs/guide/recipes/property-based-seed.md (+2 -0)",
+        "docs/guide/seeded-tests/glossary.md (+1 -1)",
+        "docs/guide/seeded-tests/kept-seeds.md (+4 -2)",
+        "docs/guide/seeded-tests/shrinking.md (+2 -0)",
+        "test/unit/test/random-tape.test.ts (+68 -0)"
+      ],
+      "filesTotal": 11
+    },
+    {
+      "number": 12284,
+      "title": "fix(cli): validate arguments in parseCLI (fix #12252)",
+      "url": "https://github.com/vitest-dev/vitest/pull/12284",
+      "author": "shawnrruss",
+      "mergedAt": "2026-12-16T09:31:29Z",
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Fixes #12252\n\n### Description\n\n`parseCLI` calls `cli.parse(arrayArgs, { run: false })`, which skips `cac`'s `runMatchedCommand()` and therefore never runs `checkUnknownOptions()`, `checkOptionValue()`, or `checkRequiredArgs()`. As a result, unknown flags (`vitest --not-a-real-option`), options missing required values (`vitest --pool`), and commands missing required arguments (`vitest init`) returned parsed options instead of throwing like the CLI.\n\nThis change runs those three checks on `cli.matchedCommand` when present after `cli.parse(...)`:\n- `allowUnknownOptions: true` still works because `createCLI(config)` passes the config to each command.\n- `--help` and `--version` still work without triggering validation because `cac` unsets `matchedCommand` for them.\n\n### Verification\n\n- Added a focused regression test in `test/unit/test/cli-test.test.ts` (fails on unpatched `main`, passes with fix)\n- `pnpm -C test/unit exec vitest run test/cli-test.test.ts test/exports.test.ts` — 6/6 files, 129 passed, 3 skipped (threads, forks, vmThreads)\n- `pnpm -C test/e2e exec vitest run test/cli-config.test.ts test/override.test.ts test/open-telemetry.test.ts test/conditions-cli.test.ts` — 4/4 files, 56 passed\n- `pnpm typecheck` — passed\n- `pnpm lint` — passed (`oxlint` 0 warnings/errors, `oxfmt --check` passed)\n\n*Note: AI tools were used to assist with code exploration, drafting, and review; the patch and test results were verified before submission.*",
+      "files": [
+        "packages/vitest/src/node/cli/cac.ts (+8 -1)",
+        "test/unit/test/cli-test.test.ts (+19 -0)"
+      ],
+      "filesTotal": 2
+    }
+  ],
+  "errors": [],
+  "excluded": {
+    "bots": {
+      "renovate[bot]": 2
+    }
+  }
+}

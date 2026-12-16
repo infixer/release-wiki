@@ -1,0 +1,120 @@
+{
+  "kind": "repo",
+  "repo": "microsoft/TypeScript",
+  "branch": "main",
+  "collectedAt": "2026-12-16T09:31:29Z",
+  "range": {
+    "from": "2026-12-11T21:37:40Z",
+    "to": "2026-12-16T09:31:29Z"
+  },
+  "maxPrs": 60,
+  "latest": {
+    "stable": {
+      "tag": "v7.0.2",
+      "publishedAt": "2026-08-20T18:09:49Z",
+      "url": "https://github.com/microsoft/TypeScript/releases/tag/v7.0.2"
+    },
+    "prerelease": {
+      "tag": "v7.1-rc",
+      "publishedAt": "2026-12-04T18:25:42Z",
+      "url": "https://github.com/microsoft/TypeScript/releases/tag/v7.1-rc"
+    }
+  },
+  "releasesInRange": [],
+  "prs": [
+    {
+      "number": 65957,
+      "title": "Make AI template mandatory for AIs",
+      "url": "https://github.com/microsoft/TypeScript/pull/65957",
+      "author": "RyanCavanaugh",
+      "mergedAt": "2026-12-14T17:21:08Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "other",
+      "release": "⏳ 未リリース",
+      "filesTotal": 2
+    },
+    {
+      "number": 65958,
+      "title": "Avoid setImmediate in vendored vscode-jsonrpc",
+      "url": "https://github.com/microsoft/TypeScript/pull/65958",
+      "author": "andrewbranch",
+      "mergedAt": "2026-12-14T19:40:22Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "vscode-jsonrpc uses `setImmediate` to yield to the event loop quite a bit, which costs quite a bit per request:\n\n| Benchmark (async client, median) | Before | After | Speedup | Sync (reference) |\n|---|---|---|---|---|\n| `getSymbolAtPosition`, single request | 68.1 µs | 21.2 µs | 3.2× | ~12 µs |\n| `getSymbolAtPosition`, 10,160 sequential awaits | 731 ms | 279 ms | 2.6× | ~158 ms |\n| `getSymbolAtPosition`, 10,160 batched | 23.6 ms | 23.9 ms | 1.0× | 22.6 ms |\n| 128 dependent sequential requests | 9.35 ms | 3.55 ms | 2.6× | ~2.0 ms |\n\n<sub>macOS, Node 24.22; `test/async/api.bench.ts` and `test/api-comparison.bench.ts`.</sub>\n\nThe tradeoff here is that a chunk of messages received will all be processed synchronously together, whereas previously, each message waited for its own event-loop turn, allowing timers or other I/O to interrupt processing of incoming messages. I think minimizing the overhead and processing received messages together, as quickly as possible, makes sense for our use case, since a flood of received messages had to have been triggered by API calls, and getting the results in can probably be considered the highest priority work.\n\nI'm patching our vendored copy of vscode-jsonrpc because I want to make a minimal change in hopes of landing this before 7.1. But it suggests we should rethink our decision to vendor this library in rather than write our own client tailored to our use case.\n\nThe second commit is a small drive-by optimization that saves another 3us per \n…(truncated)",
+      "files": [
+        "Herebyfile.mjs (+5 -2)",
+        "packages/typescript/patches/vscode-jsonrpc.patch (+51 -0)",
+        "packages/typescript/vendor/vscode-jsonrpc/lib/common/connection.js (+2 -1)",
+        "packages/typescript/vendor/vscode-jsonrpc/lib/common/messageWriter.js (+7 -2)",
+        "packages/typescript/vendor/vscode-jsonrpc/lib/common/semaphore.js (+1 -1)"
+      ],
+      "filesTotal": 5
+    },
+    {
+      "number": 64821,
+      "title": "Clear auto-import specifier cache when module specifier preferences change",
+      "url": "https://github.com/microsoft/TypeScript/pull/64821",
+      "author": "lsh4711",
+      "mergedAt": "2026-12-15T00:16:33Z",
+      "labels": [
+        "For Backlog Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Fixes #64820\n\n`Registry.specifierCache` was only cleared when `autoImportSpecifierExcludeRegexes` changed, so a change to `importModuleSpecifierPreference` or `importModuleSpecifierEnding` kept returning specifiers computed with the old preferences for files that were already open.\n\nThis compares all preferences returned by `ModuleSpecifierPreferences()` (the ones passed to `GetModuleSpecifier`) through a new `modulespecifiers.UserPreferences.Equal`, and clears the cache only when they differ.\n\nAdded `TestUserPreferencesEqual`, and `TestAutoImportModuleSpecifierAfterUserPreferenceChange`, which changes `autoImportSpecifierExcludeRegexes`, `importModuleSpecifierEnding` and `importModuleSpecifierPreference` one at a time on an open file and checks the auto-import specifier after each change.",
+      "files": [
+        "tsc/internal/ls/autoimport/registry.go (+1 -1)",
+        "tsc/internal/lsp/server_completion_test.go (+64 -0)",
+        "tsc/internal/modulespecifiers/specifiers_test.go (+66 -0)",
+        "tsc/internal/modulespecifiers/types.go (+6 -0)"
+      ],
+      "filesTotal": 4
+    },
+    {
+      "number": 65968,
+      "title": "Fix stale resolution after editing a dynamic import in backticks",
+      "url": "https://github.com/microsoft/TypeScript/pull/65968",
+      "author": "viktortnk",
+      "mergedAt": "2026-12-15T21:34:50Z",
+      "labels": [
+        "For Backlog Bug"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Fixes #65966\n\nThis is an automated PR authored by **Codex** using **GPT-6.3 Astra** (reasoning level xhigh).\n\n## Motivation & Guidance\n\n**Motivation**: I filed this issue after investigating why a reference disappeared when a dynamic import path changed in a downstream tool.\n\n**Guidance**: I asked Codex to trace the cause, work through the design with other agents and get an independent final review. I didn't prescribe an implementation.\n\n## Analysis\n\nWhen deciding whether to reuse a program, `equalModuleSpecifiers` compared text only for ordinary string literals. It treated ``import(`./v1`)`` and ``import(`./v2`)`` as equivalent because both arguments were no-substitution template literals.\n\nResolutions are keyed by module name and resolution mode. The reused program still had an entry for `./v1`, but none for `./v2`, even though `v2.ts` was already in the project. That caused TS2307 in watch mode and left Go to Definition without a target in the editor.\n\n## Fix\n\nUse one `equalModuleNames` helper to compare kind and text for imports and module augmentations. This preserves the existing augmentation check. The parser collects only string literals and no-substitution templates as imports, so a separate `IsStringLiteralLike` guard would be redundant.\n\n`TestUpdateProgramDynamicImportTemplate` verifies that adding `void` still allows reuse, changing the path prevents it, and the new import resolves to `v2.ts`. It failed before the fix and passes now.\n\nReplaying the edit in watch \n…(truncated)",
+      "files": [
+        "tsc/internal/compiler/program.go (+3 -7)",
+        "tsc/internal/compiler/program_test.go (+31 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 65971,
+      "title": "Only use cached ATA typings for names that were inferred",
+      "url": "https://github.com/microsoft/TypeScript/pull/65971",
+      "author": "navya9singh",
+      "mergedAt": "2026-12-16T05:39:54Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "### Problem\nIn VS with the native TS preview, setInterval in a browser-only TS file (inferred project, no Node imports) returns NodeJS.Timeout instead of\number, causing TS2322 ([AB#3064799](https://devdiv.visualstudio.com/DevDiv/_workitems/edit/3064799)).\n\n`DiscoverTypings` adds cached typing locations with `inferredTypings[name] == \"\"`. A missing key also returns `\"\"`, so every typing in the global ATA cache (here `@types/node`) is added to every inferred project. Strada checks `inferredTypings.get(name) === false`, i.e. only names that were inferred.\n\n### Solution\nCheck that the name is present in `inferredTypings` before using its cached location, matching Strada.\n\n### Validation\n- Added a `DiscoverTypings` test that fails before the fix and passes after; `go test ./internal/project/...` passes.\n- VS with a cache containing `@types/node`, reporter's project:\n\nBefore (TS2322, `NodeJS.Timeout`):\n\nAfter (`number`, no errors):\n\nA file that does `import * as fs from \"fs\"` still gets `@types/node` (`NodeJS.Timeout`), as in Strada:",
+      "files": [
+        "tsc/internal/project/ata/discovertypings.go (+1 -1)",
+        "tsc/internal/project/ata/discovertypings_test.go (+32 -0)"
+      ],
+      "filesTotal": 2
+    }
+  ],
+  "errors": []
+}
