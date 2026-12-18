@@ -1,0 +1,190 @@
+{
+  "kind": "repo",
+  "repo": "microsoft/TypeScript",
+  "branch": "main",
+  "collectedAt": "2026-12-18T00:45:40Z",
+  "range": {
+    "from": "2026-12-16T05:39:54Z",
+    "to": "2026-12-18T00:45:40Z"
+  },
+  "maxPrs": 60,
+  "latest": {
+    "stable": {
+      "tag": "v7.1.2",
+      "publishedAt": "2026-12-17T21:13:38Z",
+      "url": "https://github.com/microsoft/TypeScript/releases/tag/v7.1.2"
+    },
+    "prerelease": null
+  },
+  "releasesInRange": [
+    {
+      "tag": "v7.1.2",
+      "name": "TypeScript 7.1.2",
+      "publishedAt": "2026-12-17T21:13:38Z",
+      "url": "https://github.com/microsoft/TypeScript/releases/tag/v7.1.2",
+      "prerelease": false,
+      "body": "Downloads are available on [npm](https://www.npmjs.com/package/typescript/v/7.1.2)."
+    },
+    {
+      "tag": "vscode-typescript/v1.1.0",
+      "name": "vscode-typescript/v1.1.0",
+      "publishedAt": "2026-12-17T22:49:26Z",
+      "url": "https://github.com/microsoft/TypeScript/releases/tag/vscode-typescript/v1.1.0",
+      "prerelease": false,
+      "body": "Bundles TypeScript 7.1.2 from commit 936387e23bdb49cda89ab1bd81b8e04b2a7eb077."
+    }
+  ],
+  "prs": [
+    {
+      "number": 65977,
+      "title": "Fetch bundled TypeScript tarballs from GitHub Releases",
+      "url": "https://github.com/microsoft/TypeScript/pull/65977",
+      "author": "jakebailey",
+      "mergedAt": "2026-12-16T21:07:21Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "We publish our tarballs directly as GH releases. Use these as inputs for the release publish of the VS Code extension, so they don't have to go through the registry + delays.\n\nUpdating the metadata is:\n\n```\nhereby vscode-typescript:update-bundled-typescript --typeScriptVersion 7.2.0\n```",
+      "files": [
+        "Herebyfile.mjs (+172 -68)",
+        "package-lock.json (+0 -377)",
+        "packages/typescript/src/ast/factory.generated.ts (+1 -1)",
+        "packages/vscode-typescript/bundled-typescript.json (+13 -0)",
+        "packages/vscode-typescript/package.json (+0 -1)",
+        "tools/pipelines/vscode-typescript-build.yml (+1 -0)",
+        "tools/scripts/tsc/generate-ts-ast.ts (+1 -1)"
+      ],
+      "filesTotal": 7
+    },
+    {
+      "number": 65979,
+      "title": "Mark function body folding ranges as \"implementation\" for Visual Studio",
+      "url": "https://github.com/microsoft/TypeScript/pull/65979",
+      "author": "navya9singh",
+      "mergedAt": "2026-12-16T22:52:54Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "### Problem\nIn VS with the native TS preview, Edit > Outlining > Collapse to Definitions (Ctrl+M, Ctrl+O) collapses nothing ([AB#3061506](https://devdiv.visualstudio.com/DevDiv/_workitems/edit/3061506)).\n\nVS collapses only folding ranges of kind `\"implementation\"`. Strada's `functionSpan` set `autoCollapse` on non-arrow function bodies, which the VS client mapped to that kind. The native `functionSpan` never sets a kind.\n\n### Solution\nIn `functionSpan`, set kind `\"implementation\"` on non-arrow function bodies when the client sends `_vs_supportsVisualStudioExtensions`, matching Strada. Other clients are unaffected.\n\n### Validation\n- Added fourslash tests: with VS capabilities, constructor/method/getter/function declaration/function expression bodies get the kind and arrow functions don't (fails before the fix); without VS capabilities, no kinds. `go test ./internal/ls/... ./internal/lsp/... ./internal/fourslash/...` passes.\n- VS, reporter's code, after Collapse to Definitions:\n\nBefore (nothing collapsed):\n\nAfter (constructor, start and stop collapsed; the `window.onload` arrow stays expanded, as in Strada):",
+      "files": [
+        "tsc/internal/ls/folding.go (+10 -1)",
+        "tsc/internal/fourslash/tests/getOutliningSpansImplementationKindVS_test.go (+56 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 65973,
+      "title": "Poison WasmTransport when a reactor export throws",
+      "url": "https://github.com/microsoft/TypeScript/pull/65973",
+      "author": "jakebailey",
+      "mergedAt": "2026-12-17T01:00:05Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "When a host exception or WebAssembly trap unwinds through a Go `wasip1` reactor export (such as a `RangeError` stack overflow in Safari Web Workers), the Go runtime is left in an inconsistent state and cannot be re-entered safely.\n\nPreviously, WasmTransport remained open after an export threw, so subsequent cleanup calls like `snapshot.dispose()` and `api.close()` re-entered `receive_message()` and `close_session()`, causing Go goroutine deadlocks and panics that masked the original exception.\n\nMark both the transport and its reactor exports as poisoned whenever an export call throws, aborting pending request frames and preventing any further calls into the dead reactor.",
+      "files": [
+        "packages/typescript/src/wasm/transport.ts (+107 -15)",
+        "packages/typescript/test/sync/wasm.test.ts (+147 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 65950,
+      "title": "Fix reference order dependence in variance computation",
+      "url": "https://github.com/microsoft/TypeScript/pull/65950",
+      "author": "ahejlsberg",
+      "mergedAt": "2026-12-17T14:48:17Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "This PR removes a reference order dependence related to variance computation for types with multiple circularities. See analysis [here](https://github.com/microsoft/TypeScript/issues/65886#issuecomment-7661068488).\n\nFixes #65886.",
+      "files": [
+        "packages/typescript/enums/objectFlags.d.ts (+1 -0)",
+        "packages/typescript/enums/objectFlags.js (+1 -0)",
+        "tsc/internal/api/enum_values_generated.go (+1 -0)",
+        "tsc/internal/checker/checker.go (+10 -9)",
+        "tsc/internal/checker/relater.go (+46 -9)",
+        "tsc/internal/checker/types.go (+3 -0)",
+        "tsc/internal/checker/utilities.go (+14 -0)",
+        "tsc/testdata/baselines/reference/compiler/circularVariance3.errors.txt (+59 -0)",
+        "tsc/testdata/baselines/reference/compiler/circularVariance3.symbols (+193 -0)",
+        "tsc/testdata/baselines/reference/compiler/circularVariance3.types (+110 -0)"
+      ],
+      "filesTotal": 36
+    },
+    {
+      "number": 65652,
+      "title": "Fix crash locating a content mapper option diagnostic inherited through extends",
+      "url": "https://github.com/microsoft/TypeScript/pull/65652",
+      "author": "benpsnyder",
+      "mergedAt": "2026-12-17T17:33:33Z",
+      "labels": [
+        "For Milestone Bug"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Fixes #65651\n\n## Analysis\n\n`GetContentMapperOptionDiagnosticLocation` looks for the `contentMappers` syntax only in the project's own config file. When the entry is inherited through `extends`, that file has no `contentMappers` property:\n\n```jsonc\n// tsconfig.base.json\n{ \"contentMappers\": [{ \"package\": \"fake-mapper\", \"extensions\": [\".fake\"], \"options\": { \"a\": 1 } }] }\n// tsconfig.json\n{ \"extends\": \"./tsconfig.base.json\" }\n```\n\nso `getContentMapperSyntax` returns nil for both the mapper and its `options`. When the mapper answers `openProject` with an option diagnostic whose path is not empty (here `[\"a\"]`), the walk over the path calls `ast.IsObjectLiteralExpression(nil)` (or `ast.IsArrayLiteralExpression(nil)` for an index segment) and `tsc --runExternalCode` panics. With an empty path nothing is dereferenced, and the diagnostic already had no location.\n\n## Fix\n\nThe existing `node == nil` check now runs before the path walk. An option diagnostic for an entry inherited through `extends` is reported without a location (`error fake1: Option 'a' must be a string.` for the example above), the way `createCompilerOptionsDiagnostic` in `program.go` reports other program-time config errors whose syntax is in an extended config. A `contentMappers` entry the project's own `tsconfig.json` declares still gets its location there. Better locations for diagnostics from extended configs are left for a change that covers all program diagnostics.\n\nTests:\n\n- `TestContentMapperOptionDiagnosticLoc\n…(truncated)",
+      "files": [
+        "tsc/internal/execute/tsctests/tsc_test.go (+23 -0)",
+        "tsc/internal/tsoptions/tsconfigparsing.go (+5 -3)",
+        "tsc/internal/tsoptions/tsconfigparsing_test.go (+150 -0)",
+        "tsc/testdata/baselines/reference/tsc/contentMapperOptionDiagnostics/mapper-option-diagnostic-from-extended-config-in-another-directory.js (+52 -0)"
+      ],
+      "filesTotal": 4
+    },
+    {
+      "number": 65991,
+      "title": "Expose CancellationToken on TypeScriptSDK in VS Code extension API",
+      "url": "https://github.com/microsoft/TypeScript/pull/65991",
+      "author": "andrewbranch",
+      "mergedAt": "2026-12-17T19:10:06Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Extension authors should have a way to subscribe to a user-initiated TS Server restart or version change so they can gracefully stop in-flight work.",
+      "files": [
+        "packages/typescript/src/vscode/extensionApi.ts (+10 -0)",
+        "packages/vscode-typescript/src/client.ts (+18 -3)",
+        "packages/vscode-typescript/src/session.ts (+6 -5)",
+        "packages/vscode-typescript/src/tsdkPackage.ts (+8 -0)"
+      ],
+      "filesTotal": 4
+    },
+    {
+      "number": 65995,
+      "title": "Bump vscode-typescript to 7.1.2",
+      "url": "https://github.com/microsoft/TypeScript/pull/65995",
+      "author": "jakebailey",
+      "mergedAt": "2026-12-17T22:10:42Z",
+      "labels": [
+        "Author: Team",
+        "For Uncommitted Bug"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Plus bump to `1.1.0` so we auto publish.",
+      "files": [
+        "package-lock.json (+1 -1)",
+        "packages/vscode-typescript/bundled-typescript.json (+9 -9)",
+        "packages/vscode-typescript/package.json (+1 -1)"
+      ],
+      "filesTotal": 3
+    }
+  ],
+  "errors": []
+}

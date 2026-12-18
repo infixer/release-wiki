@@ -1,0 +1,117 @@
+{
+  "kind": "repo",
+  "repo": "vitest-dev/vitest",
+  "branch": "main",
+  "collectedAt": "2026-12-18T00:45:40Z",
+  "range": {
+    "from": "2026-12-16T09:31:29Z",
+    "to": "2026-12-18T00:45:40Z"
+  },
+  "maxPrs": 60,
+  "latest": {
+    "stable": {
+      "tag": "v5.1.2",
+      "publishedAt": "2026-11-25T11:42:58Z",
+      "url": "https://github.com/vitest-dev/vitest/releases/tag/v5.1.2"
+    },
+    "prerelease": {
+      "tag": "v5.2.0-beta.3",
+      "publishedAt": "2026-12-16T10:16:04Z",
+      "url": "https://github.com/vitest-dev/vitest/releases/tag/v5.2.0-beta.3"
+    }
+  },
+  "releasesInRange": [
+    {
+      "tag": "v5.2.0-beta.3",
+      "name": "v5.2.0-beta.3",
+      "publishedAt": "2026-12-16T10:16:04Z",
+      "url": "https://github.com/vitest-dev/vitest/releases/tag/v5.2.0-beta.3",
+      "prerelease": true
+    }
+  ],
+  "prs": [
+    {
+      "number": 12266,
+      "title": "fix(pool): don't recycle vm workers for garbage (fix #12075)",
+      "url": "https://github.com/vitest-dev/vitest/pull/12266",
+      "author": "maschwenk",
+      "mergedAt": "2026-12-16T09:54:13Z",
+      "hint": "fix",
+      "release": "📦 v5.2.0-beta.3",
+      "body": "`vmThreads`/`vmForks` check pre-GC `heapUsed` against `vmMemoryLimit`, so workers recycle over garbage and redo setup like jsdom (fixes #12075). pools send the limit on `start`. at or over it, workers run `vm.measureMemory({ execution: 'eager' })` for a full GC and re-read `heapUsed`. if the next file goes over after GC left less than half free, the worker skips GC and recycles instead of collecting every file. toggling `--expose-gc` at runtime races between `vmThreads` workers since V8 flags are process-wide. non-vm pools are unaffected\n\non #12075, `vmForks` jsdom drops 10.80s → 4.90s (200 files, 300-module dep, 2 workers, `vmMemoryLimit: '200MB'`, median of 3 runs, M5 Max, Node 26.14.0). `vmForks` peak memory rises 7-8% (both workers stay alive). added e2e tests for reuse after GC and live-heap recycling in both pools, plus 12 over-limit files on 4 `vmThreads` workers (hung with a runtime `--expose-gc` toggle)\n\n| pool, environment | workers | wall | cpu | peak memory |\n|---|---|---|---|---|\n| `vmThreads`, jsdom | 34 → 2 | 12.18s → 6.36s | 26.4s → 14.5s | -1% |\n| `vmForks`, jsdom | 34 → 2 | 10.80s → 4.90s | 27.8s → 13.1s | +8% |\n| `vmThreads`, node | 27 → 2 | 5.37s → 5.24s | 15.0s → 14.2s | +1% |\n| `vmForks`, node | 27 → 2 | 7.50s → 5.67s | 17.9s → 14.9s | +7.5% |\n\ndrafted with an AI agent, reviewed by me",
+      "files": [
+        "packages/vitest/src/node/pools/pool.ts (+1 -1)",
+        "packages/vitest/src/node/pools/poolRunner.ts (+2 -1)",
+        "packages/vitest/src/node/pools/types.ts (+1 -1)",
+        "packages/vitest/src/runtime/workers/init.ts (+47 -4)",
+        "test/e2e/test/vm-threads.test.ts (+89 -0)"
+      ],
+      "filesTotal": 5
+    },
+    {
+      "number": 12260,
+      "title": "feat(coverage): support Modified Condition/Decision Coverage",
+      "url": "https://github.com/vitest-dev/vitest/pull/12260",
+      "author": "AriPerkkio",
+      "mergedAt": "2026-12-16T17:35:50Z",
+      "labels": [
+        "cr-tracked"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "- Closes https://github.com/vitest-dev/vitest/issues/11617\n- Requires https://github.com/vitest-dev/istanbuljs/pull/41\n\nAdds opt-in modified condition/decision coverage (MC/DC) to `@vitest/coverage-istanbul`. Actual implementation is on https://github.com/vitest-dev/istanbuljs/pull/41 side.\n\n```ts\nimport { defineConfig } from 'vitest/config'\n\nexport default defineConfig({\n  test: {\n    coverage: {\n      provider: 'istanbul',\n      mcdc: true,\n    },\n  },\n})\n```",
+      "files": [
+        "packages/coverage-istanbul/package.json (+2 -2)",
+        "packages/coverage-istanbul/src/base.ts (+7 -3)",
+        "packages/coverage-istanbul/src/provider.ts (+2 -0)",
+        "packages/coverage-v8/src/provider.ts (+8 -0)",
+        "packages/vitest/src/defaults.ts (+2 -0)",
+        "packages/vitest/src/node/cache/fsModuleCache.ts (+2 -1)",
+        "packages/vitest/src/node/cli/cli-config.ts (+16 -2)",
+        "packages/vitest/src/node/coverage.ts (+28 -12)",
+        "packages/vitest/src/node/types/coverage.ts (+22 -3)",
+        "pnpm-lock.yaml (+35 -32)"
+      ],
+      "filesTotal": 25
+    },
+    {
+      "number": 12332,
+      "title": "docs(coverage): document single-file html report",
+      "url": "https://github.com/vitest-dev/vitest/pull/12332",
+      "author": "AriPerkkio",
+      "mergedAt": "2026-12-17T11:58:16Z",
+      "hint": "other",
+      "release": "⏳ 未リリース",
+      "filesTotal": 1
+    },
+    {
+      "number": 12335,
+      "title": "feat: promote preParse out of experimental",
+      "url": "https://github.com/vitest-dev/vitest/pull/12335",
+      "author": "sheremet-va",
+      "mergedAt": "2026-12-17T17:12:59Z",
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "Moves `experimental.preParse` to the top-level root-only `preParse` option (`--preParse`). `experimental.preParse` still works but is deprecated and prints a warning.",
+      "files": [
+        "packages/vitest/src/node/cli/cli-config.ts (+5 -4)",
+        "packages/vitest/src/node/config/resolveConfig.ts (+6 -0)",
+        "packages/vitest/src/node/core.ts (+1 -1)",
+        "packages/vitest/src/node/types/config.ts (+11 -2)",
+        "docs/.vitepress/config.ts (+4 -0)",
+        "docs/api/advanced/test-specification.md (+1 -1)",
+        "docs/config/experimental.md (+0 -34)",
+        "docs/config/preparse.md (+39 -0)",
+        "docs/guide/cli-generated.md (+7 -7)",
+        "docs/guide/filtering.md (+2 -2)"
+      ],
+      "filesTotal": 13
+    }
+  ],
+  "errors": [],
+  "excluded": {
+    "bots": {
+      "vitest-release-bot[bot]": 1
+    }
+  }
+}

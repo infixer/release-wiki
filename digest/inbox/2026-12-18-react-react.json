@@ -1,0 +1,43 @@
+{
+  "kind": "repo",
+  "repo": "react/react",
+  "branch": "main",
+  "collectedAt": "2026-12-18T00:45:40Z",
+  "range": {
+    "from": "2026-12-16T05:08:23Z",
+    "to": "2026-12-18T00:45:40Z"
+  },
+  "maxPrs": 60,
+  "latest": {
+    "stable": {
+      "tag": "v19.3.1",
+      "publishedAt": "2026-10-14T17:06:15Z",
+      "url": "https://github.com/react/react/releases/tag/v19.3.1"
+    },
+    "prerelease": null
+  },
+  "releasesInRange": [],
+  "prs": [
+    {
+      "number": 38723,
+      "title": "[DevTools] Migrate off `unstable_getCacheForType` and `unstable_useCacheRefresh`",
+      "url": "https://github.com/react/react/pull/38723",
+      "author": "acdlite",
+      "mergedAt": "2026-12-16T23:17:30Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "DevTools was the last place outside tests using `unstable_getCacheForType` and `unstable_useCacheRefresh` on the client. Both caches can live in DevTools instead.\n\nThe inspected element cache is now a `WeakMap` in state. Refreshing replaces the map; when polling already received full element data from the backend, we seed the new map with that entry so we don't ask the backend for it again.\n\nThere's one subtlety: if an element is already selected when DevTools opens, the first render can suspend before `useState` commits. We keep the initial map per store until mount so retries reuse the in-flight request instead of starting a new one.\n\nThe GitHub issue search cache lives on the `ErrorBoundary` instance that already sits above the `Suspense` boundary waiting for search results.",
+      "files": [
+        "packages/react-devtools-shared/src/devtools/views/Components/InspectedElementContext.js (+35 -7)",
+        "packages/react-devtools-shared/src/devtools/views/Components/InspectedElementErrorBoundary.js (+4 -8)",
+        "packages/react-devtools-shared/src/devtools/views/Components/InspectedElementErrorsAndWarningsTree.js (+3 -5)",
+        "packages/react-devtools-shared/src/devtools/views/ErrorBoundary/ErrorBoundary.js (+3 -0)",
+        "packages/react-devtools-shared/src/devtools/views/ErrorBoundary/SuspendingErrorView.js (+4 -1)",
+        "packages/react-devtools-shared/src/devtools/views/ErrorBoundary/cache.js (+5 -12)",
+        "packages/react-devtools-shared/src/inspectedElementCache.js (+16 -38)"
+      ],
+      "filesTotal": 7
+    }
+  ],
+  "errors": []
+}

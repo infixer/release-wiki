@@ -1,0 +1,567 @@
+{
+  "kind": "repo",
+  "repo": "adobe/react-spectrum",
+  "branch": "main",
+  "collectedAt": "2026-12-18T00:45:40Z",
+  "range": {
+    "from": "2026-12-16T04:09:31Z",
+    "to": "2026-12-18T00:45:40Z"
+  },
+  "maxPrs": 60,
+  "latest": {
+    "stable": {
+      "tag": "react-aria-components@1.23.0",
+      "publishedAt": "2026-12-02T17:20:59Z",
+      "url": "https://github.com/adobe/react-spectrum/releases/tag/react-aria-components%401.23.0"
+    },
+    "prerelease": null
+  },
+  "releasesInRange": [],
+  "prs": [
+    {
+      "number": 10783,
+      "title": "fix: unmount overlays when their exit animation is cancelled",
+      "url": "https://github.com/adobe/react-spectrum/pull/10783",
+      "author": "pete-woods",
+      "mergedAt": "2026-12-16T16:38:11Z",
+      "labels": [
+        "ready for review"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Closes #10772\n\n## Summary\n\n**Intent:** an overlay (Modal, Popover) should unmount once its exit animations settle, whether they finish or are cancelled. That is how it behaved in 3.52, and #9772 fixed it for #8786.\n\n**Root cause:** #10674 changed `useAnimation` in `packages/react-aria/src/utils/animation.ts` from `Promise.allSettled` back to `Promise.all(...).catch(() => {})`, so it could also wait on the new `onEnter`/`onExit` promises. Cancelling an animation rejects its `finished` promise, so `Promise.all` rejects, the `.catch` swallows it, and `onEnd` never runs. The overlay stays in the `exiting` state and never unmounts.\n\n**Fix:** go back to `Promise.allSettled` over the start promise plus the animations' `finished` promises, and add a short comment so it doesn't regress again. The `isActiveRef` guard and the `onEnter`/`onExit` support from #10674 stay as they are. With this change a rejected `onEnter`/`onExit` promise also ends the animation instead of leaving the element stuck. None of the current callers (the Modal and the Sheet) ever reject.\n\n**Interrupted runs:** settling on cancellation means a run can now end after it was interrupted. For example: close (exit 1 starts with a pending `onExit` promise), reopen, close again (exit 2). If exit 1's promise resolves first, it unmounts the overlay before exit 2 has finished. Before #10674 an effect cleanup prevented this. Restoring that cleanup isn't safe with the `isActiveRef` guard: StrictMode runs the effect, cleans i\n…(truncated)",
+      "files": [
+        "packages/react-aria/src/utils/animation.ts (+12 -4)",
+        "packages/react-aria-components/test/Dialog.test.js (+19 -0)",
+        "packages/react-aria/test/utils/animation.test.tsx (+87 -0)"
+      ],
+      "filesTotal": 3
+    },
+    {
+      "number": 10841,
+      "title": "fix: stop CalendarYearPicker from looping at year 9999",
+      "url": "https://github.com/adobe/react-spectrum/pull/10841",
+      "author": "mangeshraut712",
+      "mergedAt": "2026-12-16T16:44:42Z",
+      "labels": [
+        "ready for review"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Closes #10839\n\n## Summary\n\n`CalendarYearPicker` can hang when Gregorian dates reach year 9999: adding a year clamps to the same year, so the year-building loop never finishes. Stop after including that final year once when the next step stays in the same year. An explicit mid-year `maxValue` still supplies the last option's date; the default centered window is unchanged.\n\nAt `16b3f43`, resolved the conflict with `main` at `399190c` by retaining both the approved regression and upstream timezone tests in `Calendar.test.js`. The approved production implementation is unchanged from `2a5f430`. The effective diff remains two files. The secondary range-window changes remain backed out as requested.\n\n## 📝 Test Instructions\n\nValidation used Node 24.22.3 and the repository's Yarn 4.18.0 with an immutable install.\n\n- `yarn test --maxWorkers=2`: 397 suites passed and one failed; 8,532 tests passed, 16 skipped and two Select tests timed out. All 262 snapshots passed. Both affected Select cases subsequently passed on the untouched base and on the fixed tree, and a separate run of the entire Select suite passed all 38 tests. The initial full run is therefore not described as green.\n- `yarn test:ssr`: the first run had one Table timeout and 74 passing tests; the repeated full SSR run passed all 61 suites / 75 tests.\n- `yarn lint` passed: repository formatting, type checking, oxlint, package lint and Yarn constraints.\n- The regression still detects the original bug: with only the original p\n…(truncated)",
+      "files": [
+        "packages/react-aria/src/calendar/useCalendarYearPicker.ts (+8 -1)",
+        "packages/react-aria-components/test/Calendar.test.js (+74 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 10753,
+      "title": "fix: show the focus ring when the modality changes right after focus",
+      "url": "https://github.com/adobe/react-spectrum/pull/10753",
+      "author": "maricastroc",
+      "mergedAt": "2026-12-16T16:55:22Z",
+      "labels": [
+        "ready for review"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Closes #10751\n\n## Summary\n\n**Intent:** when focus is moved programmatically and `setInteractionModality('keyboard')` is called to \"show the focus ring so the user knows where focus went\", the newly focused element should get its focus ring. Today it doesn't. Clicking the label of a `Select`, `Slider` or `TokenField` (or of a `ComboBox` whose label isn't a native `<label>`) focuses the control without `data-focus-visible`, and so does submitting an invalid form with the mouse.\n\n**Root cause:** #9456 made `useFocusRing` subscribe to modality changes only while the element is focused (`enabled: isFocused`). The subscription is added in an effect, after the re-render triggered by the focus event, so there's a gap between the focus event and the subscription. For a click on a Select's label:\n\n1. `pointerdown` sets the modality to `pointer`.\n2. `focus()` fires the focus event. `onFocusChange` reads `isFocusVisible()`, which is `false`, and schedules a re-render.\n3. `setInteractionModality('keyboard')` runs in the same handler and notifies the change handlers, but the trigger's handler isn't registered yet.\n4. The effect registers the handler after the modality already changed, so `isFocusVisible` stays `false` until the next modality change.\n\nLogging `changeHandlers` on `main` for a minimal `useFocusRing` example with the same click handler shows the order: `pointer` (0 focus ring handlers), `focusin`, `keyboard` (0 focus ring handlers), and only then the subscription. Reverting ju\n…(truncated)",
+      "files": [
+        "packages/react-aria/src/focus/useFocusRing.ts (+8 -1)",
+        "packages/react-aria-components/test/Form.browser.test.tsx (+45 -0)",
+        "packages/react-aria-components/test/Select.test.js (+12 -0)",
+        "packages/react-aria-components/test/Slider.test.js (+10 -0)"
+      ],
+      "filesTotal": 4
+    },
+    {
+      "number": 10437,
+      "title": "fix: Scroll GridList to focused drop indicators",
+      "url": "https://github.com/adobe/react-spectrum/pull/10437",
+      "author": "mvanhorn",
+      "mergedAt": "2026-12-16T17:07:09Z",
+      "labels": [
+        "ready for review",
+        "RAC",
+        "GridList"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Closes #6492\n\n## ✅ Pull Request Checklist:\n\n- [ ] Included link to corresponding [React Spectrum GitHub Issue](https://github.com/adobe/react-spectrum/issues).\n- [x] Added/updated unit tests and storybook for this change (for new code or code which already has tests).\n- [x] Filled out test instructions.\n- [x] Updated documentation (if it already exists for this component).\n- [ ] Looked at the Accessibility Practices for this feature - [Aria Practices](https://www.w3.org/WAI/ARIA/apg/)\n\n## 📝 Test Instructions:\n\nGive the rendered `GridListDropIndicator` row a relative default position so its visually hidden, absolutely positioned focus target is anchored at the indicator's location in the collection; follow the equivalent positioning pattern already used by `TreeDropIndicator`. Keep the change inside the existing render-props/default-style path so consumer-provided styles continue to compose normally and no new helper or API surface is introduced. Add a real-browser regression in the existing GridList browser suite because jsdom cannot validate native focus-driven scrolling: render a reorderable list taller than a constrained scrollport, start keyboard dragging, navigate to an initially off-screen drop target, and verify both focus and the scroll offset.\n\n## 🧢 Your Project:\n\nNot applicable to this change.",
+      "files": [
+        "packages/react-aria-components/src/GridList.tsx (+1 -0)",
+        "packages/react-aria-components/test/GridList.browser.test.tsx (+65 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 10995,
+      "title": "fix(Table): keep TableLoadMoreItem sentinel observable when scrolled horizontally",
+      "url": "https://github.com/adobe/react-spectrum/pull/10995",
+      "author": "costajohnt",
+      "mergedAt": "2026-12-16T17:10:12Z",
+      "labels": [
+        "ready for review",
+        "RAC",
+        "Table"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Closes #10986\n\n## Summary\n\n`TableLoadMoreItem` renders its sentinel as a 1x1px div at the start of the row. `useLoadMoreSentinel` observes it with a `rootMargin` of one container width, so once a wide table is scrolled right by more than that, the sentinel can't intersect the scroll container any more and `onLoadMore` stops firing until the user scrolls back left.\n\nThis makes the sentinel `width: '100%'` so it spans the row, and in non-virtualized tables gives its cell `colSpan={numColumns}` so 100% covers every column (the loading row already uses the same `colSpan`). In virtualized tables `TableLayout` already sizes the loader row to the full table width, so only the div width changes there. Height stays at 1px, so vertical behavior and the empty state are unchanged. A percentage-width child counts as zero when the browser sizes table columns, so the spanning cell can't widen any column.\n\nI went with the approach from my comment on the issue. Tree, GridList, ListBox and Menu have their own 1px sentinels and might have the same problem when scrolled horizontally; I left them alone to keep this PR to the reported bug.\n\n## 📝 Test Instructions\n\n- Manual check in Storybook (`yarn start`, React Aria Components / Table):\n  1. Open \"onLoadMore table, scrolled horizontally\". The line above the table reads \"Pages loaded by onLoadMore: 1, rows loaded: 40\".\n  2. Scroll the table all the way to the right, then all the way down.\n  3. With the fix, another 20 rows load each time you reac\n…(truncated)",
+      "files": [
+        "packages/react-aria-components/src/Table.tsx (+5 -2)",
+        "packages/react-aria-components/stories/Table.stories.tsx (+95 -0)",
+        "packages/react-aria-components/test/Table.browser.test.tsx (+84 -0)",
+        "packages/react-aria-components/test/Table.test.js (+7 -0)"
+      ],
+      "filesTotal": 4
+    },
+    {
+      "number": 10994,
+      "title": "fix(combobox): open menu when initially-empty async items load",
+      "url": "https://github.com/adobe/react-spectrum/pull/10994",
+      "author": "bellussi1",
+      "mergedAt": "2026-12-16T17:15:02Z",
+      "labels": [
+        "ready for review"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Closes https://github.com/adobe/react-spectrum/issues/2333\n\n## Summary\n\n**Problem and intent:** When an async ComboBox starts with an empty collection (e.g. an empty search string returns `[]`) and does not set `allowsEmptyCollection`, typing the first character fails to open the menu once async results arrive. In `useComboBoxState`, `closedDueToEmpty` (introduced in #9823) was only set when closing an *already-open* menu (`triggerState.isOpen && filteredCollection.size === 0`). On the first keystroke from a closed empty state (`!triggerState.isOpen`), `open(null, 'input')` is skipped while results are pending and `lastValue` updates to `inputValue`; on the later render when items arrive, `inputValue === lastValue` and `closedDueToEmpty.current` is `false`, so the menu stays closed.\n\n**Implementation:**\n- In `packages/react-stately/src/combobox/useComboBoxState.ts`, when an input change occurs while focused and closed with `menuTrigger !== 'manual'`, if `filteredCollection.size === 0 && !allowsEmptyCollection`, set `closedDueToEmpty.current = true` so incoming async items open the menu cleanly on arrival.\n- Cleared `closedDueToEmpty.current` when opening due to `filteredCollection.size > 0 || allowsEmptyCollection`, when blurring (`setFocused(false)`, regardless of `shouldCloseOnBlur`/`isReadOnly`), when manually toggling the menu closed (`toggleMenu`), and when closing upon single-selection change (`displayValue !== lastValueRef.current`). (Explicit dismissals via `revert()`\n…(truncated)",
+      "files": [
+        "packages/@adobe/react-spectrum/stories/combobox/ComboBox.stories.tsx (+49 -0)",
+        "packages/react-aria-components/stories/ComboBox.stories.tsx (+54 -0)",
+        "packages/react-stately/src/combobox/useComboBoxState.ts (+14 -11)",
+        "packages/react-aria-components/test/ComboBox.test.js (+111 -0)",
+        "packages/react-stately/test/combobox/useComboBoxState.test.js (+63 -0)"
+      ],
+      "filesTotal": 5
+    },
+    {
+      "number": 10713,
+      "title": "fix: scroll the auto-focused item into view when rendered in StrictMode",
+      "url": "https://github.com/adobe/react-spectrum/pull/10713",
+      "author": "kttalley",
+      "mergedAt": "2026-12-16T17:16:53Z",
+      "labels": [
+        "ready for review"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Closes #10690\n\n## Summary\n\n**Intent:** when a ComboBox opens with the keyboard and focus moves to the first enabled option, that option should be scrolled into view, even when the disabled options above it fill the popover.\n\n**What I found:** focus does land on the right option (that was fixed for #9239), and the scroll is actually requested too. `useSelectableCollection` schedules it in a `requestAnimationFrame` from its \"scroll the focused element into view\" effect. The problem is the separate unmount cleanup that cancels that frame. The repro in the issue renders inside `<StrictMode>`, and in StrictMode React runs every effect's cleanup once and then runs the effects again right after mount. So the cleanup cancels the pending scroll. When the scroll effect runs the second time, `lastFocusedKey` already matches the focused key and `didAutoFocusRef` has been reset, so it doesn't schedule the scroll again. The option is focused but never scrolled to.\n\nI confirmed this in Chromium (vitest browser mode) with a copy of the issue's example. With a plain `createRoot` render, ArrowDown opens the list and it scrolls to \"Cat\". Wrapped in `<StrictMode>`, it stays at `scrollTop` 0. This looks like the same cause as the StrictMode report in #9132 (rolled into #9031).\n\n**The fix:** the rAF callback now clears `raf.current` when it runs, so `raf.current` is only set while a scroll is still pending. If the cleanup cancels a pending scroll, it sets `didAutoFocusRef.current = true` so the ne\n…(truncated)",
+      "files": [
+        "packages/react-aria-components/stories/ComboBox.stories.tsx (+39 -0)",
+        "packages/react-aria/src/selection/useSelectableCollection.ts (+5 -0)",
+        "packages/react-aria-components/test/ComboBox.test.js (+35 -0)"
+      ],
+      "filesTotal": 3
+    },
+    {
+      "number": 10517,
+      "title": "fix: align screen reader focus indicator with RAC Checkbox and Radio",
+      "url": "https://github.com/adobe/react-spectrum/pull/10517",
+      "author": "gonzoblasco",
+      "mergedAt": "2026-12-16T17:26:34Z",
+      "labels": [
+        "Checkbox",
+        "RadioGroup",
+        "needs testing",
+        "ready for review",
+        "RAC"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "## Why\n\nScreen readers draw their focus indicator around the native `<input>`, which in Checkbox and Radio lives inside `VisuallyHidden` and is collapsed to 1x1px. The indicator shows up as a tiny square in the corner instead of around the component.\n\n## What changed\n\nThe hidden input is anchored to the component's outer element with CSS anchor positioning, so its box matches the visible component. This is on by default: no new props, no consumer setup.\n\n- `hiddenInputAnchor.ts` declares the anchor on the host and positions the input over it. The name is a CSS custom property, `--react-aria-anchor-name`, so a consumer can override it from a class name.\n- `Checkbox.tsx`, `RadioGroup.tsx`: per-instance anchor name from `useId`.\n- Without anchor positioning support the declarations are inert and behavior is unchanged.\n\n## Testing\n\nSix real-browser layout tests (jsdom does no layout): input covers the component for Checkbox and Radio, per-instance anchoring, RTL, and the custom property override via class name and inline style. `test-browser` is green on chromium, firefox and webkit; unit suites are green.\n\nFixes #9687\n\nFollow-ups: `Switch` renders its input the same way, and `Slider`, `Table` and `HiddenDateInput` also wrap a native input in `VisuallyHidden`.",
+      "files": [
+        "packages/react-aria-components/src/Checkbox.tsx (+11 -1)",
+        "packages/react-aria-components/src/RadioGroup.tsx (+16 -2)",
+        "packages/react-aria-components/src/hiddenInputAnchor.ts (+54 -0)",
+        "packages/react-aria-components/test/Checkbox.sr-focus.browser.test.tsx (+195 -0)"
+      ],
+      "filesTotal": 4
+    },
+    {
+      "number": 11142,
+      "title": "fix(s2): re-apply strict style() type validation without crashing Parcel 3 ts-doc",
+      "url": "https://github.com/adobe/react-spectrum/pull/11142",
+      "author": "reidbarber",
+      "mergedAt": "2026-12-16T17:30:26Z",
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Relates to #11106 and #11140.\n\n## Summary\n\nRe-applies the strict untyped `style()` type validation changes from #11106 that were reverted in #11140 because `yarn start:s2-docs-parcel3` crashed.\n\n### Root cause\n\nRunning `yarn start:s2-docs-parcel3` invokes `@parcel/transformer-ts-doc@0.0.3` when `packages/dev/s2-docs/pages/s2/style-macro.mdx` imports `docs:@react-spectrum/s2/style`. In #11106, `StyleFunction` used a self-referential (F-bounded) type parameter constraint:\n\n```ts\n<R extends RenderProps<string> = never, S extends StyleConstraint<S, T, C, R> = DefaultStyle<T, C, R>>(style: S)\n```\n\nIn `@parcel/transformer-ts-doc@0.0.3`, `ts_doc::packager::cycle_link` only breaks cycles on `Interface` and `Alias` nodes, not `TypeParameter` nodes. Walking `S` → its constraint `StyleConstraint<S, ...>` → type argument `S` recursed infinitely in `ts_doc::packager::Packager::walk` and aborted with a stack overflow (`SIGABRT`).\n\n### Fix\n\nRemove the self-reference from `S`'s `extends` constraint by validating untyped calls through the parameter type (`StyleParam<S, T, C, R>`) and inferring literal types via a `const` type parameter:\n\n- `StyleConstraint<T, C, R>` constrains `S` to `unknown` when `R` is `never` and `Style<T, C, R>` when an explicit `<RenderProps>` is provided (no cycle on `S`).\n- `StyleParam<S, T, C, R>` applies `ValidateStyle<S, T, C>` when `R` is `never` and `S` otherwise.\n- `const S` preserves literal types (such as custom property `type` keys and token strings) without \n…(truncated)",
+      "files": [
+        "packages/@react-spectrum/s2/style/style-macro.ts (+5 -1)",
+        "packages/@react-spectrum/s2/style/types.ts (+250 -22)",
+        "packages/@react-spectrum/s2/style/__tests__/types.test-d.ts (+402 -0)"
+      ],
+      "filesTotal": 3
+    },
+    {
+      "number": 11138,
+      "title": "chore: add story to test TagGroup aria-describedby",
+      "url": "https://github.com/adobe/react-spectrum/pull/11138",
+      "author": "yihuiliao",
+      "mergedAt": "2026-12-16T17:31:37Z",
+      "labels": [
+        "small review",
+        "rsp-core"
+      ],
+      "hint": "other",
+      "release": "⏳ 未リリース",
+      "filesTotal": 1
+    },
+    {
+      "number": 11139,
+      "title": "fix: omit aria-level on non-treegrid table rows",
+      "url": "https://github.com/adobe/react-spectrum/pull/11139",
+      "author": "yihuiliao",
+      "mergedAt": "2026-12-16T17:31:37Z",
+      "labels": [
+        "small review"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Closes https://github.com/adobe/react-spectrum/issues/11080\n\n## Summary\n\nCopied https://github.com/adobe/react-spectrum/pull/11084\n\nThere were two approvals but the CLA had not been signed\n\nFixes an accessibility issue where Table loading-more and drop-indicator rows receive aria-level even when the Table is not configured as a treegrid.\n\n- Conditionally render aria-level on drop-indicator rows only when state.treeColumn is set.\n- Apply the same condition to loading-more rows.\n- Preserve data-level for styling.\n- Add regression assertions covering standard Table drop-indicator and loading-more rows.\n\n## 📝 Test Instructions\n\n## Release impact\n\n- [ ] Only changes docs, tests, CI, or development tools. Nothing shipped to users changes.\n- [ ] Fixes a bug or improves existing code without changing how apps use it.\n- [ ] Adds a feature or API while keeping existing usage working.\n- [ ] May break existing usage or require changes in apps that use this code.\n\n## ✅ PR Checklist\n\n- [ ] I followed the [contributing guide](https://github.com/adobe/react-spectrum/blob/main/CONTRIBUTING.md).\n- [ ] I tested this change locally and included the results in Test Instructions, or explained why testing does not apply.\n- [ ] I understand and can explain every change in this PR. If I used AI assistance, I followed the [AI contribution guidance](https://github.com/adobe/react-spectrum/blob/main/CONTRIBUTING.md#ai-assisted-contributions).\n\n## 🧢 Your Project",
+      "files": [
+        "packages/react-aria-components/src/Table.tsx (+2 -2)",
+        "packages/react-aria-components/test/Table.test.js (+2 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 11144,
+      "title": "fix(date): start the Meiji era on 1868-10-23",
+      "url": "https://github.com/adobe/react-spectrum/pull/11144",
+      "author": "alphan3231",
+      "mergedAt": "2026-12-16T19:18:10Z",
+      "labels": [
+        "no testing"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Closes #11137\n\n## Summary\n\n`JapaneseCalendar` started the Meiji era on Gregorian 1868-09-08, which is the era's start in the old lunisolar calendar (Meiji 1/9/8). In the Gregorian calendar that day is 1868-10-23, which is also where CLDR and `Intl.DateTimeFormat` put it. So a Gregorian date between 1868-09-08 and 1868-10-22 was shown as Meiji 1 when `Intl` shows Keiō 4, and Meiji dates in that range converted to the wrong Gregorian day. The era table entry now uses 1868-10-23.\n\n## 📝 Test Instructions\n\n`conversion.test.js` has a new case that converts 1868-10-23 both ways. It fails before the fix and passes after. Existing expectations that relied on the old start were updated in `conversion.test.js`, `manipulation.test.js` and `CalendarBase.test.js`.\n\n<details>\n<summary>Commands</summary>\n\n`yarn jest packages/@internationalized/date packages/@adobe/react-spectrum/test/calendar`: 1121 tests pass. Full `yarn lint` and `yarn check-types` were not run locally (Node 22 here, repo expects 24).\n</details>\n\n## Release impact\n\n- [ ] Only changes docs, tests, CI, or development tools. Nothing shipped to users changes.\n- [x] Fixes a bug or improves existing code without changing how apps use it.\n- [ ] Adds a feature or API while keeping existing usage working.\n- [ ] May break existing usage or require changes in apps that use this code.\n\n## ✅ PR Checklist\n\n- [x] I followed the [contributing guide](https://github.com/adobe/react-spectrum/blob/main/CONTRIBUTING.md).\n- [x] I tested this c\n…(truncated)",
+      "files": [
+        "packages/@internationalized/date/src/calendars/JapaneseCalendar.ts (+1 -1)",
+        "packages/@adobe/react-spectrum/test/calendar/CalendarBase.test.js (+3 -3)",
+        "packages/@internationalized/date/tests/conversion.test.js (+11 -1)",
+        "packages/@internationalized/date/tests/manipulation.test.js (+6 -6)"
+      ],
+      "filesTotal": 4
+    },
+    {
+      "number": 11082,
+      "title": "fix: dismiss PromptField completion popover on Escape",
+      "url": "https://github.com/adobe/react-spectrum/pull/11082",
+      "author": "yihuiliao",
+      "mergedAt": "2026-12-16T19:22:33Z",
+      "labels": [
+        "ready for review",
+        "rsp-core"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "https://github.com/adobe/react-spectrum/issues/11029\n\n## Summary\n\nFixes an issue where pressing Escape did not close the suggestions menu in `PromptField`.\n\nEscape now closes the menu without removing text or moving focus. Moving the cursor or leaving and returning to the field keeps the menu closed until the text changes.\n\nScrolling inside the editable field no longer closes suggestions, matching the existing handling of regular inputs and textareas. Popover positioning and confinement are not changed here; the team can discuss that behavior separately.\n\nThis change also adjusts the input wrapper so it can shrink correctly.\n\n## 📝 Test Instructions\n\n1. Open a `PromptField` story.\n2. Focus the field and type `@ne`. Verify that the completion menu opens.\n3. Press Escape. Verify that the menu closes, `@ne` stays in the field, and focus stays in the field.\n4. Move the caret with Left/Right Arrow inside `@ne`. Verify that the menu stays closed.\n5. Type or delete a character. Verify that the menu opens again.\n\n## Release impact\n\n- [ ] Only changes docs, tests, CI, or development tools. Nothing shipped to users changes.\n- [x] Fixes a bug or improves existing code without changing how apps use it.\n- [ ] Adds a feature or API while keeping existing usage working.\n- [ ] May break existing usage or require changes in apps that use this code.\n\n## ✅ PR Checklist\n\n- [ ] I followed the [contributing guide](https://github.com/adobe/react-spectrum/blob/main/CONTRIBUTING.md).\n- [ ] I tested t\n…(truncated)",
+      "files": [
+        "packages/@react-spectrum/ai/src/PromptField.tsx (+40 -10)",
+        "packages/@react-spectrum/ai/stories/PromptField.stories.tsx (+77 -0)",
+        "packages/react-aria/src/overlays/useCloseOnScroll.ts (+9 -4)",
+        "packages/@react-spectrum/ai/test/PromptField.test.tsx (+267 -1)",
+        "packages/react-aria/test/overlays/useOverlayPosition.test.tsx (+19 -0)"
+      ],
+      "filesTotal": 5
+    },
+    {
+      "number": 11143,
+      "title": "fix(Select): keep the anchor so shift+click selects a range in multiple selection mode",
+      "url": "https://github.com/adobe/react-spectrum/pull/11143",
+      "author": "suvvvv",
+      "mergedAt": "2026-12-16T19:33:24Z",
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Closes #10147\n\n## Summary\n\nWith a `Select` in `selectionMode=\"multiple\"`, clicking Cat and then shift+clicking Panda selects only Cat and Panda, not the options between them. `ListBox`, `GridList` and `Table` select the range.\n\n`useSelectState` flattens the listbox's `Selection` to a key array and rebuilds `selectedKeys` from that array on every render, so the anchor that `extendSelection` needs is lost. Following @devongovett's suggestion on #10150 (reverted in #10213 because it read a ref during render), `onSelectionChange` now stores the `Selection` in a module-level `WeakMap` keyed by the new value array, and `selectedKeys` uses it when the value is that same array. A parent that copies the value or builds its own array gets the previous behavior. No ref is read during render.\n\n#10977 changes nearby lines of `useSelectState` (select all), so one of the two PRs will need a small rebase.\n\nI used an AI assistant while working on this.\n\n## 📝 Test Instructions\n\nIn a `Select` with `selectionMode=\"multiple\"`, open the popover, click the first option, then shift+click the fourth: all four options are selected. On `main`, only the first and the fourth are.\n\n<details>\n<summary>Tests</summary>\n\n- New test in `Select.test.js`, \"should select a range with shift+click\": fails on `main` (only the first and last options are selected) and passes with this change.\n- \"should extend the selection with shift+ArrowDown\" passes on `main` too. It's there to check that keyboard extension keeps w\n…(truncated)",
+      "files": [
+        "packages/react-stately/src/select/useSelectState.ts (+15 -2)",
+        "packages/react-aria-components/test/Select.test.js (+57 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 11091,
+      "title": "fix: install the focus override before a native autoFocus in a Sheet",
+      "url": "https://github.com/adobe/react-spectrum/pull/11091",
+      "author": "josunghoon53",
+      "mergedAt": "2026-12-16T19:50:16Z",
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Closes #10878\n\n## Summary\n\nThis fixes the page behind a Sheet scrolling when a field with React's `autoFocus` inside the Sheet opens.\n\nReact applies `autoFocus` by calling `focus()` during the commit, before the layout effects of the components above the field. So the original `focus()` ran before `usePreventScroll` overrode `focus()` in its layout effect (`UNSTABLE_overrideFocus`), and the page scrolled.\n\nAs @nwidynski suggested in the issue and @devongovett confirmed, I moved the effect in `usePreventScroll` to an insertion effect. Insertion effects run during the mutation phase, so the override is in place before the child's `autoFocus` runs. React 17 and earlier don't have `useInsertionEffect`, so it falls back to `useLayoutEffect`, the same way `useEffectEvent.ts` does.\n\nI moved the whole effect rather than only the focus override. Moving only the override would mean splitting `preventScrollCount` and the restore chain across two effects. Apart from the style changes (`overflow`, `scrollbar-gutter`) being applied slightly earlier, the behavior is the same. `useModalOverlay` and `usePopover`, which use this hook, also get the new timing. If you'd rather keep them separate, I can change it.\n\n## 📝 Test Instructions\n\n- Regression test: I added a test to `Sheet.test.js` using the example from the issue (`<textarea autoFocus>`). Before the fix, the textarea's `focus()` is called without `preventScroll` and the test fails. After the fix, it passes. The test only runs on React \n…(truncated)",
+      "files": [
+        "packages/react-aria-components/stories/Sheet.stories.tsx (+48 -0)",
+        "packages/react-aria/src/overlays/usePreventScroll.ts (+6 -1)",
+        "packages/react-aria-components/test/Sheet.test.js (+29 -0)"
+      ],
+      "filesTotal": 3
+    },
+    {
+      "number": 10949,
+      "title": "fix(react-aria-components): handle multiple IntersectionObserver entries in Sheet",
+      "url": "https://github.com/adobe/react-spectrum/pull/10949",
+      "author": "bhumikabiyani",
+      "mergedAt": "2026-12-16T20:01:41Z",
+      "labels": [
+        "RAC"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Closes #10897\n\n## Summary\n\n### Problem\n`SheetOverlay`'s `IntersectionObserver` callback only read `entries[0]`. When one callback delivers more than one entry (for example, the sheet moves partly out and then fully out between frames), the first entry is the oldest state. The callback could then miss the final zero-intersection entry. When that happened, `react-aria-sheet-close` was never dispatched, so the Sheet stayed in `data-exiting` and blocked interaction with the page.\n\n### Solution\nUse the latest entry (`entries.at(-1)`) instead of the first. The spec delivers entries in time order, so the last entry is the sheet's current state. If the entries array is empty, the callback returns early. Everything else, including how expanded/visible state is set and when the close event fires, works as before.\n\n## Test Instructions\n\n### Automated Tests\n```bash\nyarn jest packages/react-aria-components/test/Sheet.test.js\n```\n\n### Regression Coverage\n- Changed the `intersect` test helper so one callback can deliver several entries.\n- Added a test: when a callback delivers `[0.5, 0]`, the Sheet closes because the latest entry is fully hidden.\n- Added a test: when a callback delivers `[0, 0.5]`, the Sheet stays open and is not `data-expanded`, because the latest entry is still partly visible.\n\n### Linting and Formatting\n```bash\nyarn format:check packages/react-aria-components/src/Sheet.tsx packages/react-aria-components/test/Sheet.test.js\nyarn run oxlint packages/react-aria-components/sr\n…(truncated)",
+      "files": [
+        "packages/react-aria-components/src/Sheet.tsx (+4 -1)",
+        "packages/react-aria-components/test/Sheet.test.js (+29 -2)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 11007,
+      "title": "fix: warn when an unsupported element is rendered inside a collection",
+      "url": "https://github.com/adobe/react-spectrum/pull/11007",
+      "author": "okeken",
+      "mergedAt": "2026-12-16T20:26:55Z",
+      "labels": [
+        "ready for review"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Closes #5399\n\n## Summary\n\n**Problem:** a DOM element such as a `<div>` rendered inside a collection (e.g. in a `<ListBoxSection>`) is silently dropped along with everything inside it, so the list can render empty with no explanation.\n\n**Intent:** in development, warn once per collection, naming the element. As discussed in the issue, the check only runs when an element has no collection node, and it stops after the first warning. Elements inside a hidden `<Activity>` are skipped, since React hasn't attached them yet.\n\n## Test Instructions\n\n1. Render a `ListBox` with a `<div>` inside a `ListBoxSection` (the repro from the issue).\n2. The console shows a single `Unsupported element <div> found in collection` warning, including after re-renders.\n3. Remove the `<div>`: no warning.\n\nTests in `packages/react-aria-components/test/ListBox.test.js`: `should warn once when a DOM element is rendered inside a collection` and `should not warn about collection components inside a hidden Activity`.\n\n## Release impact\n\n- [ ] Only changes docs, tests, CI, or development tools. Nothing shipped to users changes.\n- [x] Fixes a bug or improves existing code without changing how apps use it.\n- [ ] Adds a feature or API while keeping existing usage working.\n- [ ] May break existing usage or require changes in apps that use this code.\n\n## ✅ PR Checklist\n\n- [x] I followed the [contributing guide](https://github.com/adobe/react-spectrum/blob/main/CONTRIBUTING.md).\n- [x] I tested this change locally and\n…(truncated)",
+      "files": [
+        "packages/react-aria/src/collections/Document.ts (+31 -1)",
+        "packages/react-aria-components/test/ListBox.test.js (+50 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 11075,
+      "title": "fix: focus restoration for default open modals",
+      "url": "https://github.com/adobe/react-spectrum/pull/11075",
+      "author": "snowystinger",
+      "mergedAt": "2026-12-16T21:03:43Z",
+      "labels": [
+        "ready for review",
+        "RAC",
+        "Modal",
+        "Dialog",
+        "Popover",
+        "rsp-core"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Closes https://github.com/adobe/react-spectrum/issues/10661\n\nPulled out from https://github.com/adobe/react-spectrum/pull/10786 and solved in a different way.\n\nTo test manually, open the new storybook story, hit Esc and focus should return the trigger.\n\nAlso included any tests from the previous PR that already pass.",
+      "files": [
+        "packages/react-aria-components/src/Dialog.tsx (+6 -0)",
+        "packages/react-aria-components/src/Modal.tsx (+2 -1)",
+        "packages/react-aria-components/src/Popover.tsx (+10 -0)",
+        "packages/react-aria-components/stories/Popover.stories.tsx (+16 -0)",
+        "packages/react-aria-components/test/Dialog.browser.test.tsx (+75 -1)",
+        "packages/react-aria-components/test/Dialog.test.js (+69 -0)",
+        "packages/react-aria-components/test/Toast.test.js (+61 -0)"
+      ],
+      "filesTotal": 7
+    },
+    {
+      "number": 10890,
+      "title": "fix(RangeCalendar): keep the anchor date when focus moves into a month or year picker popover",
+      "url": "https://github.com/adobe/react-spectrum/pull/10890",
+      "author": "costajohnt",
+      "mergedAt": "2026-12-16T22:22:14Z",
+      "labels": [
+        "ready for review"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Closes #10881\n\nAfter picking a start date in a `RangeCalendar`, opening a `CalendarMonthPicker` or `CalendarYearPicker` rendered as a `Select` committed the range as start = end. Inside a `DateRangePicker` that commit also closed the popover, so a range could not span months through the pickers.\n\nThe commit came from the `onBlur` handler in `useRangeCalendar`, which runs `commitBehavior` whenever focus leaves the calendar's DOM. The picker's popover is portaled, so two blurs looked like leaving the calendar:\n\n1. Focus moving from the picker's trigger (inside the calendar) into its popup.\n2. Focus moving between options inside the popover. React bubbles these blur events through the portal to the calendar, with both `target` and `relatedTarget` outside its DOM.\n\nThe handler now returns early for both: when the blur target is not inside the calendar (the same portal check `useFocusWithin` uses), and when the target is an expanded trigger (`aria-expanded=\"true\"`). Tabbing away, clicking outside, and the `pointerup` path behave as before. When the popover closes, focus returns to the trigger inside the calendar, so leaving the calendar afterwards still commits.\n\nOne tradeoff: if an app puts a non-modal disclosure-style button inside the calendar and the user tabs out of the calendar while it is still expanded, the range is no longer committed on that blur (the anchor stays and the next click still completes the range). RAC's `Select` popover is modal, so this does not apply to th\n…(truncated)",
+      "files": [
+        "packages/react-aria-components/stories/Calendar.stories.tsx (+67 -0)",
+        "packages/react-aria/src/calendar/useRangeCalendar.ts (+7 -0)",
+        "packages/react-aria-components/test/RangeCalendar.test.tsx (+47 -0)"
+      ],
+      "filesTotal": 3
+    },
+    {
+      "number": 11126,
+      "title": "fix: provide field and overlay context to custom render roots",
+      "url": "https://github.com/adobe/react-spectrum/pull/11126",
+      "author": "choudharyjayesh668",
+      "mergedAt": "2026-12-16T22:51:36Z",
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Closes #10626\n\n## Summary\n\nA custom field container should be able to supply its own label and description. The root returned by `render` previously sat outside the providers in TextField and SearchField, so an input could lose its accessible name. Popover and Tooltip had the same placement problem for OverlayArrow.\n\nMove the providers around the render root. The popover also clears trigger context around that root so a nested popover gets its own trigger. Select and NumberField already provide context around their roots. See [discussion #10155](https://github.com/adobe/react-spectrum/discussions/10155).\n\n## 📝 Test Instructions\n\nThe custom render regressions in the TextField, SearchField, Popover, and Tooltip Jest suites failed on the base revision. With the fix, the full Jest, SSR, and browser suites passed locally. Formatting and lint (including type checking) passed. The TextField browser regression clicks the label, verifies focus, types, and checks the input value.\n\nTo reproduce manually, open React Aria Components → TextField → Custom Field Container in Storybook. Click “First name” and type. Inspect the input’s accessible name and description. Manual screen-reader and visual-theme checks are pending.\n\n## Release impact\n\n- [ ] Only changes docs, tests, CI, or development tools. Nothing shipped to users changes.\n- [x] Fixes a bug or improves existing code without changing how apps use it.\n- [ ] Adds a feature or API while keeping existing usage working.\n- [ ] May break \n…(truncated)",
+      "files": [
+        "packages/react-aria-components/src/Popover.tsx (+24 -11)",
+        "packages/react-aria-components/src/SearchField.tsx (+28 -28)",
+        "packages/react-aria-components/src/TextField.tsx (+34 -34)",
+        "packages/react-aria-components/src/Tooltip.tsx (+18 -18)",
+        "packages/react-aria-components/stories/TextField.stories.tsx (+17 -0)",
+        "packages/react-aria-components/test/Popover.test.js (+62 -37)",
+        "packages/react-aria-components/test/SearchField.test.js (+13 -2)",
+        "packages/react-aria-components/test/TextField.browser.test.tsx (+39 -0)",
+        "packages/react-aria-components/test/TextField.test.js (+14 -2)",
+        "packages/react-aria-components/test/Tooltip.test.js (+17 -5)"
+      ],
+      "filesTotal": 10
+    },
+    {
+      "number": 11037,
+      "title": "feat: SideNavPanel export collapse toggle button",
+      "url": "https://github.com/adobe/react-spectrum/pull/11037",
+      "author": "snowystinger",
+      "mergedAt": "2026-12-16T23:33:02Z",
+      "labels": [
+        "ready for review",
+        "S2"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "Closes\n\n## Summary\n\nExports the SideNavPanel collapse toggle button so that users can place it wherever they need.\nI needed to expose another bit of state in the context so that the toggle could have the non-animating state of the panel.\n\nI also fixed css modules in parcel3 storybook\nI moved to using the real AI button in our storybook example. Note, this does cause a slight shift when collapsing and expanding. I'm unsure how to handle that at this time. Design is aware of it and is talking about it.\nExposes the usual style props on the AI button.\nUpdate to the direction that design is leaning where the headers turn into dividers when the panel is collapsed.\n\n## 📝 Test Instructions\n\n## Release impact\n\n- [ ] Only changes docs, tests, CI, or development tools. Nothing shipped to users changes.\n- [ ] Fixes a bug or improves existing code without changing how apps use it.\n- [ ] Adds a feature or API while keeping existing usage working.\n- [ ] May break existing usage or require changes in apps that use this code.\n\n## ✅ PR Checklist\n\n- [ ] I followed the [contributing guide](https://github.com/adobe/react-spectrum/blob/main/CONTRIBUTING.md).\n- [ ] I tested this change locally and included the results in Test Instructions, or explained why testing does not apply.\n- [ ] I understand and can explain every change in this PR. If I used AI assistance, I followed the [AI contribution guidance](https://github.com/adobe/react-spectrum/blob/main/CONTRIBUTING.md#ai-assisted-contributions).\n\n…(truncated)",
+      "files": [
+        ".storybook-s2/.parcelrc-v3 (+8 -0)",
+        "packages/@react-spectrum/s2/exports/SideNavPanel.ts (+1 -1)",
+        "packages/@react-spectrum/s2/exports/index.ts (+6 -2)",
+        "packages/@react-spectrum/s2/src/SideNav.module.css (+3 -8)",
+        "packages/@react-spectrum/s2/src/SideNav.tsx (+56 -24)",
+        "packages/@react-spectrum/s2/src/SideNavPanel.tsx (+43 -25)",
+        "packages/@react-spectrum/s2/stories/SideNav.stories.tsx (+34 -6)",
+        "packages/@react-spectrum/s2/stories/SideNavAIButton.tsx (+0 -272)",
+        "packages/@react-spectrum/s2/test/SideNavPanel.test.tsx (+34 -2)",
+        "packages/dev/s2-docs/pages/s2/SideNavPanel.mdx (+39 -4)"
+      ],
+      "filesTotal": 10
+    },
+    {
+      "number": 11149,
+      "title": "feat: Support drag and drop with sections",
+      "url": "https://github.com/adobe/react-spectrum/pull/11149",
+      "author": "devongovett",
+      "mergedAt": "2026-12-17T00:33:14Z",
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "Closes #9192, closes #7025\n\nThis implements support for drag and drop in ListBox, GridList, and Tree with sections. We just had to pass a flat list of items to ListDropTargetDelegate, which meant flattening the iterator of nodes before passing them in. The rest of the PR is tests and stories. I needed this for some upcoming docs examples I'm working on.",
+      "files": [
+        "packages/react-aria-components/src/GridList.tsx (+8 -3)",
+        "packages/react-aria-components/src/ListBox.tsx (+2 -2)",
+        "packages/react-aria-components/src/Tree.tsx (+10 -3)",
+        "packages/react-aria-components/src/useDragAndDrop.tsx (+25 -6)",
+        "packages/react-aria-components/stories/GridList.stories.tsx (+85 -0)",
+        "packages/react-aria-components/stories/ListBox.stories.tsx (+69 -0)",
+        "packages/react-aria-components/stories/Tree.stories.tsx (+87 -1)",
+        "packages/react-aria-components/test/GridList.test.js (+138 -0)",
+        "packages/react-aria-components/test/ListBox.test.js (+124 -0)",
+        "packages/react-aria-components/test/Tree.test.tsx (+176 -0)"
+      ],
+      "filesTotal": 10
+    },
+    {
+      "number": 10556,
+      "title": "feat: rework scroll utilities and fix layout bugs",
+      "url": "https://github.com/adobe/react-spectrum/pull/10556",
+      "author": "nwidynski",
+      "mergedAt": "2026-12-17T01:44:13Z",
+      "labels": [
+        "RAC"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "Closes no issues directly, because this PR is intentionally limited to additions only. Migrating call sites to the new utilities and signatures is to be done in chore follow-ups, because it would otherwise be rather hard to review what changed here.\n\nFrom a high level, this is the first round of changes for a set of layout- and drastically improved scroll utilities. Here is what this PR does today:\n\n1.) Fix issues in `getScrollParent` and `getScrollParents` by merging their implementation into a new generator\n2.) Fix various bugs in `isScrollable` and expand its scope for window scrolling\n3.) Introduce modalities and axis isolation into scroll utilities (`pointer`-> skip hidden, `virtual` -> incl. hidden)\n\nThe rest is just chores of moving code blocks from `calculatePosition` and `domHelpers`.\n\n## ✅ Pull Request Checklist:\n\n- [ ] Included link to corresponding [React Spectrum GitHub Issue](https://github.com/adobe/react-spectrum/issues).\n- [ ] Added/updated unit tests and storybook for this change (for new code or code which already has tests).\n- [ ] Filled out test instructions.\n- [ ] Updated documentation (if it already exists for this component).\n- [ ] Looked at the Accessibility Practices for this feature - [Aria Practices](https://www.w3.org/WAI/ARIA/apg/)\n- [ ] I understand every change in this PR and can explain why it's there.\n- [ ] If AI-assisted, I followed our [AI contribution guidance](https://github.com/adobe/react-spectrum/blob/main/CONTRIBUTING.md#ai-assisted-c\n…(truncated)",
+      "files": [
+        "packages/@react-types/shared/src/index.d.ts (+1 -0)",
+        "packages/@react-types/shared/src/interactions.d.ts (+25 -0)",
+        "packages/@react-types/shared/src/layout.d.ts (+5 -0)",
+        "packages/react-aria/exports/private/utils/layoutHelpers.ts (+8 -0)",
+        "packages/react-aria/exports/private/utils/typeHelpers.ts (+8 -1)",
+        "packages/react-aria/src/overlays/calculatePosition.ts (+5 -44)",
+        "packages/react-aria/src/utils/getScrollOffset.ts (+134 -0)",
+        "packages/react-aria/src/utils/getScrollParent.ts (+85 -9)",
+        "packages/react-aria/src/utils/getScrollParents.ts (+82 -13)",
+        "packages/react-aria/src/utils/isContainingBlock.ts (+35 -0)"
+      ],
+      "filesTotal": 20
+    },
+    {
+      "number": 10781,
+      "title": "fix: keep the wall-clock time when cycling date segments across DST",
+      "url": "https://github.com/adobe/react-spectrum/pull/10781",
+      "author": "j-h-scheufen",
+      "mergedAt": "2026-12-17T03:13:50Z",
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Closes #10776\n\nIn a `DateField`/`DatePicker` bound to a `ZonedDateTime`, stepping the month or day segment with the arrow keys across a DST change shifted the hour (e.g. `Europe/Lisbon`, 14 Oct 09:44 +01:00 → ArrowUp on month → 14 Nov **08:44** +00:00), while typing the same month gave 09:44.\n\n**Intent:** stepping a date segment should keep the wall-clock time, the same as typing it.\n\n**Change:** `IncompleteDate.set()` clears the stored `offset` when a date/time field changes, but `cycle()` kept it for `era`, `year`, `month` and `day`. `toValue()` then saw an offset that differed from the new date's and applied `res.offset - this.offset`, moving the instant by an hour. The shifted value also failed `validate()`, so it was not committed eagerly and landed on blur. `cycle()` now clears `offset` for those date fields, as `set()` does. The `hour` branch is unchanged: it already recomputes the offset through `ZonedDateTime.cycle` (#9561), which is what keeps DST fall-back cycling working.\n\n## ✅ Pull Request Checklist:\n\n- [x] Included link to corresponding [React Spectrum GitHub Issue](https://github.com/adobe/react-spectrum/issues).\n- [x] Added/updated unit tests and storybook for this change (for new code or code which already has tests).\n- [x] Filled out test instructions.\n- [ ] Updated documentation (if it already exists for this component). (n/a, bug fix)\n- [ ] Looked at the Accessibility Practices for this feature - [Aria Practices](https://www.w3.org/WAI/ARIA/apg/) (n/a, no \n…(truncated)",
+      "files": [
+        "packages/react-stately/src/datepicker/IncompleteDate.ts (+5 -0)",
+        "packages/react-aria-components/test/DateField.test.js (+23 -1)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 11027,
+      "title": "fix(s2): fix TagGroup maxRows overflow, collapsing behavior, and RTL calculation",
+      "url": "https://github.com/adobe/react-spectrum/pull/11027",
+      "author": "reidbarber",
+      "mergedAt": "2026-12-17T03:21:38Z",
+      "labels": [
+        "TagGroup",
+        "S2"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Closes #11022\n\n## Summary\n\nFixes several `maxRows` layout and measurement bugs in S2 TagGroup, and adds browser test coverage.\n\n1. Horizontal overflow with long truncated tags: The hidden measurement container had invalid style macro keys `start: -4, end: 4`. Without horizontal insets or width, the `position: absolute` container expanded to the full untruncated tag width and inflated the scroll width of scrollable ancestors. Replaced `top: 0, bottom: 0, start: -4, end: 4` with `inset: 0`, and removed the flushSync wrapper to eliminate ResizeObserver loop errors.\n2. Collapse button behavior when `rowCount === maxRows`: Previously, once the \"Show all\" button was mounted, removing tags or widening the container until all tags fit in maxRows still reserved space for the collapse button and kept it visible. computeVisibleTagCount now only reserves button space when `rowCount > maxRows`, or when `rowCount === maxRows` AND a group action button is present (checking whether the group action button alone fits before reserving space for the collapse button).\n3. RTL availableWidth calculation: In RTL, computeVisibleTagCount computed `containerRect.left - lastTagRect.left`, giving a negative width that over-collapsed tags down to a single tag. Updated to use `lastTagRect.left - containerRect.left` in RTL.\n\n## 📝 Test Instructions\n\nManual testing: Open S2 TagGroup storybook, set `maxRows` to different values, and resize the container.\n\nAdded browser tests covering:\n- Long truncated tag ho\n…(truncated)",
+      "files": [
+        "packages/@react-spectrum/s2/src/TagGroup.tsx (+35 -29)",
+        "packages/@react-spectrum/s2/test/TagGroup.browser.test.tsx (+217 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 11132,
+      "title": "ci: add manual issue triage workflow",
+      "url": "https://github.com/adobe/react-spectrum/pull/11132",
+      "author": "yihuiliao",
+      "mergedAt": "2026-12-17T16:45:52Z",
+      "labels": [
+        "rsp-core"
+      ],
+      "hint": "other",
+      "release": "⏳ 未リリース",
+      "filesTotal": 9
+    },
+    {
+      "number": 10747,
+      "title": "chore(types): replace deprecated React.FormEvent with SubmitEvent",
+      "url": "https://github.com/adobe/react-spectrum/pull/10747",
+      "author": "chirokas",
+      "mergedAt": "2026-12-17T20:41:03Z",
+      "labels": [
+        "TableView",
+        "S2"
+      ],
+      "hint": "other",
+      "release": "⏳ 未リリース",
+      "filesTotal": 3
+    },
+    {
+      "number": 10750,
+      "title": "fix: Enter on radio should submit form, not toggle",
+      "url": "https://github.com/adobe/react-spectrum/pull/10750",
+      "author": "chirokas",
+      "mergedAt": "2026-12-17T21:14:24Z",
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Closes\nRelated to #6235\n\n## ✅ Pull Request Checklist:\n\n- [ ] Included link to corresponding [React Spectrum GitHub Issue](https://github.com/adobe/react-spectrum/issues).\n- [ ] Added/updated unit tests and storybook for this change (for new code or code which already has tests).\n- [ ] Filled out test instructions.\n- [ ] Updated documentation (if it already exists for this component).\n- [ ] Looked at the Accessibility Practices for this feature - [Aria Practices](https://www.w3.org/WAI/ARIA/apg/)\n- [ ] I understand every change in this PR and can explain why it's there.\n- [ ] If AI-assisted, I followed our [AI contribution guidance](https://github.com/adobe/react-spectrum/blob/main/CONTRIBUTING.md#ai-assisted-contributions) and pointed my assistant at [AGENTS.md](https://github.com/adobe/react-spectrum/blob/main/AGENTS.md).\n\n## 📝 Test Instructions:\n\n## 🧢 Your Project:",
+      "files": [
+        "packages/react-aria/src/radio/useRadio.ts (+5 -0)",
+        "packages/react-aria-components/test/Checkbox.test.js (+5 -3)",
+        "packages/react-aria-components/test/RadioGroup.test.js (+5 -3)",
+        "packages/react-aria-components/test/Switch.test.js (+5 -3)"
+      ],
+      "filesTotal": 4
+    }
+  ],
+  "errors": []
+}
