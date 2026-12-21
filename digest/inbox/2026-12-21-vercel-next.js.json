@@ -1,0 +1,671 @@
+{
+  "kind": "repo",
+  "repo": "vercel/next.js",
+  "branch": "canary",
+  "collectedAt": "2026-12-21T00:29:06Z",
+  "range": {
+    "from": "2026-12-18T00:22:04Z",
+    "to": "2026-12-21T00:29:06Z"
+  },
+  "maxPrs": 60,
+  "latest": {
+    "stable": {
+      "tag": "v16.5.3",
+      "publishedAt": "2026-12-17T14:03:24Z",
+      "url": "https://github.com/vercel/next.js/releases/tag/v16.5.3"
+    },
+    "prerelease": {
+      "tag": "v16.6.0-canary.28",
+      "publishedAt": "2026-12-20T23:41:07Z",
+      "url": "https://github.com/vercel/next.js/releases/tag/v16.6.0-canary.28"
+    }
+  },
+  "releasesInRange": [
+    {
+      "tag": "v16.6.0-canary.26",
+      "name": "v16.6.0-canary.26",
+      "publishedAt": "2026-12-18T23:42:10Z",
+      "url": "https://github.com/vercel/next.js/releases/tag/v16.6.0-canary.26",
+      "prerelease": true
+    },
+    {
+      "tag": "v16.6.0-canary.27",
+      "name": "v16.6.0-canary.27",
+      "publishedAt": "2026-12-19T23:39:39Z",
+      "url": "https://github.com/vercel/next.js/releases/tag/v16.6.0-canary.27",
+      "prerelease": true
+    },
+    {
+      "tag": "v16.6.0-canary.28",
+      "name": "v16.6.0-canary.28",
+      "publishedAt": "2026-12-20T23:41:07Z",
+      "url": "https://github.com/vercel/next.js/releases/tag/v16.6.0-canary.28",
+      "prerelease": true
+    }
+  ],
+  "prs": [
+    {
+      "number": 103532,
+      "title": "turbopack: remove TURBOPACK_TEMP_DISABLE_DUPLICATE_MODULES_CHECK env var",
+      "url": "https://github.com/vercel/next.js/pull/103532",
+      "author": "lukesandberg",
+      "mergedAt": "2026-12-18T01:23:44Z",
+      "labels": [
+        "Turbopack",
+        "created-by: Turbopack team"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.6.0-canary.28",
+      "body": "### What?\n\nRemoves the temporary `TURBOPACK_TEMP_DISABLE_DUPLICATE_MODULES_CHECK` environment variable from Turbopack. Debug builds now always run the duplicate-module-ident check while building a module graph.\n\n### Why?\n\nThe variable was a temporary opt-out. Removing it means debug builds can no longer silently skip this graph integrity check.\n\n### How?\n\nThe runtime env-var guard is gone. The existing check and its diagnostics stay the same, still under `#[cfg(debug_assertions)]`, so release builds are unchanged. I didn't remove the whole check, because that would drop useful debug diagnostics.\n\n### Verification\n\n- `cargo fmt -p turbopack-core -- --check`\n- `cargo check -p turbopack-core` (dev profile, so debug assertions are on)\n- `git grep -n -F TURBOPACK_TEMP_DISABLE_DUPLICATE_MODULES_CHECK` (no matches)\n- Not run: Next.js integration tests (Rust-only removal of an opt-out; CI covers the broader suite)",
+      "files": [
+        "turbopack/crates/turbopack-core/src/module_graph/mod.rs (+65 -75)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 103538,
+      "title": "Turbopack: treat TextDecoder and TextEncoder as pure constructors",
+      "url": "https://github.com/vercel/next.js/pull/103538",
+      "author": "lukesandberg",
+      "mergedAt": "2026-12-18T01:27:43Z",
+      "labels": [
+        "Turbopack",
+        "created-by: Turbopack team"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.6.0-canary.28",
+      "body": "Treat `TextDecoder` and `TextEncoder` as pure constructors in Turbopack's module-evaluation side-effect analysis.\n\n**Why**\n\n`new TextDecoder()` / `new TextEncoder()` are plain constructors with no observable effects, but the analyzer only recognizes a fixed set of built-ins. A module that constructs one at the top level (e.g. a shared `new TextDecoder('utf-8')` instance) was therefore classified as side-effectful and could not be skipped by tree shaking.\n\n**Approach**\n\nAdd `TextDecoder` and `TextEncoder` to `KNOWN_PURE_CONSTRUCTORS` in `turbopack/crates/turbopack-ecmascript/src/analyzer/side_effects.rs`, alongside `URL` / `URLSearchParams`, so `new TextDecoder(...)` with pure arguments no longer marks a module as having side effects. Shadowed identifiers still resolve as impure, since recognition requires the callee to be an unresolved global.\n\n**Validation**\n\n- Added `no_side_effects!` tests for `new TextEncoder()` and `new TextDecoder('utf-8')`.\n- Added a shadowing test: a locally declared `TextDecoder` remains side-effectful.\n- Not run locally: the Rust test suite (`cargo test` for `turbopack-ecmascript`) was not available in this environment.\n\nCo-authored-by: vercel-v[bot] <353008837+vercel-v[bot]@users.noreply.github.com>",
+      "files": [
+        "turbopack/crates/turbopack-ecmascript/src/analyzer/side_effects.rs (+19 -0)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 103526,
+      "title": "Skip the importModule asset conflict test in Webpack dev",
+      "url": "https://github.com/vercel/next.js/pull/103526",
+      "author": "lukesandberg",
+      "mergedAt": "2026-12-18T03:03:05Z",
+      "labels": [
+        "type: next",
+        "created-by: Turbopack team",
+        "tests"
+      ],
+      "hint": "other",
+      "release": "📦 v16.6.0-canary.28",
+      "filesTotal": 1
+    },
+    {
+      "number": 103524,
+      "title": "turbopack: add the chunk groups of a chunk group content to its availability in one task",
+      "url": "https://github.com/vercel/next.js/pull/103524",
+      "author": "lukesandberg",
+      "mergedAt": "2026-12-18T08:37:03Z",
+      "labels": [
+        "Turbopack",
+        "created-by: Turbopack team"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.6.0-canary.28",
+      "body": "### What?\n\nCold production builds of large App Router apps got slower and wrote a larger persistent cache after #103127. On vercel-site (`next build --experimental-build-mode=compile`, cold), this PR brings the cache from 2,310 MB back to 1,990 MB and removes about 880k tasks. The build output doesn't change.\n\n### Why?\n\n`chunk_group_content` added each of its chunk groups to the resulting availability with a separate `AvailableChunkGroups::with_chunk_group` task, one after another. Usually a chunk group content has one chunk group, so this was a single task.\n\n#103127 chunks the client reference proxies of an app page as one chunk group content made of every proxy's isolated merged group, which can be hundreds of groups per page. Each page then built a chain of hundreds of availabilities, with only the last one ever used. They aren't shared between pages, because each chain starts from that page's own availability, and each step's member list is one longer than the last.\n\nOn vercel-site, `with_chunk_group` went from 9,967 tasks to 889,856.\n\nNo regression test is added because writing one for a perf issue like this is very unreliable.  We will continue to use benchmarking to detect and prevent these problems.  We could write a 'number of tasks' assertion but even that is unreliable.\n\n### How?\n\nA new `AvailableChunkGroups::with_chunk_groups` adds a whole `ChunkGroupIdentSet` in one task. `AvailabilityInfo::with_chunk_groups` resolves the keys to identities in the caller and uses\n…(truncated)",
+      "files": [
+        "turbopack/crates/turbopack-core/src/chunk/availability_info.rs (+44 -2)",
+        "turbopack/crates/turbopack-core/src/chunk/available_chunk_groups.rs (+19 -0)",
+        "turbopack/crates/turbopack-core/src/chunk/chunk_group.rs (+3 -6)"
+      ],
+      "filesTotal": 3
+    },
+    {
+      "number": 103559,
+      "title": "Remove redundant Tailwind CSS rename",
+      "url": "https://github.com/vercel/next.js/pull/103559",
+      "author": "mischnic",
+      "mergedAt": "2026-12-18T09:44:48Z",
+      "labels": [
+        "create-next-app",
+        "created-by: Turbopack team"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.6.0-canary.28",
+      "body": "### What?\n\nRemove the redundant `as` option from the Tailwind Turbopack rule generated by `create-next-app`.\n\n### Why?\n\nThe rule only matches `.css` files, and Turbopack already skips renaming files that end in `.css`. The matcher and loader stay unchanged, including for CSS Modules.\n\n### Verification\n\n- Built the CLI and scaffolded TypeScript and JavaScript Tailwind apps. Both generated configs retain the CSS matcher and loader and omit `as`.\n- Did not build the generated apps; verified the scaffolding output and checked the rename behavior in Turbopack source.",
+      "files": [
+        "packages/create-next-app/templates/index.ts (+0 -1)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 103433,
+      "title": "Set up Vercel CI",
+      "url": "https://github.com/vercel/next.js/pull/103433",
+      "author": "timneutkens",
+      "mergedAt": "2026-12-18T11:34:24Z",
+      "labels": [
+        "type: next",
+        "created-by: Turbopack team"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.6.0-canary.28",
+      "body": "### What?\n\nConfigures a minimal initial Vercel CI setup for `vercel/next.js` that runs only repository linting and formatting checks:\n\n- `//#format-check` (`node scripts/format.mjs --check`, `ci:cpus:16`)\n- `//#lint-oxlint` (`node scripts/lint-oxlint.mjs`, `ci:cpus:16`)\n- `//#lint-mdx` (`eslint --config eslint.config.mjs \"**/*.mdx\"`, `ci:cpus:8`)\n- `//#lint-language` (`alex . --quiet`, `ci:cpus:4`)\n- `//#lint-ast-grep` (`ast-grep scan`, `ci:cpus:4`)\n\nExisting GitHub Actions workflows and `pnpm-lock.yaml` are untouched so Vercel CI runs alongside GitHub Actions in shadow mode first.\n\n### Why?\n\nStarting with self-contained linting and formatting tasks lets us validate Vercel CI bootstrapping, caching, compute sizing, and strict env handling on `vercel/next.js` without native builds, Docker containers, or secrets, before expanding to builds and test suites in follow-up PRs.\n\n### How?\n\n- **Provider & Turborepo prerequisites:** GitHub (`vercel/next.js`), `turbo@2.11.10` (already meets the `2.11.7` minimum).\n- **`turbo.json`:** Adds the five root lint/format tasks with `ci` and `ci:cpus:*` tags (matching existing GitHub Actions sizing) and `passThroughEnv: [\"NODE_OPTIONS\"]` on `//#lint-oxlint` and `//#lint-mdx`. Leaves `build`, `dev`, `storybook`, `build-storybook`, `test-storybook`, `pack-for-isolated-tests`, `type-inputs`, `typescript`, and all Rust/test tasks untagged for now.\n- **`vercel.json`:** Adds `ci.bootstrapping` (`resources.vcpus: 16` and non-secret `installEnv` constan\n…(truncated)",
+      "files": [
+        "turbo.json (+18 -0)",
+        "vercel.json (+46 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 103552,
+      "title": "Identify webpack test failures in canary Slack alerts",
+      "url": "https://github.com/vercel/next.js/pull/103552",
+      "author": "timneutkens",
+      "mergedAt": "2026-12-18T13:48:23Z",
+      "labels": [
+        "created-by: Turbopack team",
+        "tests"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.6.0-canary.28",
+      "body": "### What?\n\nWhen webpack tests still fail after both canary retries, the existing on-call Slack alert now says **Webpack tests failed** before the commit title. It keeps the links to the failed attempt and commit, and sends one message even if several shards fail. PR opt-ins don't page on-call.\n\n### Why?\n\nAfter #103514, most PRs first exercise webpack on canary. [This failed run](https://github.com/vercel/next.js/actions/runs/50181790574/attempts/3) had both a [webpack failure](https://github.com/vercel/next.js/actions/runs/50181790574/job/154772416148) and a Turbopack failure, but the generic canary alert didn't distinguish them. A webpack failure in the optional Switchyard job could also go unreported when the required check passed.\n\n### How?\n\nThe test runner flags a failed webpack invocation, so failures during setup or in the Turbopack portion of the same job don't get mislabeled. The reusable build annotates that failure with a named step. Both retry and reporting inspect the completed attempt's job and step conclusions, including optional jobs, without checking out code or reading test logs in the privileged workflow.\n\nUse the existing canary webhook rather than the release-deploy webhook, which describes a failed deployment. The canary retry budget and required PR checks stay unchanged.\n\n### Verification\n\n- Ran the real runner against a controlled Jest fixture on Node 20.19.5 in seven configurations, including passing and failing webpack, Wasm, disabled result caching, \n…(truncated)",
+      "files": [
+        "run-tests.js (+5 -0)",
+        ".github/workflows/build_reusable.yml (+5 -0)",
+        ".github/workflows/retry_test.yml (+44 -91)",
+        "test/unit/canary-webpack-alert.test.ts (+66 -0)"
+      ],
+      "filesTotal": 4
+    },
+    {
+      "number": 103568,
+      "title": "docs: register Testing Library cleanup in Vitest guide setup",
+      "url": "https://github.com/vercel/next.js/pull/103568",
+      "author": "aurorascharff",
+      "mergedAt": "2026-12-18T14:12:10Z",
+      "labels": [
+        "examples",
+        "created-by: Next.js team",
+        "Documentation"
+      ],
+      "hint": "other",
+      "release": "📦 v16.6.0-canary.28",
+      "filesTotal": 3
+    },
+    {
+      "number": 103567,
+      "title": "Use the project’s package manager for agent feedback",
+      "url": "https://github.com/vercel/next.js/pull/103567",
+      "author": "aurorascharff",
+      "mergedAt": "2026-12-18T14:14:22Z",
+      "labels": [
+        "type: next",
+        "create-next-app",
+        "created-by: Next.js team",
+        "Documentation",
+        "tests"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.6.0-canary.28",
+      "body": "### What?\n\nAsk agents to run `next internal agent-feedback-instructions` with the project's package manager and installed CLI. The report draft step reuses the same package manager and app directory.\n\n### Why?\n\nOn Windows, some versions of `npx` launch pnpm’s `next.cmd` with the wrong path. The command fails with `MODULE_NOT_FOUND` before Next.js starts. In the same project, `pnpm exec next internal agent-feedback-instructions` prints the instructions.\n\n### How?\n\nKeep the subcommand and the directory whose `package.json` declares `next` explicit. Let the agent use the project's normal way of running local binaries. This covers the workspace layouts from [#100135](https://github.com/vercel/next.js/pull/100135) and [#101358](https://github.com/vercel/next.js/pull/101358).\n\n### Verification\n\n- Ran both subcommands with `--dry-run` from a nested app using `npx --no-install` with a hoisted npm install and `pnpm exec` with an app-local pnpm install.\n- Verified that both generators and both docs examples agree and that refreshing an existing block preserves project instructions.\n- Updated the existing integration test to check the package manager and workspace guidance. Hosted CI covers the built app. The Windows reproduction verified the pnpm command. Agent selection of the launcher on Windows remains untested.",
+      "files": [
+        "packages/create-next-app/helpers/generate-agent-files.ts (+1 -1)",
+        "packages/next/src/server/lib/generate-agent-files.ts (+1 -1)",
+        "docs/01-app/02-guides/ai-agents/index.mdx (+1 -1)",
+        "docs/01-app/03-api-reference/05-config/01-next-config-js/agentFeedback.mdx (+1 -1)",
+        "packages/next/src/agent-feedback/protocol.md (+1 -7)",
+        "test/development/app-dir/agent-rules-auto-generate/agent-feedback-auto-generate.test.ts (+4 -1)"
+      ],
+      "filesTotal": 6
+    },
+    {
+      "number": 103575,
+      "title": "Fix custom 500 adapter output in compile mode",
+      "url": "https://github.com/vercel/next.js/pull/103575",
+      "author": "mischnic",
+      "mergedAt": "2026-12-18T15:09:20Z",
+      "labels": [
+        "type: next",
+        "created-by: Turbopack team",
+        "tests"
+      ],
+      "hint": "fix",
+      "release": "📦 v16.6.0-canary.28",
+      "body": "### What?\n\nReport a custom Pages Router `/500` as a compiled page in compile mode. Default and `generate` builds still report its prerendered HTML.\n\n### Why?\n\nCompile mode skips prerendering, but Next.js advertised `500.html` as a static output. Adapters that read or copy the advertised file failed with `ENOENT`.\n\n### How?\n\nOnly classify custom status pages as static when prerendering runs. This keeps `onBuildComplete` available in compile mode and gives the adapter a real compiled page rather than dropping the route or delaying the callback.\n\n### Verification\n\n- Reproduced the missing `500.html` before the fix. The new regression passed with Turbopack and Webpack across compile, generate, and default builds.\n- `pnpm test-start-webpack test/production/adapter-config/adapter-config.test.ts`",
+      "files": [
+        "packages/next/src/build/index.ts (+8 -4)",
+        "test/production/adapter-compile-mode/adapter-compile-mode.test.ts (+47 -0)",
+        "test/production/adapter-compile-mode/my-adapter.mjs (+19 -0)",
+        "test/production/adapter-compile-mode/next.config.mjs (+5 -0)",
+        "test/production/adapter-compile-mode/pages/500.tsx (+3 -0)",
+        "test/production/adapter-compile-mode/pages/index.tsx (+3 -0)"
+      ],
+      "filesTotal": 6
+    },
+    {
+      "number": 103570,
+      "title": "docs: use native resolve.tsconfigPaths in Vitest guide",
+      "url": "https://github.com/vercel/next.js/pull/103570",
+      "author": "aurorascharff",
+      "mergedAt": "2026-12-18T15:34:36Z",
+      "labels": [
+        "created-by: Next.js team",
+        "Documentation"
+      ],
+      "hint": "other",
+      "release": "📦 v16.6.0-canary.28",
+      "filesTotal": 1
+    },
+    {
+      "number": 103573,
+      "title": "docs: update usePathname rewrite example to avoid set-state-in-effect",
+      "url": "https://github.com/vercel/next.js/pull/103573",
+      "author": "aurorascharff",
+      "mergedAt": "2026-12-18T16:20:06Z",
+      "labels": [
+        "created-by: Next.js team",
+        "Documentation"
+      ],
+      "hint": "other",
+      "release": "📦 v16.6.0-canary.28",
+      "filesTotal": 4
+    },
+    {
+      "number": 103569,
+      "title": "dev: log wall-clock timestamps in the development log file",
+      "url": "https://github.com/vercel/next.js/pull/103569",
+      "author": "aurorascharff",
+      "mergedAt": "2026-12-18T16:57:38Z",
+      "labels": [
+        "type: next",
+        "created-by: Next.js team",
+        "Documentation",
+        "tests"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.6.0-canary.28",
+      "body": "### What?\n\nThe development log file that `next dev` writes while the MCP endpoint is enabled (`experimental.mcpServer`, on by default) now records wall-clock time, and the docs describe the file as it is:\n\n- `timestamp` is an ISO 8601 UTC time (`2026-12-18T14:06:35.822Z`) instead of `HH:MM:SS.mmm` elapsed since the server process started.\n- Adds a **Development log file** section to the MCP guide. It covers the default location (`.next/dev/logs/next-development.log`), the JSON Lines format, the `timestamp` / `source` / `level` / `message` fields, and an example entry.\n- Links the `get_logs` runtime tool to that section, and adds a one-line note in the `logging` reference's **Browser Console Logs** section pointing to it.\n\n### Before / after\n\nBefore, the `timestamp` in `.next/dev/logs/next-development.log` was elapsed time since the server process started:\n\n```txt\n{\"timestamp\":\"00:00:07.628\",\"source\":\"Browser\",\"level\":\"WARN\",\"message\":\"Missing prop: title\"}\n```\n\nAfter, it is an ISO 8601 UTC wall-clock time:\n\n```txt\n{\"timestamp\":\"2026-12-18T14:06:35.822Z\",\"source\":\"Browser\",\"level\":\"WARN\",\"message\":\"Missing prop: title\"}\n```\n\n### Why?\n\nThe `timestamp` looked like a time of day but came from `performance.now()`, so readers (especially coding agents) assumed it was wall-clock time and had trouble matching log entries to file edits.\n\nSwitching to `Date.now()` is not an option in this code path: the file logger runs inside the globally patched server `console`, which can fire durin\n…(truncated)",
+      "files": [
+        "packages/next/src/server/dev/browser-logs/file-logger.ts (+10 -15)",
+        "docs/01-app/02-guides/mcp.mdx (+16 -1)",
+        "docs/01-app/03-api-reference/05-config/01-next-config-js/logging.mdx (+2 -0)",
+        "packages/next/src/server/dev/browser-logs/file-logger.test.ts (+6 -2)",
+        "test/e2e/app-dir/log-file/log-file.test.ts (+20 -22)"
+      ],
+      "filesTotal": 5
+    },
+    {
+      "number": 103533,
+      "title": "turbopack: warn when debug-only env overrides are set",
+      "url": "https://github.com/vercel/next.js/pull/103533",
+      "author": "lukesandberg",
+      "mergedAt": "2026-12-18T17:09:05Z",
+      "labels": [
+        "Turbopack",
+        "created-by: Turbopack team"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.6.0-canary.28",
+      "body": "### What?\n\nTurbopack now prints a one-time warning to stderr when any of these debugging-only environment variables is set:\n\n- `TURBO_TASKS_AVAILABLE_PARALLELISM`: the warning shows both the configured value and the detected available parallelism, e.g. `TURBO_TASKS_AVAILABLE_PARALLELISM=1 is set, overriding the detected available parallelism (8)`.\n- `TURBO_ENGINE_VERSION`: says that File System Cache versioning is bypassed, so a cache from a different version might be reused.\n- `TURBO_TASKS_FORCE_WATCH_MODE`, with a valid value: says that the file watching mode is forced.\n\nBehavior is unchanged otherwise. An invalid `TURBO_TASKS_AVAILABLE_PARALLELISM` still panics, and an invalid `TURBO_TASKS_FORCE_WATCH_MODE` still prints the existing message.\n\n### Why?\n\nThese variables are meant for debugging and benchmarking, but today they're applied silently. A leftover `TURBO_TASKS_AVAILABLE_PARALLELISM=1` limits Turbopack to a single worker even on a multi-core machine. That causes a large slowdown, and nothing in the output points to the cause.\n\n### How?\n\nEach warning is emitted where the variable is already read: the existing `OnceLock` in `available_parallelism()`, the existing `LazyLock` for the forced watch mode, and a `Once` around the warning in `handle_db_versioning` so repeated calls don't repeat it. The cache-version warning leaves out the raw value.\n\nCI previously set `TURBO_TASKS_AVAILABLE_PARALLELISM: 4` globally in `.github/workflows/build_reusable.yml`. With the warning,\n…(truncated)",
+      "files": [
+        "storm.config.mts (+0 -1)",
+        "turbopack/crates/turbo-tasks-backend/src/database/db_versioning.rs (+11 -1)",
+        "turbopack/crates/turbo-tasks-fs/src/watcher/mod.rs (+23 -14)",
+        "turbopack/crates/turbo-tasks/src/parallel.rs (+14 -3)",
+        ".github/workflows/build_reusable.yml (+0 -4)"
+      ],
+      "filesTotal": 5
+    },
+    {
+      "number": 103316,
+      "title": "Turbopack: read the environment once for replacing well-known values",
+      "url": "https://github.com/vercel/next.js/pull/103316",
+      "author": "jimmyhmiller",
+      "mergedAt": "2026-12-18T17:57:31Z",
+      "labels": [
+        "Turbopack",
+        "created-by: Turbopack team"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.6.0-canary.28",
+      "body": "### What?\n\nCache the environment and `NODE_ENV` settings needed for well-known value replacement in a `WellKnownEnvironment` `turbo_tasks` value (computed once per `CompileTimeInfo`), read it once per module analysis, and make `replace_well_known` and its helpers synchronous.\n\n### Why?\n\n`replace_well_known` previously awaited `turbo_tasks` for settings that are identical across an entire module (`node_externals`, `compile_target`, `cwd`, `rendering`, `hot_module_replacement_enabled`, `import_meta_env_base_url`, and the `process.env.NODE_ENV` define for `import.meta.env`). That forced `replace_well_known`, `well_known_function_call`, `well_known_object_member`, `path_module_member`, and `node_process_member` to be `async`, even though none of them wait on anything else.\n\nMaking `replace_well_known` synchronous prepares for a follow-up change to run the analyzer linker synchronously without an async visitor on most values.\n\n### How?\n\n- Added `#[turbo_tasks::value] pub struct WellKnownEnvironment` with `WellKnownEnvironment::read(compile_time_info: ResolvedVc<CompileTimeInfo>) -> Result<Vc<Self>>`, reading `process.env.NODE_ENV` via keyed `defines.get(...)` so unrelated define changes do not invalidate it.\n- Stored `well_known_environment: ReadRef<WellKnownEnvironment>` on `AnalysisState` (and read it once in `get_constants`), adding a single shared cell dependency per module analysis instead of separate reads per well-known value.\n- Simplified `value_visitor` / `value_visitor_i\n…(truncated)",
+      "files": [
+        "turbopack/crates/turbopack-ecmascript/src/analyzer/mod.rs (+3 -2)",
+        "turbopack/crates/turbopack-ecmascript/src/analyzer/well_known/mod.rs (+112 -99)",
+        "turbopack/crates/turbopack-ecmascript/src/references/cross_module_constants.rs (+6 -4)",
+        "turbopack/crates/turbopack-ecmascript/src/references/mod.rs (+32 -71)"
+      ],
+      "filesTotal": 4
+    },
+    {
+      "number": 103565,
+      "title": "Move lint jobs and typechecking to Vercel CI",
+      "url": "https://github.com/vercel/next.js/pull/103565",
+      "author": "timneutkens",
+      "mergedAt": "2026-12-18T18:32:17Z",
+      "labels": [
+        "type: next",
+        "created-by: Turbopack team"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.6.0-canary.28",
+      "body": "### What?\n\nMoves the remaining GitHub Actions lint checks and all TypeScript typechecking onto Vercel CI (building on #103433), and removes the replaced jobs from `.github/workflows/build_and_test.yml`:\n\n- **Remaining lint checks added to Vercel CI:**\n  - `//#check-examples` (`ci:cpus:4`)\n  - `//#validate-externals-doc` (`ci:cpus:4`, depends on `next#build:code`)\n  - `//#validate-review-owners` (`ci:cpus:4`)\n  - `//#check-browser-variant-aliases` (`ci:cpus:4`)\n  - `//#check-pr-stack-ci-gate` (`ci:cpus:4`)\n- **Typechecking added to Vercel CI:**\n  - `typescript` across workspace packages (`ci:cpus:4` default; `ci:cpus:16` on `next#typescript`, with `^build` so isolated containers have upstream package declarations)\n  - `//#typescript` (`ci:cpus:16`, depends on `next#build:code`, `@next/mcp#build`, `@next/third-parties#build`)\n  - `//#types:test-lib` (`ci:cpus:8`, depends on `next#build:code`)\n  - `//#check-compiler-fixtures` (`ci:cpus:4`)\n- **GitHub Actions cleanup (`.github/workflows/build_and_test.yml`):**\n  - Removes the `lint` and `ast-grep` jobs (and removes `lint` from `thank you, next`).\n  - Narrows `check-types-precompiled` to `precompiled` (`pnpm check-precompiled` only, without `build-native`), since all typechecking now runs on Vercel CI.\n\n### Why?\n\nWith formatting and core lint checks already running on Vercel CI (#103433), moving the rest of the lint job and typechecking eliminates duplicate CI work on GitHub Actions and runs each check as an independent, cached Tu\n…(truncated)",
+      "files": [
+        "apps/bundle-analyzer/turbo.json (+10 -0)",
+        "package.json (+2 -0)",
+        "packages/next/turbo.json (+13 -3)",
+        "turbo.json (+57 -2)",
+        ".github/actions/pr-stack-ci-gate/gate.test.js (+21 -9)",
+        ".github/workflows/build_and_test.yml (+6 -51)"
+      ],
+      "filesTotal": 6
+    },
+    {
+      "number": 103560,
+      "title": "Isolate Go test inputs and synchronize flaky Turbopack tests",
+      "url": "https://github.com/vercel/next.js/pull/103560",
+      "author": "timneutkens",
+      "mergedAt": "2026-12-18T18:57:22Z",
+      "labels": [
+        "type: next",
+        "created-by: Turbopack team",
+        "tests"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.6.0-canary.28",
+      "body": "### What?\n\nMake non-Webpack CI less dependent on which fixture, browser event or build finishes first. This changes test setup and assertions, not the shipped framework. No new skips or test retries.\n\n### Why?\n\nAcross the 50 PRs created from Dec 17 14:02 to Dec 18 08:01 UTC, 43 had at least one same-revision recovery. I found 155 file recoveries in the original job and two on a later workflow attempt (73 distinct files). Five PRs had no observed tests; the sample includes earlier pushes. The count is per file execution, not per assertion or retry. This is not a claim that those PRs introduced the failures.\n\nThe biggest group was 53 [Go input-change failures](https://github.com/vercel/next.js/actions/runs/50199078690/job/154817405444). Creating or destroying another Linux fixture changes the ctime of hard-linked SDK files. Turbopack correctly checks that metadata, even when the bytes and mtime are unchanged. Separately, 28 timeouts clustered in shards launching 3–10 native suites within ten seconds, [even with a cache hit](https://github.com/vercel/next.js/actions/runs/50156547854/job/154670997807).\n\n### How?\n\n- Copy only the Go SDK alongside the already isolated starter files. Keep the live compiler checks intact. Spread Go suites **after** timed shard assignment, warm the Cache Components production cache too, and move the [Windows SDK test's](https://github.com/vercel/next.js/actions/runs/50115823842/job/154525911464) cold standard-library build into suite setup.\n- Give rou\n…(truncated)",
+      "files": [
+        "run-tests.js (+37 -9)",
+        ".github/workflows/build_and_test.yml (+2 -0)",
+        "packages/next/src/lib/go-sdk.test.ts (+22 -9)",
+        "test/development/acceptance-app/rsc-build-errors.test.ts (+1 -1)",
+        "test/development/app-dir/browser-log-forwarding/fixtures/verbose-level/verbose-level.test.ts (+51 -33)",
+        "test/development/app-dir/dev-validation-worker-source-maps/dev-validation-worker-source-maps.test.ts (+48 -23)",
+        "test/development/app-dir/edge-errors-hmr/index.test.ts (+10 -18)",
+        "test/development/app-dir/instant-navs-devtools/instant-navs-devtools.test.ts (+10 -1)",
+        "test/development/app-dir/server-components-hmr-cache/components/shared-page.tsx (+2 -2)",
+        "test/development/app-dir/server-components-hmr-cache/server-components-hmr-cache.test.ts (+17 -9)"
+      ],
+      "filesTotal": 48
+    },
+    {
+      "number": 103593,
+      "title": "CI: limit Go build parallelism in concurrent Turbopack test jobs",
+      "url": "https://github.com/vercel/next.js/pull/103593",
+      "author": "timneutkens",
+      "mergedAt": "2026-12-18T20:15:52Z",
+      "labels": [
+        "created-by: Turbopack team"
+      ],
+      "hint": "other",
+      "release": "📦 v16.6.0-canary.28",
+      "filesTotal": 3
+    },
+    {
+      "number": 103591,
+      "title": "Move precompiled, test-unit, and native-ts config tests to Vercel CI",
+      "url": "https://github.com/vercel/next.js/pull/103591",
+      "author": "timneutkens",
+      "mergedAt": "2026-12-18T21:47:25Z",
+      "labels": [
+        "type: next",
+        "created-by: Turbopack team"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.6.0-canary.28",
+      "body": "### What?\n\nMoves `precompiled` (`check-types-precompiled`), `test-unit` (Node 20, 22, 24), and `test-next-config-ts-native-ts` (Node 22, 24) from GitHub Actions to Vercel CI (building on #103433 and #103565):\n\n- **`//#check-precompiled`** (`ci:cpus:16`): runs `./scripts/check-pre-compiled.sh`.\n- **`@next/swc#ci:build-native`** (`ci:cpus:16`, dependency only — not tagged `ci`): compiles Linux `x86_64` `next-swc` (`release-with-assertions`) inside `rust:bookworm` (or `$VERCEL_CI_RUST_IMAGE` if configured) via `vercel-ci-docker-run` and caches `native/*.node` in Vercel Remote Cache so JS-only PRs skip Rust compilation.\n- **`//#ci:test-unit:node20`, `node22`, `node24`** (`ci:cpus:16`): Node 24 runs natively on `ci:os:ubuntu` (Ubuntu 24.04, glibc 2.39 compatible with `rust:bookworm` glibc 2.36); Node 20 and 22 run inside `node:20.19-bookworm` / `node:22-bookworm` via `vercel-ci-docker-run`.\n- **`//#ci:test-next-config-ts-native-ts:node22`, `node24`** (`ci:cpus:16`): runs `scripts/run-native-ts-config-tests.mjs` on Node 22 (container) and Node 24 (native `ci:os:ubuntu`) — none of these suites open a Playwright browser.\n- **`.github/workflows/build_and_test.yml`**: removes `check-types-precompiled`, `test-unit`, and `test-next-config-ts-native-ts` (and removes them from `thank you, next`). `test-unit-windows` stays on GitHub Actions.\n\n### Why?\n\nContinuing the incremental migration to Vercel CI: `check-precompiled`, `test-unit`, and `test-next-config-ts-native-ts` can run as cached T\n…(truncated)",
+      "files": [
+        "package.json (+6 -1)",
+        "packages/next-swc/package.json (+2 -1)",
+        "packages/next-swc/turbo.jsonc (+21 -0)",
+        "scripts/vercel-ci/run-node.sh (+67 -0)",
+        "scripts/vercel-ci/run-playwright.sh (+77 -0)",
+        "scripts/vercel-ci/run-rust.sh (+70 -0)",
+        "scripts/vercel-ci/run-test.sh (+73 -0)",
+        "scripts/vercel-ci/trust-ci-ca.sh (+32 -0)",
+        "turbo.json (+59 -0)",
+        ".github/workflows/build_and_test.yml (+0 -72)"
+      ],
+      "filesTotal": 10
+    },
+    {
+      "number": 103595,
+      "title": "skills(next-bundle-optimizer): use clearer report wording and remove sandbox escape guidance",
+      "url": "https://github.com/vercel/next.js/pull/103595",
+      "author": "wbinnssmith",
+      "mergedAt": "2026-12-18T22:27:30Z",
+      "labels": [
+        "created-by: Turbopack team"
+      ],
+      "hint": "other",
+      "release": "📦 v16.6.0-canary.28",
+      "filesTotal": 1
+    },
+    {
+      "number": 103542,
+      "title": "turbopack: create fewer cells per ecmascript analysis",
+      "url": "https://github.com/vercel/next.js/pull/103542",
+      "author": "lukesandberg",
+      "mergedAt": "2026-12-18T22:54:55Z",
+      "labels": [
+        "Turbopack",
+        "created-by: Turbopack team"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.6.0-canary.28",
+      "body": "### What?\n\nTurbopack uses a bit less memory per JavaScript module. Each module analysis now creates three fewer cells in the common case, and its reference lists drop their capacity word.\n\n### Why?\n\nEvery module creates an `AnalyzeEcmascriptModuleResult`. Three of its cells are rarely needed, and every cell costs a storage entry plus the shared value allocation.\n\n- **Locals and reexport lists.** These two `EsmAssetReferences` lists are only read by the facade and locals modules. Those modules exist only for modules that have reexports. For every other module, the locals list was a copy of `esm_references` and the reexport list was empty.\n- **`EnvVarInfo`.** It was always created, even though most modules access no environment variables.\n\nOn a cold build of a large app (vercel-site, ~90k analyzed modules), only about 1 in 3 `EsmAssetReferences` cells was ever read, and about 1 in 10 `EnvVarInfo` cells.\n\n### How?\n\n- `esm_local_references`, `esm_reexport_references` and `env_var_info` are now `Option`s. They are set only when they hold something the module doesn't already have elsewhere, and are read through accessors:\n  - `esm_local_references()` falls back to `esm_references`.\n  - `esm_reexport_references()` returns the `Option`.\n  - `env_var_info()` falls back to `EnvVarInfo::empty()`.\n- `EcmascriptModuleContentOptions::esm_references` is now an `Option`, too. The facade and rename modules pass `None` instead of reading an empty `EsmAssetReferences` cell, so `EsmAssetReferenc\n…(truncated)",
+      "files": [
+        "turbopack/crates/turbopack-ecmascript/src/lib.rs (+18 -7)",
+        "turbopack/crates/turbopack-ecmascript/src/module_fragments/part/module.rs (+2 -2)",
+        "turbopack/crates/turbopack-ecmascript/src/references/esm/base.rs (+1 -9)",
+        "turbopack/crates/turbopack-ecmascript/src/references/mod.rs (+52 -15)",
+        "turbopack/crates/turbopack-ecmascript/src/references/tests.rs (+1 -1)",
+        "turbopack/crates/turbopack-ecmascript/src/rename/module.rs (+2 -2)",
+        "turbopack/crates/turbopack-ecmascript/src/side_effect_optimization/facade/module.rs (+6 -4)",
+        "turbopack/crates/turbopack-ecmascript/src/side_effect_optimization/locals/module.rs (+1 -1)"
+      ],
+      "filesTotal": 8
+    },
+    {
+      "number": 103544,
+      "title": "Turbopack: add execution tests for unused import removal of non-function declarations",
+      "url": "https://github.com/vercel/next.js/pull/103544",
+      "author": "lukesandberg",
+      "mergedAt": "2026-12-18T23:30:05Z",
+      "labels": [
+        "Font (next/font)",
+        "Turbopack",
+        "created-by: Turbopack team",
+        "tests"
+      ],
+      "hint": "other",
+      "release": "📦 v16.6.0-canary.28",
+      "filesTotal": 94
+    },
+    {
+      "number": 103600,
+      "title": "fix(next/image): reduce chance of image optimizer cache keys collisions",
+      "url": "https://github.com/vercel/next.js/pull/103600",
+      "author": "styfle",
+      "mergedAt": "2026-12-19T00:58:50Z",
+      "labels": [
+        "type: next",
+        "tests"
+      ],
+      "hint": "fix",
+      "release": "📦 v16.6.0-canary.28",
+      "body": "### What?\n\nGive each combination of image URL and optimization parameters its own cache key.\n\n### Why?\n\nThe old code fed the fields into SHA-256 without preserving their boundaries. In some rare cases, different image requests could produce the same hash input and receive an image cached for another request.\n\n### How?\n\nSerialize the full cache-key tuple as a JSON array before hashing it. Bump `CACHE_VERSION` to 5 to mark the format change and add a regression test for the versioned key.\n\n<sub>Generated via styfle's agent</sub>",
+      "files": [
+        "packages/next/src/server/image-optimizer.ts (+4 -2)",
+        "test/unit/image-optimizer/image-optimizer-cache.test.ts (+18 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 98603,
+      "title": "Optimize constant ESM import bindings",
+      "url": "https://github.com/vercel/next.js/pull/98603",
+      "author": "lukesandberg",
+      "mergedAt": "2026-12-19T01:05:08Z",
+      "labels": [
+        "Turbopack",
+        "created-by: Turbopack team",
+        "tests"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.6.0-canary.28",
+      "body": "### What?\n\nOptimize Turbopack's generated code for  ESM imports whose bindings are known not to change after module evaluation. These imports are captured once in a generated local, while live bindings continue to read through the module namespace.\n\ngiven\n```js\nimport {a, b} from 'something';\n\nexport default function() {  return a + b; }\n```\n\ntoday we generate\n\n```js\nvar something_ns = __turbopack_context__.esmImport(....module-id....);\n\n__turbopack_context__.esmExport(\n   [\n      'default',\n       function() {\n           return something_ns.a + something_ns.b\n       }\n])\n```\n\nAssuming `a` and `b` are not live and `something` isn't part of an import cycle with the module (this is the common case), then we can now generate\n\n```js\nvar something_ns = __turbopack_context__.esmImport(....module-id....);\nconst {a, b} = something_ns;\n__turbopack_context__.esmExport(\n   [\n      'default',\n       function() {\n           return a + b\n       }\n])\n```\n\n### Why?\n\n* Often this generates smaller code (fewer property access, fewer 'free calls' i.e. `(0, ns.fn)(...)`)\n* This can 'hoist' property accesses out of hot functions/loops\n\nScope Hoisting often achieves the same benefits so this just applies at the hoisting boundaries.\n\n### How?\n\nWe already have liveness and cycle analysis that are used to optimize ESM exports, so we leverage that here on the _import_ side.\n\nWe add some additional analysis to detect if an esm export might possibly care about the `this` binding or not.  This ensures we\n…(truncated)",
+      "files": [
+        "turbopack/crates/turbopack-core/src/environment.rs (+45 -1)",
+        "turbopack/crates/turbopack-core/src/module.rs (+67 -2)",
+        "turbopack/crates/turbopack-core/src/module_graph/binding_usage_info.rs (+216 -2)",
+        "turbopack/crates/turbopack-ecmascript/src/analyzer/graph/namespace_access.rs (+4 -4)",
+        "turbopack/crates/turbopack-ecmascript/src/code_gen.rs (+59 -10)",
+        "turbopack/crates/turbopack-ecmascript/src/lib.rs (+295 -9)",
+        "turbopack/crates/turbopack-ecmascript/src/module_fragments/part/module.rs (+12 -3)",
+        "turbopack/crates/turbopack-ecmascript/src/references/esm/base.rs (+191 -78)",
+        "turbopack/crates/turbopack-ecmascript/src/references/esm/binding.rs (+280 -53)",
+        "turbopack/crates/turbopack-ecmascript/src/references/esm/export.rs (+37 -1)"
+      ],
+      "filesTotal": 97
+    },
+    {
+      "number": 103602,
+      "title": "Lower the default image pixel limit to 8,192 x 8,192 and use a quarter of it for AVIF",
+      "url": "https://github.com/vercel/next.js/pull/103602",
+      "author": "bgw",
+      "mergedAt": "2026-12-19T01:18:02Z",
+      "labels": [
+        "type: next",
+        "Documentation",
+        "created-by: Turbopack team",
+        "tests"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.6.0-canary.28",
+      "body": "This lowers the default image optimizer pixel limit to 8,192 x 8,192 (67,108,864 px), the limit Vercel's image optimization uses. AVIF sources get a quarter of whatever the limit is, so a tiny AVIF can no longer make sharp allocate gigabytes while decoding it.\n\n**Why**\n\n`experimental.imgOptMaxInputPixels` defaulted to sharp's own limit, 268,402,689 px. libheif (`VipsForeignLoadHeif`) decodes the full AVIF raster before resizing, with no shrink-on-load, so AVIF memory scales with source pixels far more than other formats. Measured with sharp 0.35, using the settings `optimizeImage` uses (`cache(false)`, `concurrency(1)`, `sequentialRead`, resize to 48 px, WebP output):\n\n| Source | File size | Pixel limit | Result | Peak RSS |\n| --- | --- | --- | --- | --- |\n| 12,000 x 12,000 AVIF | 2,188 B | 268,402,689 (old default) | optimized | 2,671 MB |\n| 8,192 x 8,192 AVIF | 1,176 B | 67,108,864 | optimized | 1,284 MB |\n| 8,192 x 8,192 PNG / JPEG / WebP | 119–393 KB | 67,108,864 | optimized | 70–95 MB |\n| 12,000 x 12,000 AVIF | 2,188 B | 16,777,216 (new AVIF default) | rejected, served unoptimized | 68 MB |\n\nLowering the general limit alone isn't enough: a ~1 KB AVIF at 8,192 x 8,192 still needs ~1.3 GB, an OOM kill on a 1 GB container, and each `w`/`q` combination is a separate cache key. Vercel's image optimization isn't exposed because it blocks the HEIF loader and passes AVIF through. Self-hosted `next start` decodes AVIF with this default, and there's no option to turn that off.\n\n**\n…(truncated)",
+      "files": [
+        "packages/next/src/server/config-shared.ts (+5 -2)",
+        "packages/next/src/server/image-optimizer/transform.ts (+22 -2)",
+        "packages/next/src/shared/lib/image-optimizer-constants.ts (+7 -0)",
+        "docs/01-app/03-api-reference/04-functions/image-optimizer-transform.mdx (+1 -1)",
+        "test/unit/image-optimizer/transform.test.ts (+31 -0)"
+      ],
+      "filesTotal": 5
+    },
+    {
+      "number": 103625,
+      "title": "Use fake timers in adaptive export crash-recovery unit tests",
+      "url": "https://github.com/vercel/next.js/pull/103625",
+      "author": "timneutkens",
+      "mergedAt": "2026-12-19T18:09:01Z",
+      "labels": [
+        "type: next",
+        "created-by: Turbopack team"
+      ],
+      "hint": "other",
+      "release": "📦 v16.6.0-canary.28",
+      "filesTotal": 1
+    },
+    {
+      "number": 103623,
+      "title": "Fix concurrent read-modify-write race in DevTools config middleware",
+      "url": "https://github.com/vercel/next.js/pull/103623",
+      "author": "timneutkens",
+      "mergedAt": "2026-12-19T18:19:53Z",
+      "labels": [
+        "type: next",
+        "created-by: Turbopack team"
+      ],
+      "hint": "fix",
+      "release": "📦 v16.6.0-canary.28",
+      "body": "### What?\n\nSerialize reads and atomic writes in `devToolsConfigMiddleware` and `getDevToolsConfig` so concurrent `POST /__nextjs_devtools_config` updates do not fail with `SyntaxError: Unexpected end of JSON input` or clobber each other.\n\n### Why?\n\n`devToolsConfigMiddleware` previously read `next-devtools-config.json` *before* draining the POST request stream and wrote directly via `writeFile(configPath, ...)` with no serialization lock. When two settings updates arrive concurrently (as seen in `test/development/app-dir/request-insights/request-insights.test.ts` on [PR #103162](https://github.com/vercel/next.js/actions/runs/50370269882/job/155396035619)), the second request can read the file while the first `writeFile` has truncated it to 0 bytes—failing `POST /__nextjs_devtools_config` with HTTP 500 (`SyntaxError: Unexpected end of JSON input`) and losing the update—or overwrite the other request's keys with a stale snapshot.\n\n### How?\n\n- Drain, parse, and validate the POST request body before reading `next-devtools-config.json`.\n- Queue all `getDevToolsConfig` reads and middleware read-merge-write operations per `configPath` in a lightweight promise queue (also avoiding Windows `rename`-over-open-file contention).\n- Write via a unique temp file + `rename` so external readers never see a partially written JSON file.\n\n### Verification\n\n- `pnpm build --filter=next`\n- Stress test against built `packages/next/dist/next-devtools/server/devtools-config-middleware.js`: 25/25 iterat\n…(truncated)",
+      "files": [
+        "packages/next/src/next-devtools/server/devtools-config-middleware.ts (+63 -14)",
+        "packages/next/src/next-devtools/server/devtools-config-middleware.test.ts (+217 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 103628,
+      "title": "Fix keep-alive socket, live fetch, and navigation flakes in test suites",
+      "url": "https://github.com/vercel/next.js/pull/103628",
+      "author": "timneutkens",
+      "mergedAt": "2026-12-19T20:58:04Z",
+      "labels": [
+        "created-by: Turbopack team",
+        "tests"
+      ],
+      "hint": "other",
+      "release": "📦 v16.6.0-canary.28",
+      "filesTotal": 8
+    },
+    {
+      "number": 103620,
+      "title": "Move Rust and Turbopack CI jobs to Vercel CI",
+      "url": "https://github.com/vercel/next.js/pull/103620",
+      "author": "timneutkens",
+      "mergedAt": "2026-12-19T21:00:54Z",
+      "labels": [
+        "created-by: Turbopack team"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.6.0-canary.28",
+      "body": "### What?\n\nMoves seven Rust and Turbopack CI jobs from `.github/workflows/build_and_test.yml` to Vercel CI (sharding the two largest workspace-wide suites to run in parallel cleanly):\n\n- `//#ci:rust-check` (`ci:cpus:32`): runs `rust-check-fmt`, `rust-check-clippy`, `rust-check-doc`, and `rust-check-napi` via `@next/swc` inside one container so proc-macros and dependency builds are reused across checks.\n- `//#ci:rustdoc-check` (`ci:cpus:16`): runs `./scripts/check-rustdoc.sh && ./scripts/deploy-turbopack-docs.sh`.\n- `//#ci:test-cargo-unit:workspace`, `//#ci:test-cargo-unit:turbopack-tests`, and `//#ci:test-cargo-unit:tracing` (`ci:cpus:32` each): mutually exclusive, exhaustive shards covering all of `@next/swc`'s `test-cargo-unit-ci` (workspace nextest + doctests with `turbo-tasks-fs/ci`, `turbopack-tests`, and `turbopack-tracing` with `node-file-trace` dependencies installed on `x86_64` Node `20.9.0` with `CFLAGS=-std=gnu17`).\n- `//#ci:test-cargo-unit-miri` (`ci:cpus:16`): provisions `rust-src` and `cargo-nextest@0.9.133` and runs `@next/swc`'s `test-cargo-unit-miri` allowlist.\n- `//#ci:test-turbopack-nft` (`ci:cpus:16`): runs `pnpm --filter @turbopack/nft test:unit` on Node 24 (`linux-x64-gnu`).\n- `//#ci:test-bench:workspace` and `//#ci:test-bench:turbopack-cli` (`ci:cpus:32` each): mutually exclusive, exhaustive shards covering all workspace benchmark tests (`turbopack-cli` installs `turbopack/benchmark-apps` on Node 20 and provisions Chromium for `chromiumoxide`; `workspac\n…(truncated)",
+      "files": [
+        "package.json (+11 -1)",
+        "scripts/vercel-ci/run-rust-ci.sh (+138 -0)",
+        "scripts/vercel-ci/run-rust.sh (+117 -6)",
+        "turbo.json (+226 -0)",
+        ".github/workflows/build_and_test.yml (+0 -161)",
+        ".github/workflows/test-turbopack-rust-bench-test.yml (+0 -81)",
+        "scripts/wasi-test-host/README.md (+2 -2)"
+      ],
+      "filesTotal": 7
+    },
+    {
+      "number": 103626,
+      "title": "Remove legacy git-clone tests from agents-md-e2e.test.js",
+      "url": "https://github.com/vercel/next.js/pull/103626",
+      "author": "timneutkens",
+      "mergedAt": "2026-12-19T21:12:06Z",
+      "labels": [
+        "type: next",
+        "created-by: Turbopack team"
+      ],
+      "hint": "other",
+      "release": "📦 v16.6.0-canary.28",
+      "filesTotal": 1
+    },
+    {
+      "number": 103450,
+      "title": "Recover from OOM-killed static workers in next build",
+      "url": "https://github.com/vercel/next.js/pull/103450",
+      "author": "lukesandberg",
+      "mergedAt": "2026-12-20T00:59:20Z",
+      "labels": [
+        "examples",
+        "type: next",
+        "create-next-app",
+        "Font (next/font)",
+        "Documentation",
+        "Turbopack",
+        "created-by: Turbopack team",
+        "tests"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.6.0-canary.28",
+      "body": "### What?\n\nWith `experimental.staticGenerationAdaptive`, on Linux with child-process workers, `next build` now tries to survive static workers being killed by the kernel's OOM killer instead of failing the whole build:\n\n- Static workers raise their own `oom_score_adj` to 1000, so when the build's cgroup runs out of memory the kernel prefers to kill a worker rather than the `next build` process.\n- When a static worker exits with a `SIGKILL` the pool didn't send, the pool holds back queued and new calls, waits for Turbopack to finish shutting down (e.g. persisting its filesystem cache), then retries the killed calls.\n- The adaptive static-generation scheduler requeues the killed worker's pages as before, pauses handing out pages while that recovery runs, and runs one slot fewer for 60 s after each such kill.\n\nOutside that gate nothing changes: no `oom_score_adj` env, no recovery hook.\n\n### Why?\n\nTurbopack keeps working after compilation returns: with `turbopackFileSystemCacheForBuild` it persists and compacts its cache in the background while page data collection starts its workers. A build close to its memory limit can then exceed it during that overlap. By default the kernel usually picks `next build` itself, the largest process, so the whole build fails, even though the peak is temporary and passes once Turbopack's shutdown finishes.\n\n### How?\n\n- **Worker pool** (`lib/worker`): `WorkerExitError.killedByPool` marks kills the pool made itself (a worker hanging at boot). `isExt\n…(truncated)",
+      "files": [
+        "packages/next/src/build/index.ts (+44 -4)",
+        "packages/next/src/build/static-worker-memory.ts (+109 -0)",
+        "packages/next/src/export/adaptive/orchestrator.ts (+77 -9)",
+        "packages/next/src/export/index.ts (+10 -0)",
+        "packages/next/src/export/types.ts (+8 -0)",
+        "packages/next/src/lib/worker/index.ts (+198 -6)",
+        "packages/next/src/lib/worker/oom-score.ts (+39 -0)",
+        "packages/next/src/lib/worker/worker-pool.ts (+99 -3)",
+        "packages/next/src/lib/worker/worker-process-child.ts (+6 -0)",
+        "packages/next/src/build/static-worker-memory.test.ts (+74 -0)"
+      ],
+      "filesTotal": 21
+    }
+  ],
+  "errors": []
+}

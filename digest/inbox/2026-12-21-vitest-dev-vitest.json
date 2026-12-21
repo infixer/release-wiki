@@ -1,0 +1,97 @@
+{
+  "kind": "repo",
+  "repo": "vitest-dev/vitest",
+  "branch": "main",
+  "collectedAt": "2026-12-21T00:29:06Z",
+  "range": {
+    "from": "2026-12-17T17:12:59Z",
+    "to": "2026-12-21T00:29:06Z"
+  },
+  "maxPrs": 60,
+  "latest": {
+    "stable": {
+      "tag": "v5.1.2",
+      "publishedAt": "2026-11-25T11:42:58Z",
+      "url": "https://github.com/vitest-dev/vitest/releases/tag/v5.1.2"
+    },
+    "prerelease": {
+      "tag": "v5.2.0-beta.3",
+      "publishedAt": "2026-12-16T10:16:04Z",
+      "url": "https://github.com/vitest-dev/vitest/releases/tag/v5.2.0-beta.3"
+    }
+  },
+  "releasesInRange": [],
+  "prs": [
+    {
+      "number": 12322,
+      "title": "perf(vm): read each module file once per worker",
+      "url": "https://github.com/vitest-dev/vitest/pull/12322",
+      "author": "Dunqing",
+      "mergedAt": "2026-12-18T08:54:22Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "vm pools give each test file a new module graph, so a worker fetches every module again for each test file and re-reads its file from the cache.\n\n```js\n// dep.js\nexport const value = 1\n\n// a.test.js and b.test.js\nimport { value } from './dep.js'\n```\n\nLogging each read of `dep.js`'s cached file during `vitest run --pool=vmForks --maxWorkers=1` gives this.\n\n```\n# main\n[read] dep.js\n[read] dep.js\n\n# this PR\n[read] dep.js\n```\n\nThe worker already compiles each module once and reuses the script (`vmInlineScriptCache`), so later test files run the first read's text anyway. That cache can't replace the read, because the fetch happens before evaluation and both Vite's module runner and `vi.mock` need the text. Modules still run in each test file's own context.\n\n### Benchmark\n\n| `--pool=vmForks` | Wall time | Peak memory |\n| --- | --- | --- |\n| [Element Web](https://github.com/element-hq/element-web/tree/b2ddb9f46a255a1e4c90be078c51f5cc45fc299f) | −16% to −25% | −4% to −19% |\n| [Directus `app`](app) | −3% to −10% | −4% to −13% |\n| [Directus `api`](api) | median −3% | no clear change |\n| [Excalidraw](https://github.com/excalidraw/excalidraw/tree/0d0121807d4ba7ec50b87f70f2cfcb9dc8817a91) | no change | no clear change |",
+      "files": [
+        "packages/vitest/src/runtime/moduleRunner/startVitestModuleRunner.ts (+17 -4)",
+        "test/e2e/test/vm-threads.test.ts (+43 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 12338,
+      "title": "docs: add version label to new stable options",
+      "url": "https://github.com/vitest-dev/vitest/pull/12338",
+      "author": "sheremet-va",
+      "mergedAt": "2026-12-18T11:03:53Z",
+      "hint": "other",
+      "release": "⏳ 未リリース",
+      "filesTotal": 1
+    },
+    {
+      "number": 12342,
+      "title": "feat(random): add `random.bigint()`",
+      "url": "https://github.com/vitest-dev/vitest/pull/12342",
+      "author": "hi-ogawa",
+      "mergedAt": "2026-12-18T11:04:43Z",
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "- related https://github.com/vitest-dev/vitest/pull/12328\n\n### Why\n\n`random` has no BigInt generator. The property test ported in #12328 fakes one from a digit string and a sign, which neither covers a range uniformly nor shrinks toward 0 as a number.\n\n### What\n\n`random.bigint(min, max, options?)` works like `random.int` for a range of any size:\n\n```ts\nconst amount = random.bigint(-(2n ** 128n), 2n ** 128n, { edgeCases: true })\n```\n\n- Uniform in `[min, max]`. A range of more than 2^32 values reads as many 32-bit values as it needs, with rejection.\n- For a range of safe integers, it returns the same values as `int` from the same seed.\n- `edgeCases` returns `min`, `max`, 0, 1 or -1 in 1 of 16 calls, as `int` does.\n- Raw values of 0 give the value nearest to 0, in the order 0, 1, -1, 2, -2, so shrinking moves the value toward 0.\n\nThe existing formatting of the `Values` and `Keep` lines of shrinking already prints bigints as literals, and a printed example replays:\n\n```text\nValues  random.bigint(-1267650600228229401496703205376n, 1267650600228229401496703205376n, { edgeCases: true }) → 10000377305946936457542832169n (basic.test.ts:3:20)\n  Keep  examples: [{ n: 10000000106921306892889853992n }]\n```",
+      "files": [
+        "packages/utils/src/random-source.ts (+71 -11)",
+        "packages/utils/src/random-tape.ts (+2 -0)",
+        "docs/api/random.md (+14 -0)",
+        "docs/guide/seeded-tests/random-values.md (+1 -1)",
+        "test/unit/test/random-source.test.ts (+100 -0)",
+        "test/unit/test/shrink.test.ts (+9 -0)"
+      ],
+      "filesTotal": 6
+    },
+    {
+      "number": 12336,
+      "title": "feat(ui): refresh the Vitest UI",
+      "url": "https://github.com/vitest-dev/vitest/pull/12336",
+      "author": "sheremet-va",
+      "mergedAt": "2026-12-18T11:08:34Z",
+      "labels": [
+        "cr-tracked"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "Updates the dashboard, test explorer, module inspector, Browser Mode and trace viewer to follow the design language of [Devframe](https://devfra.me/posts/pluggable-extensible-playful-devtools) and Nuxt DevTools.\n\n- packages/ui: https://github.com/vitest-dev/vitest/actions/runs/50067961615/artifacts/17123173305\n- test/e2e: https://github.com/vitest-dev/vitest/actions/runs/50067961615/artifacts/17123273310\n- test/unit: https://github.com/vitest-dev/vitest/actions/runs/50067961615/artifacts/17123103614\n\n<details>\n<summary>Suite failures and unified diffs</summary>\n\n</details>\n\n<details>\n<summary>Inline annotations and attachments</summary>\n\n</details>\n\n<details>\n<summary>Dashboard and test explorer</summary>\n\n</details>\n\n<details>\n<summary>Module inspector</summary>\n\n</details>\n\n<details>\n<summary>Browser Mode, trace replay and source code</summary>\n\n</details>",
+      "files": [
+        "packages/ui/client/components/AnnotationActions.vue (+29 -0)",
+        "packages/ui/client/components/AnnotationAttachmentImage.vue (+36 -20)",
+        "packages/ui/client/components/AnnotationImageViewer.vue (+98 -0)",
+        "packages/ui/client/components/Badge.vue (+0 -19)",
+        "packages/ui/client/components/BrowserIframe.vue (+63 -91)",
+        "packages/ui/client/components/ClosedDetailsHeader.vue (+1 -1)",
+        "packages/ui/client/components/CopyButton.vue (+18 -0)",
+        "packages/ui/client/components/Coverage.vue (+9 -16)",
+        "packages/ui/client/components/Dashboard.vue (+4 -6)",
+        "packages/ui/client/components/FileDetails.vue (+95 -65)"
+      ],
+      "filesTotal": 113
+    }
+  ],
+  "errors": []
+}

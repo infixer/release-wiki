@@ -1,0 +1,111 @@
+{
+  "kind": "repo",
+  "repo": "vuejs/core",
+  "branch": "main",
+  "collectedAt": "2026-12-21T00:29:06Z",
+  "range": {
+    "from": "2026-12-16T08:27:40Z",
+    "to": "2026-12-21T00:29:06Z"
+  },
+  "maxPrs": 60,
+  "latest": {
+    "stable": {
+      "tag": "v3.5.48",
+      "publishedAt": "2026-12-18T06:44:31Z",
+      "url": "https://github.com/vuejs/core/releases/tag/v3.5.48"
+    },
+    "prerelease": {
+      "tag": "v3.6.0-rc.20",
+      "publishedAt": "2026-12-18T08:34:19Z",
+      "url": "https://github.com/vuejs/core/releases/tag/v3.6.0-rc.20"
+    }
+  },
+  "releasesInRange": [
+    {
+      "tag": "v3.5.48",
+      "name": "v3.5.48",
+      "publishedAt": "2026-12-18T06:44:31Z",
+      "url": "https://github.com/vuejs/core/releases/tag/v3.5.48",
+      "prerelease": false,
+      "body": "For stable releases, please refer to [CHANGELOG.md](https://github.com/vuejs/core/blob/main/CHANGELOG.md) for details.\nFor pre-releases, please refer to [CHANGELOG.md](https://github.com/vuejs/core/blob/minor/CHANGELOG.md) of the `minor` branch."
+    },
+    {
+      "tag": "v3.6.0-rc.20",
+      "name": "v3.6.0-rc.20",
+      "publishedAt": "2026-12-18T08:34:19Z",
+      "url": "https://github.com/vuejs/core/releases/tag/v3.6.0-rc.20",
+      "prerelease": true
+    }
+  ],
+  "prs": [
+    {
+      "number": 16731,
+      "title": "fix(runtime-core): avoid destructuring directive tuples to work around a Safari JIT bug",
+      "url": "https://github.com/vuejs/core/pull/16731",
+      "author": "edison1105",
+      "mergedAt": "2026-12-18T05:48:47Z",
+      "hint": "fix",
+      "release": "📦 v3.5.48",
+      "body": "close #16666\n\nOn Safari 17.0 – 26.6, a JavaScriptCore JIT bug ([WebKit 309204](https://bugs.webkit.org/show_bug.cgi?id=309204), fixed in Safari 27.0) can make the tuple destructuring in `withDirectives` throw `undefined is not a function`.\n\nIt happens when `withDirectives` is optimized after seeing only short tuples (`v-show`, plain `v-model`), and a directive with an argument or modifiers (e.g. `v-model.trim`) is rendered for the first time afterwards.\n\nThis PR reads the tuple by index instead of destructuring it, which avoids the affected code path. No behavior change.",
+      "files": [
+        "packages/runtime-core/src/directives.ts (+8 -1)",
+        "packages/runtime-core/__tests__/directives.spec.ts (+25 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 16733,
+      "title": "perf(reactivity): fast-path primitives and non-trackable keys",
+      "url": "https://github.com/vuejs/core/pull/16733",
+      "author": "Kingwl",
+      "mergedAt": "2026-12-18T07:05:10Z",
+      "labels": [
+        "ready to merge",
+        "scope: reactivity"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "### Summary\n\nTwo small hot-path optimizations in `@vue/reactivity` (`+14 / -14` lines, `-51 B` minified / `-37 B` gzipped on `reactivity.esm-browser.prod.js`):\n\n1. **Primitive fast paths (`reactive.ts`, `ref.ts`, `baseHandlers.ts`)**\n   - Guard `isReactive`, `isReadonly`, `isShallow`, `isProxy`, `toRaw`, and `isRef` with `isObject(...)`. Previously, truthy primitives (`number`, `string`, `boolean`) performed property reads for internal flags (`__v_raw`, `__v_isRef`, `__v_isShallow`, `__v_isReadonly`, `__v_isReactive`), which also pollutes V8 inline caches across primitive and object shapes under mixed workloads.\n   - Short-circuit primitives in `RefImpl.set value` via `!isObject(newValue) ||` in `useDirectValue`.\n   - Move `if (isRef(res))` inside `if (isObject(res))` in `BaseReactiveHandler.get` so primitive property reads return after a single `isObject` check.\n   - Behavior is unchanged for all Vue-created reactive objects and refs (`createReactiveObject` bails out on `!isObject(target)`, and built-in ref implementations are objects).\n\n2. **Direct comparison for non-trackable keys (`baseHandlers.ts`)**\n   - Replace `makeMap('__proto__,__v_isRef,__isVue')` with `key === '__proto__' || key === '__v_isRef' || key === '__isVue'`, avoiding a map lookup on every string `get` trap.\n\n### Benchmarks\n\n#### Repository benchmarks (`vitest bench --compare`, Node v24.17.0)\n\n| Benchmark | Baseline (ops/s) | After (ops/s) | Ratio |\n|---|---:|---:|---:|\n| `reactiveObject` — read nested rea\n…(truncated)",
+      "files": [
+        "packages/reactivity/src/baseHandlers.ts (+7 -8)",
+        "packages/reactivity/src/reactive.ts (+5 -5)",
+        "packages/reactivity/src/ref.ts (+2 -1)"
+      ],
+      "filesTotal": 3
+    },
+    {
+      "number": 16735,
+      "title": "fix(types): add webkitdirectory to InputHTMLAttributes",
+      "url": "https://github.com/vuejs/core/pull/16735",
+      "author": "jevin98",
+      "mergedAt": "2026-12-18T09:12:34Z",
+      "labels": [
+        "scope: types"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nVue already treats [`webkitdirectory`](https://developer.mozilla.org/en-US/docs/Web/API/HTMLInputElement/webkitdirectory) as a boolean attribute during SSR (#16079). The following file inputs still fail type checking because `InputHTMLAttributes` omits the attribute.\n\n```tsx\n<input type=\"file\" webkitdirectory />\n<input type=\"file\" webkitdirectory={false} />\n```\n\nThis adds `webkitdirectory?: Booleanish | undefined` alongside the other boolean input attributes, following the type used for `multiple`.\n\n## Verification\n\n- Before the fix, `pnpm run test-dts` reported TS2322 for both examples in `tsx.test-d.tsx`.\n- After the fix, `pnpm run test-dts` passed. The new tests also verify that `webkitdirectory={1}` is rejected.\n- The TSX test file also passed against the built declarations with TypeScript 7.1.2.\n- `pnpm run test-unit --run packages/runtime-dom packages/server-renderer/__tests__/ssrRenderAttrs.spec.ts` passed with 337 tests and one existing skip.\n- `pnpm run check`, `pnpm run lint` and `pnpm run format-check` passed.\n\n## Scope\n\nOnly the input type declaration and its TSX tests change. Client rendering and SSR behavior stay the same.\n\n## Summary by CodeRabbit\n\n* **Bug Fixes**\n  * File input elements now accept the `webkitdirectory` attribute with boolean values.",
+      "files": [
+        "packages-private/dts-test/tsx.test-d.tsx (+5 -0)",
+        "packages/runtime-dom/src/jsx.ts (+1 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 16754,
+      "title": "ci: publish each commit preview from a single event",
+      "url": "https://github.com/vuejs/core/pull/16754",
+      "author": "edison1105",
+      "mergedAt": "2026-12-20T10:38:00Z",
+      "hint": "other",
+      "release": "⏳ 未リリース",
+      "filesTotal": 1
+    }
+  ],
+  "errors": [],
+  "excluded": {
+    "bots": {
+      "renovate[bot]": 3
+    }
+  }
+}

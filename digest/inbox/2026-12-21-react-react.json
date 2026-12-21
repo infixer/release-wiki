@@ -1,0 +1,132 @@
+{
+  "kind": "repo",
+  "repo": "react/react",
+  "branch": "main",
+  "collectedAt": "2026-12-21T00:29:06Z",
+  "range": {
+    "from": "2026-12-16T23:17:30Z",
+    "to": "2026-12-21T00:29:06Z"
+  },
+  "maxPrs": 60,
+  "latest": {
+    "stable": {
+      "tag": "v19.3.1",
+      "publishedAt": "2026-10-14T17:06:15Z",
+      "url": "https://github.com/react/react/releases/tag/v19.3.1"
+    },
+    "prerelease": null
+  },
+  "releasesInRange": [],
+  "prs": [
+    {
+      "number": 38754,
+      "title": "Use test implementations to type dynamic feature flags",
+      "url": "https://github.com/react/react/pull/38754",
+      "author": "rickhanlonii",
+      "mergedAt": "2026-12-18T14:37:16Z",
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "Use the existing dynamic feature flag test implementations as the source of truth for Flow types in www and Native FB. This removes the need to maintain separate declarations for these modules.",
+      "files": [
+        "packages/shared/forks/ReactFeatureFlags.native-fb.js (+1 -3)",
+        "packages/shared/forks/ReactFeatureFlags.www.js (+1 -2)",
+        "scripts/flow/config/flowconfig (+4 -1)",
+        "scripts/flow/environment.js (+0 -5)",
+        "scripts/flow/xplat.js (+0 -12)"
+      ],
+      "filesTotal": 5
+    },
+    {
+      "number": 38569,
+      "title": "[Fiber] Fix ViewTransition not updating when an inner Activity toggles",
+      "url": "https://github.com/react/react/pull/38569",
+      "author": "gaearon",
+      "mergedAt": "2026-12-18T15:06:13Z",
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "A `<ViewTransition>` did not update when an `<Activity>` inside it was revealed or hidden, unless something else in it changed too.\n\n```js\n<ViewTransition onUpdate={onUpdate}>\n  <div>Title</div>\n  <Activity mode={mode}>\n    <div>Details</div>\n  </Activity>\n</ViewTransition>\n```\n\nThe details are hidden. A transition reveals them.\n\n```js\nstartTransition(() => {\n  setMode('visible');\n});\n```\n\nPreviously, `onUpdate` was not called and the boundary did not animate: the details popped in. Hiding them again did the same. Now the boundary updates both times, as it does when the `<div>` is added and removed with `{show && <div>Details</div>}`.\n\n## What went wrong\n\nA boundary updates if the commit changed a DOM node inside it, or if one of its elements has a different size or position than before. React keeps track of the first kind as it commits: inserting, removing, moving, changing props, changing text.\n\nShowing and hiding a text node was tracked. Showing and hiding an element was not. So in the example the only thing that could update the boundary was measuring the title, and the title did not move.\n\n## The fix\n\nShowing or hiding an element, or a dehydrated Suspense boundary, is now tracked as a DOM change, the same as showing or hiding text. This is what makes the boundary in the example update.\n\n## Two cases that do not update the boundary\n\nTracking every node that is shown or hidden would go too far in two cases. In both, the boundary around the Activity did not update before th\n…(truncated)",
+      "files": [
+        "packages/react-reconciler/src/ReactFiberCommitHostEffects.js (+2 -0)",
+        "packages/react-reconciler/src/ReactFiberCommitWork.js (+49 -0)",
+        "packages/react-dom/src/__tests__/ReactDOMViewTransition-test.js (+437 -0)"
+      ],
+      "filesTotal": 3
+    },
+    {
+      "number": 37998,
+      "title": "[DOM] Re-enable events while a View Transition is waiting to start",
+      "url": "https://github.com/react/react/pull/37998",
+      "author": "1-DARK",
+      "mergedAt": "2026-12-18T16:33:02Z",
+      "labels": [
+        "CLA Signed"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nFixes #37997\n\nWhen a commit starts a View Transition, the mutation phase is deferred until the browser calls the `startViewTransition` update callback, which can be several frames later. The before-mutation phase has already called `prepareForCommit` by then, which disables the event system. `resetAfterCommit` doesn't run until the mutation phase, so events stay disabled for the whole wait.\n\nKeystrokes in a controlled input during that window never reach `onChange`, so the input loses characters. This happens in the issue's repro, where a `useDeferredValue` list wrapped in `<ViewTransition>` refreshes while someone types.\n\nThis PR:\n\n- Calls `resetAfterCommit` after before-mutation when a View Transition is starting. That re-enables events and restores the selection.\n- Calls `prepareForCommit` again right before the mutation phase runs.\n\nIf an event fires during the wait, `finishEventHandler` calls `flushSyncWork`. That cancels the pending transition and commits the held work, so the keystroke interrupts the animation instead of being dropped. This matches how typing behaves without `<ViewTransition>`.\n\n### Notes for reviewers\n\n- Typing during the start window now cancels the View Transition, so that animation is skipped.\n- The existing DEV warning (\"A flushSync update cancelled a View Transition…\") will also fire in this case. Its wording mentions `flushSync`, which may be misleading when a keystroke triggers it.\n- The return value of the second `prepareForCommit`\n…(truncated)",
+      "files": [
+        "packages/react-reconciler/src/ReactFiberWorkLoop.js (+21 -0)",
+        "packages/react-dom/src/__tests__/ReactDOMViewTransition-test.js (+62 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 36981,
+      "title": "[Fiber] Rebase render phase updates on top of skipped updates",
+      "url": "https://github.com/react/react/pull/36981",
+      "author": "sophiebits",
+      "mergedAt": "2026-12-18T16:42:33Z",
+      "labels": [
+        "CLA Signed",
+        "React Core Team"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "If a render phase update is done at a time when the same useState Hook has some skipped (lower priority) updates in its queue, we were previously not recording the render phase updates in the queue and they would not be carried over to when we when we render at the lower priority and reprocess the entire queue.\n\nIt's not _entirely_ intuitive to me that this behavior is wrong -- you might argue that render phase updates can be re-derived in the later renders and that they're not really stateful... but I think the test cases here are pretty persuasive. In particular, given that render phase updates to a different useState (that doesn't have an parallel low-priority update in the queue) are retained, it's quite surprising to drop one and not the other.\n\nThe first test previously committed twice unnecessarily:\n\n```js\nassertLog([\n  'Render step=1 state=0',\n  'Render step=1 state=1',\n  1,\n  // Rebase render: the render phase update was dropped from the queue, so\n  // replaying the base queue regresses the state...\n  'Render step=1 state=0',\n  // ...which re-fires the render phase update...\n  'Render step=1 state=1',\n  // ...and since the first rebase pass saw a changed state, the children\n  // re-render and re-commit:\n  1,\n]);\nexpect(root).toMatchRenderedOutput(<span prop={1} />);\n```\n\nwhereas the second test clearly ends in an incorrect-seeming state (`target`, `value`, and the committed result should always match):\n\n```js\nassertLog([\n  'Render target=B value=A',\n  'Render target=\n…(truncated)",
+      "files": [
+        "packages/react-reconciler/src/ReactFiberHooks.js (+23 -3)",
+        "packages/react-reconciler/src/__tests__/ReactHooksWithNoopRenderer-test.js (+83 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 37630,
+      "title": "[Fiber] Fix body failing to hydrate after a lazy child of head suspends",
+      "url": "https://github.com/react/react/pull/37630",
+      "author": "h-zahar",
+      "mergedAt": "2026-12-18T17:32:02Z",
+      "labels": [
+        "CLA Signed"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nFixes #37551.\n\nIf something inside `<head>` suspends during hydration, everything after it stops hydrating. The server-rendered nodes in `<body>` get thrown out and rebuilt on the client.\n\n`<head>` is a scope - entering stashes the hydration cursor, exiting restores it. When a child suspends, `replayBeginWork` re-runs `beginWork` on the same fiber, so `<head>` gets claimed a second time without having exited, and that claim clobbers the stashed cursor.\n\n`replayBeginWork` already restores hydration state for `HostComponent` (#35494). This does the same for `HostSingleton`.\n\n#35494 does have a `HostSingleton` test, but its lazy child sits in `<body>` - a singleton with no scope, so the cursor never gets touched. That's how `<head>` slipped through.\n\n`HostHoistable` isn't included, it can't suspend this way. `unwindWork` still has its `// TODO: popHydrationState`, left alone.\n\nDifferent approach: a three-line fix that just skips the save when the slot's full. Same tests pass. But went with the restore since it's the reconciler that skipped the exit.\n\n## How did you test this change?\n\nAdded three tests to `ReactDOMServerPartialHydration-test.internal.js` next to the #35494 ones - empty `<head>`, `<head>` with server-rendered content, and `<head>` replayed twice. Each checks there's no recoverable error and that `document.body.firstChild` is still the same node, i.e. it actually hydrated instead of getting replaced.\n\nOn main:\n\n```\n● ReactDOMServerPartialHydration › Can\n…(truncated)",
+      "files": [
+        "packages/react-reconciler/src/ReactFiberHydrationContext.js (+16 -4)",
+        "packages/react-reconciler/src/ReactFiberWorkLoop.js (+7 -3)",
+        "packages/react-dom/src/__tests__/ReactDOMServerPartialHydration-test.internal.js (+161 -0)"
+      ],
+      "filesTotal": 3
+    },
+    {
+      "number": 37262,
+      "title": "[DOM] Fix onToggle not called on a hydrated dialog",
+      "url": "https://github.com/react/react/pull/37262",
+      "author": "SidiEyel",
+      "mergedAt": "2026-12-18T18:05:37Z",
+      "labels": [
+        "CLA Signed",
+        "Resolution: Stale"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nFixes #37261.\n\n`toggle` and `beforetoggle` are in `nonDelegatedEvents`, so React only receives them through the per-element `listenToNonDelegatedEvent` call. #32479 added those calls for `dialog` to `setInitialProperties` but not to `hydrateProperties`, so a hydrated `<dialog>` never fires `onToggle` or `onBeforeToggle` while a client-rendered one does. `onCancel` and `onClose` work in both modes, and `details` and the `popover` attribute register the same events in both paths.\n\nThis adds the two missing registrations to the hydration path.\n\n## How did you test this change?\n\n- Added a test that hydrates a `<dialog>` with all four handlers and dispatches the four events. It fails on `main` (`onBeforeToggle` and `onToggle` receive 0 calls) and passes with this change.\n- `yarn test ReactDOMEventListener ReactDOMEventPropagation` (115 tests) — pass.\n- `yarn test ReactDOMEventListener --prod` (24 tests) — pass.\n- `yarn test ReactDOMServerIntegration` (1602 tests) — pass.\n- `yarn test ReactDOMFizzServer` (223 tests) — pass.\n- `yarn prettier`, `yarn linc`, `yarn flow dom-node` — clean.",
+      "files": [
+        "packages/react-dom-bindings/src/client/ReactDOMComponent.js (+2 -0)",
+        "packages/react-dom/src/__tests__/ReactDOMEventListener-test.js (+37 -0)"
+      ],
+      "filesTotal": 2
+    }
+  ],
+  "errors": []
+}

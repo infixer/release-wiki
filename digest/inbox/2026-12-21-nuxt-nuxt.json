@@ -1,0 +1,370 @@
+{
+  "kind": "repo",
+  "repo": "nuxt/nuxt",
+  "branch": "main",
+  "collectedAt": "2026-12-21T00:29:06Z",
+  "range": {
+    "from": "2026-12-17T17:46:01Z",
+    "to": "2026-12-21T00:29:06Z"
+  },
+  "maxPrs": 60,
+  "latest": {
+    "stable": {
+      "tag": "v4.7.1",
+      "publishedAt": "2026-11-30T15:57:07Z",
+      "url": "https://github.com/nuxt/nuxt/releases/tag/v4.7.1"
+    },
+    "prerelease": {
+      "tag": "v5.0.0-alpha.0",
+      "publishedAt": "2026-12-15T23:37:35Z",
+      "url": "https://github.com/nuxt/nuxt/releases/tag/v5.0.0-alpha.0"
+    }
+  },
+  "releasesInRange": [],
+  "prs": [
+    {
+      "number": 37635,
+      "title": "fix(nuxt): avoid reactive tracking during asyncData scope disposal",
+      "url": "https://github.com/nuxt/nuxt/pull/37635",
+      "author": "danielroe",
+      "mergedAt": "2026-12-18T12:05:48Z",
+      "labels": [
+        "🐛 bug",
+        "5.x"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "### 🔗 Linked issue\n\nrelated to #37629\n\n### 📚 Description\n\nwhen a child component using `useAsyncData` or `useNuxtData` unmounts while its parent is patching children, we can hit an infinite update loop (or an extra parent render on plain unmount), e.g.:\n\n```ts\nconst Child = defineComponent({\n  setup () {\n    useAsyncData('remount-child-async', () => Promise.resolve('ok'))\n    return () => h('p', 'child')\n  },\n})\n\nconst count = ref(0)\nconst Parent = defineComponent({\n  setup () {\n    return () => h('div', { 'data-count': count.value }, [h(() => h(Child))])\n  },\n})\n```\n\nthis is because `onScopeDispose` runs synchronously inside the parent's render effect without pausing reactive tracking.\n\nso here we read the raw value + keep the registered key string in a plain variable\n\n<br>\n<p align=\"center\"><a href=\"https://prlens.dev/s/nuxt/nuxt/37635?utm_source=github&amp;utm_medium=pr_description#architecture&amp;s=1\"><picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://prlens.dev/comment/cta/read-pr-faster-outline-dark.svg\"></picture></a></p>",
+      "files": [
+        "packages/nuxt/src/app/composables/asyncData.ts (+40 -24)",
+        "test/nuxt/use-async-data.test.ts (+315 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 37637,
+      "title": "docs: update MCP server tools and events",
+      "url": "https://github.com/nuxt/nuxt/pull/37637",
+      "author": "HugoRCD",
+      "mergedAt": "2026-12-18T12:05:48Z",
+      "labels": [
+        "📚 documentation",
+        "5.x"
+      ],
+      "hint": "other",
+      "release": "⏳ 未リリース",
+      "filesTotal": 2
+    },
+    {
+      "number": 37618,
+      "title": "fix(nuxt): skip chunk reload while page is unloading",
+      "url": "https://github.com/nuxt/nuxt/pull/37618",
+      "author": "danielroe",
+      "mergedAt": "2026-12-18T13:29:00Z",
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "### 🔗 Linked issue\n\nresolves #37510\n\n### 📚 Description\n\nthis rewrites our chunk reload handling, so we only attach unload handling when navigating via the router, to avoid leaving a `beforeunload` listener on idle pages (which can affect Firefox bfcache)\n\n<br>\n<p align=\"center\"><a href=\"https://prlens.dev/s/nuxt/nuxt/37618?utm_source=github&amp;utm_medium=pr_description#architecture&amp;s=1\"><picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://prlens.dev/comment/cta/read-pr-faster-outline-dark.svg\"></picture></a>&nbsp;&nbsp;&nbsp;&nbsp;<a href=\"https://prlens.dev/s/nuxt/nuxt/37618?utm_source=github&amp;utm_medium=pr_description#data-flow\"><picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://prlens.dev/comment/cta/data-flow-outline-dark.svg\"></picture></a></p>",
+      "files": [
+        "packages/nuxt/src/app/plugins/chunk-reload-crawler.client.ts (+23 -2)",
+        "packages/nuxt/src/app/plugins/chunk-reload-immediate.client.ts (+45 -2)",
+        "packages/nuxt/src/app/plugins/chunk-reload.client.ts (+80 -4)",
+        "packages/nuxt/test/chunk-reload-crawler.test.ts (+31 -3)",
+        "packages/nuxt/test/chunk-reload.test.ts (+611 -0)",
+        "test/bundle.test.ts (+1 -1)",
+        "test/nuxt/composables.test.ts (+2 -1)"
+      ],
+      "filesTotal": 7
+    },
+    {
+      "number": 37636,
+      "title": "fix(nuxt,vite-server): respect `ssr: false` on errors + guard render recursion",
+      "url": "https://github.com/nuxt/nuxt/pull/37636",
+      "author": "danielroe",
+      "mergedAt": "2026-12-18T17:32:49Z",
+      "labels": [
+        "🐛 bug",
+        "5.x"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "### 🔗 Linked issue\n\nresolves #14178\nresolves #20909\nresolves #37623\n\n### 📚 Description\n\nrequesting an unknown path in nuxt 5 can crash the server with a heap out-of-memory error when a plugin fetches a path with no server handler:\n\n```ts\n// nuxt.config.ts\nexport default defineNuxtConfig({\n  routeRules: { '/**': { ssr: false } },\n})\n\n// app/plugins/session.ts\nexport default defineNuxtPlugin(async () => {\n  await $fetch('/api/session').catch(() => {})\n})\n```\n\nthere are two separate issues we need to resolve here:\n\n1. `renderRoute` ignored an `ssr: false` route rule when rendering an error page, running server plugins on unknown paths for routes that opted out of SSR\n2. `renderErrorResponse` had no check for nested error renders across in-process sub-requests\n\nthis PR renders error pages as an SPA shell with the error payload when a route rule opts out of SSR.\n\nwhere `AsyncLocalStorage` is available, it tracks active renders and error renders so nested error renders respond with the static error template, and runtime renders return 508 on a repeated method/URL or after 10 nested renders.\n\n<br>\n<p align=\"center\"><a href=\"https://prlens.dev/s/nuxt/nuxt/37636?utm_source=github&amp;utm_medium=pr_description#architecture&amp;s=1\"><picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://prlens.dev/comment/cta/read-pr-faster-outline-dark.svg\"></picture></a>&nbsp;&nbsp;&nbsp;&nbsp;<a href=\"https://prlens.dev/s/nuxt/nuxt/37636?utm_source=github&amp;utm_medium=pr_descriptio\n…(truncated)",
+      "files": [
+        "knip.json (+1 -0)",
+        "packages/nuxt/src/app/composables/ssr.ts (+5 -1)",
+        "packages/nuxt/src/pages/runtime/plugins/router.ts (+28 -3)",
+        "packages/nuxt/src/runtime/server/renderer/error-page.ts (+8 -1)",
+        "packages/nuxt/src/runtime/server/renderer/index.ts (+14 -5)",
+        "packages/nuxt/src/runtime/server/renderer/render-context.ts (+114 -0)",
+        "packages/nuxt/src/runtime/server/renderer/stream.ts (+8 -0)",
+        "packages/vite-server/src/runtime/renderer.ts (+47 -40)",
+        "vitest.config.ts (+2 -0)",
+        "packages/nuxt/test/use-request-fetch.test.ts (+64 -0)"
+      ],
+      "filesTotal": 15
+    },
+    {
+      "number": 37132,
+      "title": "fix(nuxt,nitro): handle error hook rejections + errors raised during `clearError` redirects",
+      "url": "https://github.com/nuxt/nuxt/pull/37132",
+      "author": "danielroe",
+      "mergedAt": "2026-12-18T18:56:46Z",
+      "labels": [
+        "🐛 bug",
+        "5.x"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "### 🔗 Linked issue\n\nsupersedes #37065 and #37066\n\n### 📚 Description\n\nfirst, `showError` and `clearError` call `app:error` and `app:error:cleared` without handling the returned promise, so a hook that throws ends up as an unhandled rejection. on the server, a rejecting `app:error` hook also replaced the error being rendered, so the error page never showed. these rejections are now logged with `console.error`, as we already do for `vue:error`, and the original error is rendered.\n\nsecond, with `clearError` + a redirect, the main issue was that a fatal error thrown by middleware on the target route was dropped, so you'd stay on the old error page:\n\n```ts\naddRouteMiddleware((to) => {\n  if (to.path === '/forbidden') {\n    throw createError({ status: 403, fatal: true })\n  }\n}, { global: true })\n\nawait clearError({ redirect: '/forbidden' }) // still shows the previous error\n```\n\nthis was because `showError` is a no-op while the previous error is still set. now the error being cleared stays set until the redirect settles (so an `error.vue` reading `useError` keeps rendering), but `showError` can replace it in the meantime.\n\nit also tidies up how the other outcomes are handled:\n\n| redirect | before | after |\n| --- | --- | --- |\n| succeeds | error cleared, `app:error:cleared` called twice | error cleared, hook called once |\n| fatal error in target middleware | previous error stays | new error shown |\n| aborted (e.g. `abortNavigation()`) | error cleared, failed route re-rendered | erro\n…(truncated)",
+      "files": [
+        "packages/nitro-server/src/runtime/handlers/island.ts (+1 -1)",
+        "packages/nuxt/src/app/composables/error.ts (+42 -14)",
+        "packages/nuxt/src/app/entry.ts (+3 -2)",
+        "packages/nuxt/src/app/internal/error-hook.ts (+6 -0)",
+        "packages/nuxt/src/app/nuxt.ts (+5 -0)",
+        "packages/nuxt/src/app/plugins/router.ts (+3 -3)",
+        "packages/nuxt/src/pages/runtime/plugins/router.ts (+3 -3)",
+        "packages/nuxt/src/runtime/server/renderer/index.ts (+2 -1)",
+        "packages/nuxt/src/runtime/server/renderer/stream.ts (+10 -7)",
+        "playwright.config.ts (+2 -2)"
+      ],
+      "filesTotal": 26
+    },
+    {
+      "number": 37410,
+      "title": "fix(nuxt): decide streamed status after page and layout set",
+      "url": "https://github.com/nuxt/nuxt/pull/37410",
+      "author": "danielroe",
+      "mergedAt": "2026-12-18T18:56:46Z",
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "### 📚 Description\n\nwith `ssrStreaming`, a page that awaits its data and then throws a fatal 404 reaches browsers as a 200 with an empty body.\n\nthis PR holds the response head until the matched pages and layouts have finished their async setup, then decides the status and starts streaming. anything they render below them, like async components under `<Suspense>`, still streams.\n\n| | main | this PR | buffered |\n| - | - | - | - |\n| missing item, 50ms fetch | 1.4ms, 200 | 57.1ms, **404** | 56.5ms, 404 |\n| known item + 200ms child | 1.2ms | 53.1ms | 255.6ms |\n| sync page + 200ms child | 1.1ms | 1.0ms | 202.9ms |\n\nthis is obviously slower to respond where there's async work at page level, but potentially this is the right tradeoff - as that's where a 404 would be thrown.\n\nit also means `useHead`, `setResponseStatus`, cookies and `navigateTo` after an `await` in a page or layout reach the response.\n\n<br>\n<p align=\"center\"><a href=\"https://prlens.dev/s/nuxt/nuxt/37410?utm_source=github&amp;utm_medium=pr_description#architecture&amp;s=1\"><picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://prlens.dev/comment/cta/read-pr-faster-outline-dark.svg\"></picture></a>&nbsp;&nbsp;&nbsp;&nbsp;<a href=\"https://prlens.dev/s/nuxt/nuxt/37410?utm_source=github&amp;utm_medium=pr_description#data-flow\"><picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://prlens.dev/comment/cta/data-flow-outline-dark.svg\"></picture></a></p>",
+      "files": [
+        "packages/nuxt/src/app/components/nuxt-layout.ts (+5 -1)",
+        "packages/nuxt/src/app/components/render-checkpoint.ts (+70 -0)",
+        "packages/nuxt/src/app/diagnostics/state.ts (+1 -1)",
+        "packages/nuxt/src/app/types.ts (+2 -0)",
+        "packages/nuxt/src/build-stubs.d.ts (+4 -0)",
+        "packages/nuxt/src/core/templates.ts (+25 -0)",
+        "packages/nuxt/src/pages/runtime/page.ts (+5 -1)",
+        "packages/nuxt/src/runtime/server/renderer/diagnostics.ts (+1 -1)",
+        "packages/nuxt/src/runtime/server/renderer/stream.ts (+33 -3)",
+        "docs/3.guide/6.going-further/1.experimental-features.md (+14 -8)"
+      ],
+      "filesTotal": 34
+    },
+    {
+      "number": 37407,
+      "title": "fix(nuxt): report an error status a streamed render cannot send",
+      "url": "https://github.com/nuxt/nuxt/pull/37407",
+      "author": "danielroe",
+      "mergedAt": "2026-12-19T15:34:40Z",
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "### 📚 Description\n\nwith `ssrStreaming` on, a page that awaits data and then throws a fatal 404 can reach browsers as a 200.\n\nthe status itself is covered by https://github.com/nuxt/nuxt/pull/37410. this PR additionally _reports_ it in development:\n\n```\n[NUXT_E8020] The render of `/missing` failed after the response started streaming, so the 404 status the error would have carried did not reach the client. The response was already sent as 200.\n╰▶ fix: Set the status before rendering (in route middleware, a server route, or a `render:route` hook that awaits the data), or opt this route out of streaming with `routeRules: { '/missing': { streaming: false } }`.\n```\n\nit fires whether the error ends up in the payload or breaks the stream, at most once per request, and only in dev ...\n\n<br>\n<p align=\"center\"><a href=\"https://prlens.dev/s/nuxt/nuxt/37407?utm_source=github&amp;utm_medium=pr_description#architecture&amp;s=1\"><picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://prlens.dev/comment/cta/read-pr-faster-outline-dark.svg\"></picture></a></p>",
+      "files": [
+        "packages/nuxt/src/app/diagnostics/navigation.ts (+5 -5)",
+        "packages/nuxt/src/runtime/server/renderer/diagnostics.ts (+17 -1)",
+        "packages/nuxt/src/runtime/server/renderer/error.ts (+15 -4)",
+        "packages/nuxt/src/runtime/server/renderer/stream.ts (+27 -2)",
+        "docs/3.guide/6.going-further/1.experimental-features.md (+1 -1)",
+        "packages/nuxt/test/diagnostics-catalog.test.ts (+15 -2)",
+        "test/fixtures/standalone-renderer/app/app.vue (+3 -0)",
+        "test/fixtures/standalone-renderer/app/components/LateThrow.vue (+8 -0)",
+        "test/renderer/dropped-status.test.ts (+150 -0)"
+      ],
+      "filesTotal": 9
+    },
+    {
+      "number": 37641,
+      "title": "perf(nuxt,nitro): cache AST parses, filter hooks + optimise transforms",
+      "url": "https://github.com/nuxt/nuxt/pull/37641",
+      "author": "danielroe",
+      "mergedAt": "2026-12-19T15:34:40Z",
+      "labels": [
+        "⚡ performance",
+        "5.x"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "### 📚 Description\n\nthis PR speeds up Nuxt and Nitro production builds by caching AST parses across transforms, adding native bundler hook filters, and skipping sourcemap generation for environments that don't need them.\n\n| fixture | main | branch | delta |\n| --- | --- | --- | --- |\n| large | 1.97 s | 1.56 s | **-20.5%** |\n| ui | 2.28 s | 1.99 s | -12.9% |\n| minimal | 743 ms | 734 ms | -1.2% |\n\n<br>\n<p align=\"center\"><a href=\"https://prlens.dev/s/nuxt/nuxt/37641?utm_source=github&amp;utm_medium=pr_description#architecture&amp;s=1\"><picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://prlens.dev/comment/cta/read-pr-faster-outline-dark.svg\"></picture></a>&nbsp;&nbsp;&nbsp;&nbsp;<a href=\"https://prlens.dev/s/nuxt/nuxt/37641?utm_source=github&amp;utm_medium=pr_description#data-flow\"><picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://prlens.dev/comment/cta/data-flow-outline-dark.svg\"></picture></a></p>",
+      "files": [
+        "packages/nitro-compat/src/scope.ts (+31 -3)",
+        "packages/nitro-server/src/auto-imports-plugin.ts (+39 -11)",
+        "packages/nitro-server/src/index.ts (+44 -2)",
+        "packages/nitro-server/src/vite.ts (+28 -8)",
+        "packages/nuxt/package.json (+0 -1)",
+        "packages/nuxt/src/compiler/plugins/keyed-functions.ts (+463 -79)",
+        "packages/nuxt/src/components/plugins/transform.ts (+6 -1)",
+        "packages/nuxt/src/core/build-plugins.ts (+14 -10)",
+        "packages/nuxt/src/core/builder.ts (+8 -1)",
+        "packages/nuxt/src/core/plugins/import-protection.ts (+68 -1)"
+      ],
+      "filesTotal": 28
+    },
+    {
+      "number": 37642,
+      "title": "perf(vite): scope SFC sourcemaps, skip bare SSR CSS + chunk maps + cache sfc parse",
+      "url": "https://github.com/nuxt/nuxt/pull/37642",
+      "author": "danielroe",
+      "mergedAt": "2026-12-19T15:34:40Z",
+      "labels": [
+        "⚡ performance",
+        "5.x"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "### 📚 Description\n\nthis PR speeds up cold production builds in `@nuxt/vite-builder`. it:\n\n- creates separate vue plugin instances for client and server builds if only one environment uses sourcemaps\n- stubs bare stylesheet imports during SSR when they resolve to plain CSS files, and skips parsing modules in the inline styles transform if there's no stylesheet hint or escaped static import\n- skips chunk sourcemap generation in two plugins when chunk sourcemaps are off, and passes chunk metadata to `rolldownString`\n- memoises production `compiler.parse` calls on the Vue SFC compiler\n\n| fixture | main | this PR | delta |\n| --- | --- | --- | --- |\n| minimal | 842 ms | 830 ms | -1.4% |\n| large | 2.47 s | 2.33 s | -5.6% |\n| ui | 2.61 s | 2.37 s | -9.0% |\n\n> [!NOTE]\n> the dual `@vitejs/plugin-vue` workaround in `packages/vite/src/vue.ts` can be removed once a release with https://github.com/vitejs/vite-plugin-vue/pull/906 ships.\n\n<br>\n<p align=\"center\"><a href=\"https://prlens.dev/s/nuxt/nuxt/37642?utm_source=github&amp;utm_medium=pr_description#architecture&amp;s=1\"><picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://prlens.dev/comment/cta/read-pr-faster-outline-dark.svg\"></picture></a></p>",
+      "files": [
+        "packages/vite/src/plugins/public-dirs.ts (+8 -4)",
+        "packages/vite/src/plugins/ssr-styles.ts (+103 -2)",
+        "packages/vite/src/plugins/stable-entry.ts (+7 -3)",
+        "packages/vite/src/vue.ts (+62 -3)",
+        "packages/vite/test/public-dirs.test.ts (+13 -0)",
+        "packages/vite/test/sourcemap-options.test.ts (+38 -0)",
+        "packages/vite/test/ssr-styles.test.ts (+121 -2)",
+        "packages/vite/test/stable-entry.test.ts (+31 -1)",
+        "packages/vite/test/vue-parse-cache.test.ts (+60 -0)"
+      ],
+      "filesTotal": 9
+    },
+    {
+      "number": 37643,
+      "title": "perf(nuxt,kit,nitro,vite): speed up pre-bundle startup, type gen + dir scans",
+      "url": "https://github.com/nuxt/nuxt/pull/37643",
+      "author": "danielroe",
+      "mergedAt": "2026-12-19T16:03:15Z",
+      "labels": [
+        "⚡ performance",
+        "5.x"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "### 📚 Description\n\nthis PR speeds up cold `nuxt build` startup before bundling begins. it lazy loads non-default paths, as well as preloading default builders while nuxt is still initialising and generating templates.\n\nwe also parallelise some other things (like tsconfig/template generation, or resolving postcss options), and skip some dev-only options (like `server.fs.allow` discovery)\n\nwe also memoise path resolution for types, and uses synchronous checks where possible, and skip more work when it's unneeded.\n\nimpact:\n\n| fixture | main | branch | delta |\n| --- | --- | --- | --- |\n| minimal | 773 ms | 705 ms | -8.8% |\n| large | 2.20 s | 2.13 s | -2.8% |\n| ui | 2.32 s | 2.24 s | -3.6% |\n\n<br>\n<p align=\"center\"><a href=\"https://prlens.dev/s/nuxt/nuxt/37643?utm_source=github&amp;utm_medium=pr_description#data-flow\"><picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://prlens.dev/comment/cta/data-flow-outline-dark.svg\"></picture></a></p>",
+      "files": [
+        "packages/kit/src/resolve.ts (+5 -1)",
+        "packages/kit/src/template.ts (+69 -41)",
+        "packages/kit/src/types.ts (+28 -19)",
+        "packages/nitro-compat/src/index.ts (+3 -2)",
+        "packages/nitro-compat/src/scope.ts (+24 -12)",
+        "packages/nitro-server/src/auto-imports.ts (+89 -19)",
+        "packages/nitro-server/src/bundle.ts (+1419 -0)",
+        "packages/nitro-server/src/index.ts (+8 -1390)",
+        "packages/nitro-server/src/scan-suffixes.ts (+34 -12)",
+        "packages/nitro-server/src/vite.ts (+33 -17)"
+      ],
+      "filesTotal": 31
+    },
+    {
+      "number": 37650,
+      "title": "fix(nuxt): don't resolve another request's app from a stale vue instance",
+      "url": "https://github.com/nuxt/nuxt/pull/37650",
+      "author": "danielroe",
+      "mergedAt": "2026-12-19T20:01:11Z",
+      "labels": [
+        "🐛 bug",
+        "5.x"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "### 📚 Description\n\nrelated: https://github.com/nuxt/nuxt/pull/20910\n\nwhen a page with a top-level `await` in `<script setup>` resumes in the same tick as a plugin from a different request (for example, if both await the same cached promise), composables in that plugin could resolve the other request's nuxt app.\n\nthis is because vue restores `currentInstance` when the component resumes and only clears it a microtask later. vuejs/core#14445 partially fixed this, but anything already queued on the same promise still runs inside it.\n\nso this PR clears a vue instance belonging to a different nuxt app in `runWithContext`, and clears it when plugins and middleware resume after a transformed `await`. with `asyncContext` enabled, it also prefers the app from `AsyncLocalStorage`.\n\n<br>\n<p align=\"center\"><a href=\"https://prlens.dev/s/nuxt/nuxt/37650?utm_source=github&amp;utm_medium=pr_description#architecture&amp;s=1\"><picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://prlens.dev/comment/cta/read-pr-faster-outline-dark.svg\"></picture></a>&nbsp;&nbsp;&nbsp;&nbsp;<a href=\"https://prlens.dev/s/nuxt/nuxt/37650?utm_source=github&amp;utm_medium=pr_description#data-flow\"><picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://prlens.dev/comment/cta/data-flow-outline-dark.svg\"></picture></a></p>",
+      "files": [
+        "packages/nuxt/src/app/composables/router.ts (+3 -3)",
+        "packages/nuxt/src/app/internal/context.ts (+37 -1)",
+        "packages/nuxt/src/app/internal/execute-async.ts (+26 -0)",
+        "packages/nuxt/src/app/internal/vue-instance.ts (+24 -0)",
+        "packages/nuxt/src/app/nuxt.ts (+17 -1)",
+        "packages/nuxt/src/core/build-plugins.ts (+1 -2)",
+        "packages/nuxt/test/execute-async.test.ts (+18 -0)",
+        "test/basic.test.ts (+51 -0)",
+        "test/bundle.test.ts (+3 -3)",
+        "test/fixtures/basic/app/pages/instance/shared-component.vue (+12 -0)"
+      ],
+      "filesTotal": 14
+    },
+    {
+      "number": 37652,
+      "title": "fix(kit): only list declaration files for modules registered by path",
+      "url": "https://github.com/nuxt/nuxt/pull/37652",
+      "author": "danielroe",
+      "mergedAt": "2026-12-20T12:49:22Z",
+      "labels": [
+        "🐛 bug",
+        "5.x"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "### 🔗 Linked issue\n\nfollow-up to #37377 and #37389\n\n### 📚 Description\n\nthe storybook suite in ecosystem-ci hit this after #37377:\n\n```\nerror TS6053: File '.../packages/nuxt-module/dist/module.d.cts' not found.\n  The file is in the program because:\n    Part of 'files' list in tsconfig.json\n```\n\n`@nuxtjs/storybook` is registered by name, but as a pnpm workspace link it resolves to a path outside node modules, so it was treated like a module registered by path\n\nthe type reference already add loads the right declaration through `exports`, so this PR only lists `files` for modules registered by a path.",
+      "files": [
+        "packages/kit/src/template.ts (+2 -0)",
+        "packages/kit/test/generate-types.test.ts (+25 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 37654,
+      "title": "fix(kit): add type references for modules registered with options",
+      "url": "https://github.com/nuxt/nuxt/pull/37654",
+      "author": "danielroe",
+      "mergedAt": "2026-12-20T13:20:10Z",
+      "labels": [
+        "🐛 bug",
+        "5.x"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "### 📚 Description\n\nwhen a module is registered with inline options, e.g.\n\n```ts\nexport default defineNuxtConfig({\n  modules: [['my-mod', { flag: true }]],\n})\n```\n\nneither `.nuxt/nuxt.d.ts` nor `.nuxt/nuxt.node.d.ts` gets a type reference for it.\n\nthis is because `_generateTypes` skipped any non-string entry in `nuxt.options.modules` and `_modules`. this PR unwraps tuple entries so string module ids registered with options get their type references too.\n\n<br>\n<p align=\"center\"><a href=\"https://prlens.dev/s/nuxt/nuxt/37654?utm_source=github&amp;utm_medium=pr_description#architecture&amp;s=1\"><picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://prlens.dev/comment/cta/read-pr-faster-outline-dark.svg\"></picture></a></p>",
+      "files": [
+        "packages/kit/src/template.ts (+2 -1)",
+        "packages/kit/test/generate-types.test.ts (+19 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 37655,
+      "title": "fix(vite-server): prerender `/` for apps without pages",
+      "url": "https://github.com/nuxt/nuxt/pull/37655",
+      "author": "danielroe",
+      "mergedAt": "2026-12-20T13:36:21Z",
+      "labels": [
+        "🐛 bug",
+        "5.x"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "### 📚 Description\n\nrunning `nuxt generate` with the vite server builder on an app with no `pages/` doesn't generate `index.html`\n\nthis is because `seedRoutes` in `packages/vite-server/src/prerender.ts` adds 200.html, 404.html and any configured error pages _before_ checking the routes size.\n\n<br>\n<p align=\"center\"><a href=\"https://prlens.dev/s/nuxt/nuxt/37655?utm_source=github&amp;utm_medium=pr_description#architecture&amp;s=1\"><picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://prlens.dev/comment/cta/read-pr-faster-outline-dark.svg\"></picture></a></p>",
+      "files": [
+        "packages/vite-server/src/prerender.ts (+9 -9)",
+        "packages/vite-server/test/prerender-routes.test.ts (+64 -10)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 37656,
+      "title": "perf(nuxt,vite,nitro,vite-server): improve build cache performance + soundness",
+      "url": "https://github.com/nuxt/nuxt/pull/37656",
+      "author": "danielroe",
+      "mergedAt": "2026-12-20T23:05:38Z",
+      "labels": [
+        "⚡ performance",
+        "5.x"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "### 📚 Description\n\nthis PR makes `experimental.buildCache` much faster on warm and incremental production builds and fixes a set of cache invalidation gaps across the Vite, Nitro and Vite server builders.\n\nwith `experimental.buildCache: true` (median of 5 interleaved runs against main):\n\n| fixture | mode | baseline | branch | delta |\n| --- | --- | --- | --- | --- |\n| minimal | warm | 1.11 s | 469 ms | -57.8% |\n| large | warm | 1.76 s | 586 ms | -66.7% |\n| ui | warm | 1.85 s | 542 ms | -70.8% |\n| large | incremental | 2.26 s | 1.86 s | -17.6% |\n| ui | incremental | 2.47 s | 2.14 s | -13.7% |\n\n<details>\n<summary>full benchmark numbers (cold, warm, incremental and default-off)</summary>\n\nwith `experimental.buildCache: true`:\n\n| fixture | baseline | branch | delta |\n| --- | --- | --- | --- |\n| minimal (cold) | 976 ms | 1.09 s | +11.5% |\n| minimal (warm) | 1.11 s | 469 ms | -57.8% |\n| minimal (incremental) | 1.14 s | 1.19 s | +4.4% |\n| large (cold) | 2.34 s | 2.41 s | +3.0% |\n| large (warm) | 1.76 s | 586 ms | -66.7% |\n| large (incremental) | 2.26 s | 1.86 s | -17.6% |\n| ui (cold) | 2.38 s | 2.76 s | +16.1% |\n| ui (warm) | 1.85 s | 542 ms | -70.8% |\n| ui (incremental) | 2.47 s | 2.14 s | -13.7% |\n\ncold builds with caching enabled pay a small write cost to save the transform cache and server archive on the first run.\n\nwith the default (build cache disabled, `pnpm bench --baseline ref:origin/main --suite build --fixture minimal --fixture large --fixture ui --reps 5`):\n\n| metric | b\n…(truncated)",
+      "files": [
+        "bench/suites/build.ts (+42 -4)",
+        "packages/kit/src/internal/build-cache.ts (+143 -0)",
+        "packages/kit/src/internal/index.ts (+2 -1)",
+        "packages/kit/src/internal/runtime-config.ts (+6 -0)",
+        "packages/nitro-server/src/app-manifest.ts (+2 -2)",
+        "packages/nitro-server/src/bundle.ts (+4 -2)",
+        "packages/nitro-server/src/vite.ts (+245 -14)",
+        "packages/nitropack-server/src/app-manifest.ts (+2 -2)",
+        "packages/nuxt/src/components/module.ts (+10 -2)",
+        "packages/nuxt/src/components/plugins/islands-transform.ts (+3 -1)"
+      ],
+      "filesTotal": 29
+    }
+  ],
+  "errors": []
+}

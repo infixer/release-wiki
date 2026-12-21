@@ -1,0 +1,742 @@
+{
+  "kind": "repo",
+  "repo": "oxc-project/oxc",
+  "branch": "main",
+  "collectedAt": "2026-12-21T00:29:06Z",
+  "range": {
+    "from": "2026-12-17T23:52:53Z",
+    "to": "2026-12-21T00:29:06Z"
+  },
+  "maxPrs": 30,
+  "latest": {
+    "stable": {
+      "tag": "oxlint_v1.98.0",
+      "publishedAt": "2026-12-14T12:25:36Z",
+      "url": "https://github.com/oxc-project/oxc/releases/tag/oxlint_v1.98.0"
+    },
+    "prerelease": null
+  },
+  "releasesInRange": [],
+  "prs": [
+    {
+      "number": 31590,
+      "title": "feat(allocator): implement `CloneIn` for tuples",
+      "url": "https://github.com/oxc-project/oxc/pull/31590",
+      "author": "overlookmotel",
+      "mergedAt": "2026-12-18T00:53:25Z",
+      "labels": [
+        "A-allocator"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "Implement `CloneIn` for the unit type (`()`) and tuples with between 1 and 12 elements.\n\nTo support #30686.",
+      "files": [
+        "crates/oxc_allocator/src/clone_in.rs (+72 -3)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 30686,
+      "title": "feat(allocator)!: size AST clones up front, sharing the source text",
+      "url": "https://github.com/oxc-project/oxc/pull/30686",
+      "author": "shulaoda",
+      "mergedAt": "2026-12-18T02:32:42Z",
+      "labels": [
+        "A-semantic",
+        "A-ast",
+        "A-codegen",
+        "A-ast-tools",
+        "A-regular-expression",
+        "A-allocator",
+        "A-react-compiler"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "Cloning an AST into a new arena wastes memory in two ways:\n\n- **The arena grows.** The usual size for it, the original arena's `used_bytes()`, is often too small, and then the new arena doubles. In Rolldown's `react-10000` benchmark, 52% of modules need more than `used_bytes()`.\n- **Strings are copied one by one.** The parser keeps most strings as slices of the source text, but `clone_in` copies each of them separately, and `Program::source_text` as well.\n\nThis PR computes the size a clone needs, and lets strings be shared with the source text instead of copied. In Rolldown, peak RSS drops by 8.1%–20.8% on the React benchmarks, and peak memory by 12.3% in a lobehub `vite build`. Build time doesn't change, and `clone_in` is as fast as before.\n\n## What this adds\n\n- **`CloneIn::clone_in_size(&options)`**, a new required method of `CloneIn`: an upper bound of the arena space a clone uses, whatever order it allocates in. An allocator created with `Allocator::with_capacity` of that size holds the clone without growing. The `CloneIn` derive generates it, and every hand-written `CloneIn` implements it, including `ArenaHashMap`, `ArenaHashSet`, `BitSet`, `NodeIdCounter` and the types in `oxc_react_compiler`. `clone_in::clone_in_alloc_size(layout)` gives the size of one allocation, for impls which allocate directly.\n- **`CloneInOptions`**, which replaces the `CloneInSemanticIds` parameter of `clone_in_impl`, and `clone_in_with_options` to pass it:\n  - `CloneInOptions::new(semantic_ids)\n…(truncated)",
+      "files": [
+        "crates/oxc_allocator/src/allocator.rs (+6 -5)",
+        "crates/oxc_allocator/src/bitset.rs (+27 -2)",
+        "crates/oxc_allocator/src/clone_in.rs (+756 -45)",
+        "crates/oxc_allocator/src/lib.rs (+2 -2)",
+        "crates/oxc_ast/src/generated/derive_clone_in.rs (+3967 -1944)",
+        "crates/oxc_react_compiler/src/react_compiler_hir/mod.rs (+192 -18)",
+        "crates/oxc_react_compiler/src/react_compiler_hir/reactive.rs (+100 -12)",
+        "crates/oxc_react_compiler/src/react_compiler_utils/ordered_map.rs (+53 -12)",
+        "crates/oxc_regular_expression/src/generated/derive_clone_in.rs (+273 -111)",
+        "crates/oxc_semantic/src/generated/derive_clone_in.rs (+18 -6)"
+      ],
+      "filesTotal": 24
+    },
+    {"number":31065,"title":"perf(formatter_core): propagate group expansion lazily in the printer, and skip flat groups by their summary in fits","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 31596,
+      "title": "fix(formatter_graphql): keep escapes in string literals as written",
+      "url": "https://github.com/oxc-project/oxc/pull/31596",
+      "author": "leaysgur",
+      "mergedAt": "2026-12-18T07:24:37Z",
+      "labels": [
+        "A-cli",
+        "A-formatter",
+        "F-lang-gql"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "GraphQL regular string literals were printed from their cooked value and re-encoded, so escapes were rewritten (and some decoded to invisible characters, such as `\\b` or `\\u{2028}` printed raw). Following prettier/prettier#20801, a regular string now prints as its source text. Block strings are unchanged.\n\n### Example\n\nInput:\n\n```graphql\n{ field(arg: \"\\u{1F600} \\uD83D\\uDE00 \\u000D \\/\") }\n```\n\nBefore output:\n\n```graphql\n{\n  field(arg: \"😀 😀 \\r /\")\n}\n```\n\nAfter output:\n\n```graphql\n{\n  field(arg: \"\\u{1F600} \\uD83D\\uDE00 \\u000D \\/\")\n}\n```\n\nOutputs from `cargo run -p oxc_formatter_graphql --example graphql_formatter` at `main` and this branch. No playground link: the playground has no GraphQL formatter.\n\n### Notes\n\n- This matches Prettier's rationale (\"Prettier maintains the way your string is escaped\") and how oxfmt already prints JS and CSS strings.\n- Prettier `main` has the change, but the pinned Prettier 3.10.2 does not, so it is recorded as `DIVERGENCES.md#string-escapes-kept` per `FORMATTER_POLICY.md`.\n  - The one new conformance failure, `graphql/string/carriage-return.graphql`, is classified under it and goes stale at a pin bump to a release with prettier/prettier#20801.\n- `is_verbatim` is now `!sv.block`, so an argument or object field with an escaped string also prints as one source slice.\n\n---\n\nAI assistance: written with Claude Code (Claude Opus 5.5, `claude-opus-5-5`); reasoning effort level not available.",
+      "files": [
+        "crates/oxc_formatter_graphql/src/print/string.rs (+4 -33)",
+        "crates/oxc_formatter_graphql/src/print/value.rs (+1 -1)",
+        "apps/oxfmt/conformance/snapshots/prettier.snap.md (+8 -1)",
+        "crates/oxc_formatter_graphql/AGENTS.md (+4 -5)",
+        "crates/oxc_formatter_graphql/DIVERGENCES.md (+26 -0)",
+        "crates/oxc_formatter_graphql/tests/fixtures/graphql/string-escapes.graphql.snap (+8 -8)"
+      ],
+      "filesTotal": 6
+    },
+    {
+      "number": 31603,
+      "title": "fix(formatter): print a comment in right-edge dropped parens after the expression on the first pass",
+      "url": "https://github.com/oxc-project/oxc/pull/31603",
+      "author": "leaysgur",
+      "mergedAt": "2026-12-18T09:49:33Z",
+      "labels": [
+        "A-cli",
+        "A-formatter",
+        "F-lang-js"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "A line comment inside dropped parens at an expression's right edge breaks the expression's groups on the first pass, and the second pass joins them again: the output is not a fixpoint. It happens in JSX expression containers (child and attribute, and Astro's `{}` laid out the same way), in statements, and in other expression positions such as call arguments, for a conditional's alternate, a binary or logical right operand, and an arrow's expression body.\n\n### Example\n\nInput ([playground for this example](https://playground.oxc.rs/?t=formatter&options=%7B%22run%22%3A%7B%22formatter%22%3Atrue%7D%2C%22parser%22%3A%7B%22extension%22%3A%22jsx%22%7D%7D&code=const+x+%3D+%28%0A++%3Cp%3E%0A++++%7Bok+%3F+b+%3A+%28%0A++++++c+%2F%2F+or+else%0A++++%29%7D%0A++%3C%2Fp%3E%0A%29%3B%0Asum+%3D+a+%2B+%28%0A++b+%2F%2F+c%0A%29%3B%0A&formatterPanels=output); playground.oxc.rs runs the released version, so it still shows the first-pass output):\n\n```jsx\nconst x = (\n  <p>\n    {ok ? b : (\n      c // or else\n    )}\n  </p>\n);\nsum = a + (\n  b // c\n);\n```\n\nBefore output (first pass):\n\n```jsx\nconst x = (\n  <p>\n    {ok\n      ? b\n      : c // or else\n    }\n  </p>\n);\nsum =\n  a +\n  b; // c\n```\n\nBefore output (second pass, formatting the output above):\n\n```jsx\nconst x = (\n  <p>\n    {\n      ok ? b : c // or else\n    }\n  </p>\n);\nsum = a + b; // c\n```\n\nAfter output (both passes):\n\n```jsx\nconst x = (\n  <p>\n    {\n      ok ? b : c // or else\n    }\n  </p>\n);\nsum = a + b; // c\n```\n\nPrettier 3.10 prints the same first an\n…(truncated)",
+      "files": [
+        "crates/oxc_formatter/src/formatter/comments.rs (+3 -2)",
+        "crates/oxc_formatter/src/print/arrow_function_expression.rs (+25 -8)",
+        "crates/oxc_formatter/src/print/binary_like_expression.rs (+12 -3)",
+        "crates/oxc_formatter/src/print/class.rs (+2 -3)",
+        "crates/oxc_formatter/src/print/jsx/mod.rs (+5 -5)",
+        "crates/oxc_formatter/src/print/return_or_throw_statement.rs (+8 -5)",
+        "crates/oxc_formatter/src/print/semicolon.rs (+56 -18)",
+        "crates/oxc_formatter/src/utils/conditional.rs (+23 -21)",
+        "crates/oxc_formatter/src/utils/format_node_without_trailing_comments.rs (+39 -2)",
+        "tasks/coverage/snapshots/formatter_babel.snap (+1 -3)"
+      ],
+      "filesTotal": 22
+    },
+    {"number":31589,"title":"fix(formatter): group parenthesized callback arguments on the first pass","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":31606,"title":"perf(semantic): read ancestry node IDs only when needed","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31591,"title":"docs(maintenance): fix Oxlint ecosystem CI link","hint":"other","release":"⏳ 未リリース","brief":true},
+    {"number":31607,"title":"perf(semantic): isolate full node storage from ancestry traversal","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31609,"title":"perf(semantic): move missing node ID allocation out of line","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 31612,
+      "title": "feat(minifier): fold constant `String.prototype.endsWith` calls",
+      "url": "https://github.com/oxc-project/oxc/pull/31612",
+      "author": "camc314",
+      "mergedAt": "2026-12-18T13:44:49Z",
+      "labels": [
+        "A-minifier",
+        "A-ecmascript"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "The minifier leaves `endsWith` calls on string literals in the output even when both the suffix and the end position are known.\n\n### Example\n\nInput:\n\n```js\nexport const found = 'abc'.endsWith('c');\n```\n\nBefore (39 bytes):\n\n```js\nexport const found=`abc`.endsWith(`c`);\n```\n\nAfter (22 bytes):\n\n```js\nexport const found=!0;\n```\n\nBoth outputs use the minifier example with `--nospace` and no mangling.\n\nThe fold uses a direct suffix comparison by default. When an end position is supplied or the suffix contains a lone surrogate, it compares UTF-16 code units so a match can start or end inside a surrogate pair. As with `includes`, only side-effect-free primitive arguments qualify, preserving calls that can throw or invoke user code during coercion.",
+      "files": [
+        "crates/oxc_ecmascript/src/constant_evaluation/call_expr.rs (+35 -0)",
+        "crates/oxc_ecmascript/src/value_type.rs (+1 -1)",
+        "crates/oxc_minifier/tests/ecmascript/value_type.rs (+1 -0)",
+        "crates/oxc_minifier/tests/peephole/replace_known_methods.rs (+28 -0)"
+      ],
+      "filesTotal": 4
+    },
+    {"number":31610,"title":"perf(semantic): skip scope and ancestry checks for unescaped strings","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 31619,
+      "title": "feat(minifier): fold `Array.prototype.reverse` calls on array literals",
+      "url": "https://github.com/oxc-project/oxc/pull/31619",
+      "author": "camc314",
+      "mergedAt": "2026-12-18T14:14:18Z",
+      "labels": [
+        "A-minifier"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "The minifier keeps a runtime `reverse()` call even when it can emit the array elements in reverse order directly.\n\n### Example\n\nInput:\n\n```js\nexport const values = [1, 2, 3].reverse();\n```\n\nBefore (38 bytes):\n\n```js\nexport const values=[1,2,3].reverse();\n```\n\nAfter (28 bytes):\n\n```js\nexport const values=[3,2,1];\n```\n\nBoth outputs use the minifier example with `--nospace` and no mangling.\n\nThe fold reverses the existing elements in place only for dense array literals with no call arguments. Each element must pass `is_literal_value` so reordering cannot change the order of observable effects. Holes and spreads stay untouched.",
+      "files": [
+        "crates/oxc_minifier/src/peephole/replace_known_methods.rs (+21 -4)",
+        "crates/oxc_minifier/tests/peephole/replace_known_methods.rs (+16 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {"number":31621,"title":"refactor(isolated_declarations): preserve node IDs when transforming declarations","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31622,"title":"refactor(react_compiler): preserve node IDs when gating functions","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31462,"title":"fix(minifier): record a change when marking `new RegExp` or `new ArrayBuffer` pure","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":31626,"title":"perf(transformer/styled-components): skip hooks when no bindings are imported","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31627,"title":"perf(transformer/react-jsx-source): index JSX source positions on demand","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 31634,
+      "title": "feat(syntax): expose `GLOBAL_OBJECTS` for iteration",
+      "url": "https://github.com/oxc-project/oxc/pull/31634",
+      "author": "camc314",
+      "mergedAt": "2026-12-18T16:16:15Z",
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "Rolldown needs to iterate over the global names when seeding its renamer. After #31514 removed `GLOBAL_OBJECTS`, Rolldown had to list `Infinity`, `NaN`, `globalThis`, and `undefined` itself.\n\nExpose `oxc::syntax::keyword::GLOBAL_OBJECTS` as `&[&str]`, like `RESERVED_KEYWORDS`. The same macro generates each slice and its `matches!` predicate so the two stay in sync without bringing back PHF.",
+      "files": [
+        "crates/oxc_syntax/src/keyword.rs (+21 -14)"
+      ],
+      "filesTotal": 1
+    },
+    {"number":31633,"title":"perf(isolated_declarations): limit expando checks to names with property assignments","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31628,"title":"perf(transformer/react-jsx-source): count JSX line breaks with sparse checkpoints","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31635,"title":"docs(skills): skip PR examples when output and behavior are unchanged","hint":"other","release":"⏳ 未リリース","brief":true},
+    {"number":31630,"title":"perf(transformer): skip statement hooks for unaffected statement kinds","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31631,"title":"fix(linter/oxc/no-accumulating-spread): return the accumulator in examples and correct the array help","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":31616,"title":"perf(lexer): reserve exact buffer capacities on wasm32","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31623,"title":"refactor(minifier): preserve comment ownership during compression","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31636,"title":"perf(napi/parser, linter/plugins): remove error branches from enum raw transfer deserializers","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31637,"title":"refactor(ast/estree): mark TS types with `#[ts]` attr","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31640,"title":"perf(transformer/react-refresh): skip JSX binding collection without candidates","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31641,"title":"perf(transformer): skip expression entry hooks for unaffected nodes","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31646,"title":"fix(transformer/typescript): keep decorated field key IDs on emitted assignments","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":31648,"title":"chore(deps): bump .node-version to 26.15.1","hint":"other","release":"⏳ 未リリース","brief":true},
+    {"number":31650,"title":"fix(parser): treat default-exported function signatures as value exports","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":31649,"title":"fix(parser): reject misplaced import and export declarations in TypeScript","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":31651,"title":"fix(linter/typescript/explicit-module-boundary-types): skip template tags and interpolations","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":31672,"title":"perf(allocator): vectorize ArenaVec extension from owned iterators","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31664,"title":"perf(transformer/jsx): trim JSX text at line boundaries","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31665,"title":"perf(transformer/react-refresh): skip call exits without a pending signature","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31666,"title":"perf(transformer/react-refresh): skip function bodies without candidate references","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31667,"title":"perf(transformer/jsx): reuse attribute literals and avoid single-child arrays","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31669,"title":"perf(transformer/class-properties): skip initializer scans when names cannot clash","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31653,"title":"perf(pgo): add transform-react and oxlint targets","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31654,"title":"refactor(react-compiler): simplify closure-outlining capture-safety check","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 31521,
+      "title": "feat(minifier): remove unused properties from read-only object literals",
+      "url": "https://github.com/oxc-project/oxc/pull/31521",
+      "author": "camc314",
+      "mergedAt": "2026-12-19T11:51:32Z",
+      "labels": [
+        "A-minifier"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "The minifier keeps an entire object literal even when every reference is a read of a known property. This leaves unused strings in generated CSS module maps, as in [Object property hoisting & dead keys](https://gist.github.com/schiller-manuel/54d8d40f96367f7e89a59ef7b80f7b1c).\n\n### Example\n\nInput:\n\n```js\nconst styles = {\n  root: \"Card_root_a1b2c3\",\n  header: \"Card_header_d4e5f6\",\n  body: \"Card_body_g7h8i9\",\n  unusedFooter: \"Card_footer_j0k1l2\",\n  unusedBadge: \"Card_badge_m3n4o5\",\n};\nexport function Card(props) {\n  return {\n    root: styles.root,\n    primary: styles.header,\n    secondary: styles.header,\n    content: props.active ? styles.body : null,\n  };\n}\n```\n\nBefore output:\n\n```js\nconst e={root:`Card_root_a1b2c3`,header:`Card_header_d4e5f6`,body:`Card_body_g7h8i9`,unusedFooter:`Card_footer_j0k1l2`,unusedBadge:`Card_badge_m3n4o5`};export function Card(t){return{root:e.root,primary:e.header,secondary:e.header,content:t.active?e.body:null}}\n```\n\nAfter output:\n\n```js\nconst e={root:`Card_root_a1b2c3`,header:`Card_header_d4e5f6`,body:`Card_body_g7h8i9`};export function Card(t){return{root:e.root,primary:e.header,secondary:e.header,content:t.active?e.body:null}}\n```",
+      "files": [
+        "crates/oxc_minifier/src/peephole/inline.rs (+5 -2)",
+        "crates/oxc_minifier/src/peephole/inline_object.rs (+223 -0)",
+        "crates/oxc_minifier/src/peephole/mod.rs (+6 -0)",
+        "crates/oxc_minifier/src/symbol_state.rs (+3 -0)",
+        "tasks/track_memory_allocations/allocs_minifier.yaml (+20 -20)",
+        "crates/oxc_minifier/tests/peephole/inline.rs (+51 -0)"
+      ],
+      "filesTotal": 6
+    },
+    {"number":31497,"title":"fix(parser,semantic): respect await and strict mode in interface signatures","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 31562,
+      "title": "feat(minifier): inline constant properties of read-only object literals",
+      "url": "https://github.com/oxc-project/oxc/pull/31562",
+      "author": "camc314",
+      "mergedAt": "2026-12-19T12:00:34Z",
+      "labels": [
+        "A-minifier"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "This change replaces those reads with constants when the estimated output is smaller or the same size.\n\n### Example\n\nInput:\n\n```js\nconst styles = {\n  root: \"Card_root_a1b2c3\",\n  header: \"Card_header_d4e5f6\",\n  body: \"Card_body_g7h8i9\",\n  unusedFooter: \"Card_footer_j0k1l2\",\n  unusedBadge: \"Card_badge_m3n4o5\",\n};\nexport function Card(props) {\n  return {\n    root: styles.root,\n    primary: styles.header,\n    secondary: styles.header,\n    content: props.active ? styles.body : null,\n  };\n}\n```\n\nBefore output:\n\n```js\nconst e={root:`Card_root_a1b2c3`,header:`Card_header_d4e5f6`,body:`Card_body_g7h8i9`};export function Card(t){return{root:e.root,primary:e.header,secondary:e.header,content:t.active?e.body:null}}\n```\n\nAfter output:\n\n```js\nexport function Card(e){return{root:`Card_root_a1b2c3`,primary:`Card_header_d4e5f6`,secondary:`Card_header_d4e5f6`,content:e.active?`Card_body_g7h8i9`:null}}\n```\n\nWith `--nospace --mangle`, this example shrinks from 195 to 157 bytes. All reads become literals, so the minifier can remove the object entirely.\n\nThe minifier reuses the parent PR’s static read analysis. It counts reads per key and estimates the cost of repeating each value. Long, frequently read values can stay shared while other properties are inlined. The tests also cover aliases, chained lookups, folded spreads and inlined factory returns.",
+      "files": [
+        "crates/oxc_minifier/src/peephole/inline_object.rs (+87 -14)",
+        "crates/oxc_minifier/tests/peephole/inline.rs (+75 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {"number":31652,"title":"perf(react-compiler): fix exponential variable renaming and speed up SSA","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 31675,
+      "title": "feat(minifier): remove unused methods and function properties from read-only objects",
+      "url": "https://github.com/oxc-project/oxc/pull/31675",
+      "author": "camc314",
+      "mergedAt": "2026-12-19T12:36:39Z",
+      "labels": [
+        "A-minifier"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "An unused method currently prevents the minifier from inlining constant properties on the same object. This also keeps helpers referenced only by that method alive.\n\n### Example\n\nInput\n\n```js\nconst sharedConfig = {\n\tcontext: void 0,\n\tgetContextId() {\n\t\treturn getContextId(this.context.count);\n\t},\n\tgetNextContextId() {\n\t\treturn getContextId(this.context.count++);\n\t}\n};\nfunction getContextId(count) {\n\treturn sharedConfig.context.id;\n}\nexport function isHydrating(node) {\n\treturn sharedConfig.context;\n}\n```\n\nBefore output\n\n```js\nconst e={context:void 0,getContextId(){return t(this.context.count)},getNextContextId(){return t(this.context.count++)}};function t(t){return e.context.id}export function isHydrating(t){return e.context}\n```\n\nAfter output\n\n```js\nexport function isHydrating(e){}\n```\n\nFixes #10844",
+      "files": [
+        "crates/oxc_minifier/src/peephole/inline_object.rs (+18 -13)",
+        "crates/oxc_minifier/src/traverse_context/ecma_context.rs (+9 -0)",
+        "tasks/track_memory_allocations/allocs_minifier.yaml (+6 -6)",
+        "crates/oxc_minifier/tests/peephole/inline.rs (+20 -0)"
+      ],
+      "filesTotal": 4
+    },
+    {"number":31658,"title":"perf(react-compiler): remove per-function whole-file scans from lowering","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 31676,
+      "title": "feat(minifier): prune unused object properties when arrow functions are read",
+      "url": "https://github.com/oxc-project/oxc/pull/31676",
+      "author": "camc314",
+      "mergedAt": "2026-12-19T12:47:59Z",
+      "labels": [
+        "A-minifier"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "Reading an arrow function currently prevents the minifier from removing unused properties on the same object. An arrow captures `this` from its enclosing scope, so calling it as a property cannot expose the object through `this`.\n\n### Example\n\nInput\n\n```js\nconst math = {\n  scale: 2,\n  double: x => x * 2,\n  triple: x => x * 3,\n};\nexport function compute(x) {\n  return math.double(x) + math.scale;\n}\n```\n\nBefore output\n\n```js\nconst e={scale:2,double:e=>e*2,triple:e=>e*3};export function compute(t){return e.double(t)+e.scale}\n```\n\nAfter output\n\n```js\nconst e={double:e=>e*2};export function compute(t){return e.double(t)+2}\n```",
+      "files": [
+        "crates/oxc_minifier/src/peephole/inline_object.rs (+13 -6)",
+        "tasks/track_memory_allocations/allocs_minifier.yaml (+2 -2)",
+        "crates/oxc_minifier/tests/peephole/inline.rs (+22 -0)"
+      ],
+      "filesTotal": 3
+    },
+    {"number":31659,"title":"perf(react-compiler): speed up memo block and dependency analysis","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31522,"title":"perf(mangler): defer slot liveness for wide root scopes","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31536,"title":"perf(minifier): store persistent symbol metadata in an ArenaVec","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 31678,
+      "title": "feat(parser): recognize `@__NOINLINE__` annotations on call expressions",
+      "url": "https://github.com/oxc-project/oxc/pull/31678",
+      "author": "camc314",
+      "mergedAt": "2026-12-19T13:35:31Z",
+      "labels": [
+        "A-parser",
+        "A-ast",
+        "A-lexer"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "The parser treats `@__NOINLINE__` as an ordinary comment. In `/* @__NOINLINE__ */ ((f()))`, the comment points at the opening parenthesis, so a consumer looking up the call by its start offset misses it.\n\n### Example\n\nInput\n\n```js\nuse(/* @__NOINLINE__ */ ((f())));\n```\n\nBefore output\n\n```text\nattached_to: 24\ncontent: None\nParsed Successfully.\n```\n\nAfter output\n\n```text\nattached_to: 26\ncontent: NoInline\nParsed Successfully.\n```\n\nThese are the relevant fields and diagnostic status from the Rust `parser` example with `--ast`. The playground's ESTree view omits the internal comment classification and attachment offset.\n\nBoth lexers recognize the exact `@__NOINLINE__` and `#__NOINLINE__` spellings. The parser reattaches the comment to the inner call when removing parentheses, while keeping it on the outer call for `(f())()`. The next two PRs handle printing and inlining.",
+      "files": [
+        "crates/oxc_ast/src/ast/comment.rs (+9 -0)",
+        "crates/oxc_lexer/src/pipeline/carve/comments.rs (+54 -10)",
+        "crates/oxc_parser/src/js/expression.rs (+52 -0)",
+        "crates/oxc_parser/src/lexer/trivia_builder.rs (+11 -8)"
+      ],
+      "filesTotal": 4
+    },
+    {"number":31681,"title":"perf(minifier): skip rebuilding empty and simple single-statement lists","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 31679,
+      "title": "feat(codegen): preserve `@__NOINLINE__` annotations on call expressions",
+      "url": "https://github.com/oxc-project/oxc/pull/31679",
+      "author": "camc314",
+      "mergedAt": "2026-12-19T13:42:20Z",
+      "labels": [
+        "A-codegen"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "Codegen drops `@__NOINLINE__` from calls inside expressions, so downstream tools lose the annotation even when annotation comments are enabled.\n\n### Example\n\nInput\n\n```js\nuse(/* @__NOINLINE__ */ ((f())));\n```\n\nBefore output\n\n```js\nuse(f());\n```\n\nAfter output\n\n```js\nuse(/* @__NOINLINE__ */ f());\n```",
+      "files": [
+        "crates/oxc_codegen/src/comment.rs (+23 -0)",
+        "crates/oxc_codegen/src/gen.rs (+4 -0)",
+        "crates/oxc_codegen/src/lib.rs (+3 -0)",
+        "crates/oxc_codegen/src/options.rs (+1 -0)",
+        "crates/oxc_codegen/tests/integration/comments.rs (+56 -0)",
+        "packages/codegen/test/fixtures/no-inline.js (+3 -0)"
+      ],
+      "filesTotal": 6
+    },
+    {"number":31662,"title":"perf(react-compiler): avoid repeated work in type inference and validation","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31682,"title":"perf(minifier): keep IIFE helpers out of line during traversal","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31685,"title":"perf(lexer): free old buffers before growing them on all platforms","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31690,"title":"docs(minifier): clarify coercion assumptions for unknown argument types","hint":"other","release":"⏳ 未リリース","brief":true},
+    {"number":31694,"title":"perf(codegen): check short identifiers for ASCII in overlapping words","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31691,"title":"perf(linter,diagnostics): find report positions in one pass per file","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31698,"title":"fix(justfile): pass the selected suite to `cargo coverage`","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":31699,"title":"docs(agents): use tracked fixtures in manual testing examples","hint":"other","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 31697,
+      "title": "feat(minifier): fold property reads on object literals",
+      "url": "https://github.com/oxc-project/oxc/pull/31697",
+      "author": "camc314",
+      "mergedAt": "2026-12-19T20:22:05Z",
+      "labels": [
+        "A-minifier"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "Oxc keeps the entire object when code immediately reads a known property from an object literal.\n\n### Example\n\nInput\n\n```js\nconst foo = ({ foo: \"foo\" }).foo;\nconsole.log(foo)\n```\n\nBefore (43 bytes)\n\n```js\nconst foo={foo:`foo`}.foo;console.log(foo);\n```\n\nAfter (35 bytes)\n\n```js\nconst foo=`foo`;console.log(`foo`);\n```\n\nBoth runs used the minifier example with `--nospace` and no mangling. Folding the read lets constant propagation inline the string into `console.log`.\n\nThe minifier scans properties from right to left so the last definition wins. It keeps the access when the key is uncertain, dropping another property could lose side effects, or a call needs the object as its receiver.\n\nFixes #21452",
+      "files": [
+        "crates/oxc_minifier/src/peephole/fold_constants/mod.rs (+0 -2)",
+        "crates/oxc_minifier/src/peephole/inline_object.rs (+32 -0)",
+        "crates/oxc_minifier/src/peephole/replace_known_methods.rs (+11 -4)",
+        "crates/oxc_minifier/tests/peephole/replace_known_methods.rs (+31 -0)"
+      ],
+      "filesTotal": 4
+    },
+    {"number":31696,"title":"perf(codegen): cache the last ASCII line range for source maps","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31700,"title":"docs(agents): document codegen integration tests and fixture prerequisites","hint":"other","release":"⏳ 未リリース","brief":true},
+    {"number":31692,"title":"perf(linter): skip AST nodes and CFG for files only parsed as imports","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 31295,
+      "title": "feat(minifier): honor `@__NOINLINE__` on call expressions",
+      "url": "https://github.com/oxc-project/oxc/pull/31295",
+      "author": "camc314",
+      "mergedAt": "2026-12-19T20:41:27Z",
+      "labels": [
+        "A-parser",
+        "A-minifier",
+        "A-ast",
+        "A-codegen",
+        "A-lexer"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "Oxc inlines calls marked with `/* @__NOINLINE__ */` or `/* #__NOINLINE__ */`. This change lets callers keep a particular call boundary while still optimizing its arguments and the function body.\n\n### Example\n\nInput (`input.mjs`)\n\n```js\nfunction answer() { return 42; }\nconsole.log(/* @__NOINLINE__ */ answer(), (() => 7)());\n```\n\nBefore9\n\n```js\nconsole.log(42,7);\n```\n\nAfter:\n\n```js\nfunction answer(){return 42}console.log(answer(),7);\n```\n\nThe marked call to `answer()` survives. The adjacent IIFE still folds to `7`. I captured both outputs with `cargo run -p oxc_minifier --example minifier -- input.mjs --nospace`, which strips comments. Module mode lets the minifier inline the top-level function in the baseline. Both outputs print `42 7`.\n\n### Implementation\n\nThe compressor indexes leading annotations by `attached_to` once per run. It consults that index before substituting a single-use callee or inlining an IIFE. When merging conditional calls, it keeps the annotation if both calls have it and leaves the branches separate if only one does.",
+      "files": [
+        "crates/oxc_minifier/src/peephole/iife.rs (+5 -1)",
+        "crates/oxc_minifier/src/peephole/inline_function.rs (+5 -1)",
+        "crates/oxc_minifier/src/peephole/minimize_conditional_expression.rs (+45 -38)",
+        "crates/oxc_minifier/src/peephole/minimize_statements.rs (+11 -1)",
+        "crates/oxc_minifier/src/state.rs (+13 -1)",
+        "crates/oxc_minifier/tests/peephole/iife.rs (+20 -0)",
+        "crates/oxc_minifier/tests/peephole/inline_function.rs (+23 -0)",
+        "crates/oxc_minifier/tests/peephole/minimize_conditional_expression.rs (+17 -1)"
+      ],
+      "filesTotal": 8
+    },
+    {"number":31660,"title":"perf(react-compiler): skip passes that have nothing to do","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31656,"title":"perf(react-compiler): avoid cloning in codegen and prune the AST rewrite","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31485,"title":"fix(parser): reject line breaks before definite assignment assertions in class fields","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":31702,"title":"refactor(react-compiler): use bitflags for compiler pass checks","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31705,"title":"refactor(react_compiler): rename RfFeatures to ReactiveFunctionFeatures","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31728,"title":"docs(react_compiler): document the convention against abbreviated names","hint":"other","release":"⏳ 未リリース","brief":true},
+    {"number":31729,"title":"docs(agents): remove redundant rustfmt guidance","hint":"other","release":"⏳ 未リリース","brief":true},
+    {"number":31661,"title":"perf(react-compiler,linter): exit early on files without React code","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31657,"title":"perf(react-compiler): stop copying analysis state at every branch and loop","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31655,"title":"perf(react-compiler): keep temporary IR out of the AST arena","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31730,"title":"style(react_compiler): group and sort Rust imports","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31533,"title":"perf(react_compiler): Unmemoized functions void downstream memoization","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":24407,"title":"fix(script): fix formatter-schema-json not use right encoding on Windows","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":28143,"title":"fix(transformer/module_runner): preserve unbound calls through wrappers","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":23641,"title":"fix(transformer/optional-chaining): isolate temporaries in parameter defaults","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 31734,
+      "title": "feat(minifier): remove empty `finally` blocks without a `catch`",
+      "url": "https://github.com/oxc-project/oxc/pull/31734",
+      "author": "camc314",
+      "mergedAt": "2026-12-20T11:35:14Z",
+      "labels": [
+        "A-minifier"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "The minifier already drops an empty `finally` when a `catch` is present. Without a `catch`, it kept the entire `try…finally` wrapper.\n\n### Example\n\n#### Input\n\n```js\ntry { foo() } finally {}\ntry { work() } catch (e) { handle(e) } finally {}\n```\n\n#### Before output (49 bytes)\n\n```js\ntry{foo()}finally{}try{work()}catch(e){handle(e)}\n```\n\n#### After output (36 bytes)\n\n```js\nfoo();try{work()}catch(e){handle(e)}\n```\n\nWithout a `catch`, the original `try` block replaces the wrapper. This preserves lexical scope and lets the existing block optimizer remove the braces when safe. The second statement keeps its error handler.",
+      "files": [
+        "crates/oxc_minifier/src/peephole/remove_dead_code.rs (+9 -4)",
+        "crates/oxc_minifier/tests/peephole/remove_dead_code.rs (+3 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 31735,
+      "title": "feat(minifier): fold `Object.keys` calls on literals",
+      "url": "https://github.com/oxc-project/oxc/pull/31735",
+      "author": "camc314",
+      "mergedAt": "2026-12-20T11:54:49Z",
+      "labels": [
+        "A-minifier"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "The minifier keeps `Object.keys` calls even when the enumerable keys are known at compile time. Folding these calls also lets existing optimizations simplify a subsequent `.length` or indexed read.\n\n### Example\n\nInput\n\n```js\nconsole.log(Object.keys({ b: 1, 10: 2, 2: 3, a: 4 }), Object.keys([1, , 3]));\n```\n\nBefore output (65 bytes)\n\n```js\nconsole.log(Object.keys({b:1,10:2,2:3,a:4}),Object.keys([1,,3]));\n```\n\nAfter output (42 bytes)\n\n```js\nconsole.log([`2`,`10`,`b`,`a`],[`0`,`2`]);\n```",
+      "files": [
+        "crates/oxc_minifier/src/peephole/replace_known_methods.rs (+87 -0)",
+        "crates/oxc_minifier/tests/peephole/replace_known_methods.rs (+55 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 31737,
+      "title": "feat(minifier): fold single-case switches with non-literal tests",
+      "url": "https://github.com/oxc-project/oxc/pull/31737",
+      "author": "camc314",
+      "mergedAt": "2026-12-20T12:09:02Z",
+      "labels": [
+        "A-minifier"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "Oxc kept a single-case `switch` whenever the case test was an identifier or another non-literal expression.\n\n### Example\n\nInput:\n\n```js\nswitch(x){case y:a()}\n```\n\nBefore:\n\n```js\nswitch(x){case y:a()}\n```\n\nAfter:\n\n```js\nx===y&&a();\n```\n\nWith compression and `--nospace` enabled and mangling off, the existing `if` rewrite saves 10 bytes. Strict equality evaluates `x` and `y` once each, in order. We keep the switch when the case body declares a switch-scoped binding that could change how the test resolves, or when a `break` still targets the switch.",
+      "files": [
+        "crates/oxc_minifier/src/peephole/minimize_statements.rs (+6 -5)",
+        "crates/oxc_minifier/tests/peephole/esbuild.rs (+2 -2)",
+        "crates/oxc_minifier/tests/peephole/minimize_conditions.rs (+1 -1)",
+        "crates/oxc_minifier/tests/peephole/minimize_statements.rs (+7 -5)",
+        "crates/oxc_minifier/tests/peephole/minimize_switch_statements.rs (+5 -17)",
+        "crates/oxc_minifier/tests/peephole/statement_fusion.rs (+1 -1)"
+      ],
+      "filesTotal": 6
+    },
+    {
+      "number": 31736,
+      "title": "feat(minifier): unwrap `do...while` loops with a statically falsy condition",
+      "url": "https://github.com/oxc-project/oxc/pull/31736",
+      "author": "camc314",
+      "mergedAt": "2026-12-20T12:12:15Z",
+      "labels": [
+        "A-minifier"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "The minifier keeps the loop even when it can prove the body runs only once.\n\n### Example\n\nInput:\n\n```js\ndo{y()}while(false)\n```\n\nBefore:\n\n```js\ndo y();while(0);\n```\n\nAfter:\n\n```js\ny();\n```\n\nWith compression and `--nospace`, this shrinks from 16 bytes to 4 bytes.\n\nThe loop can be removed when the condition is always falsy and has no side effects. After dropping redundant trailing jumps, we keep the loop if a remaining `break` or `continue` targets it. A nested `switch` catches `break`, but its `continue` still targets the loop.",
+      "files": [
+        "crates/oxc_minifier/src/peephole/minimize_statements.rs (+28 -13)",
+        "crates/oxc_minifier/src/peephole/minimize_switch_statements.rs (+2 -2)",
+        "crates/oxc_minifier/src/peephole/mod.rs (+9 -2)",
+        "crates/oxc_minifier/tests/peephole/minimize_exit_points.rs (+5 -5)",
+        "crates/oxc_minifier/tests/peephole/obscure_edge_cases.rs (+1 -2)",
+        "crates/oxc_minifier/tests/peephole/remove_dead_code.rs (+21 -0)"
+      ],
+      "filesTotal": 6
+    },
+    {
+      "number": 31738,
+      "title": "feat(minifier): merge conditional `new` expressions with the same constructor",
+      "url": "https://github.com/oxc-project/oxc/pull/31738",
+      "author": "camc314",
+      "mergedAt": "2026-12-20T12:15:22Z",
+      "labels": [
+        "A-minifier"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "The minifier already merges calls that differ only in their first argument, but it leaves the constructor duplicated when both branches use `new`.\n\n### Example\n\nInput\n\n```js\nfunction f(x,y){return x?new y(1):new y(2)}\n```\n\nBefore\n\n```js\nfunction f(x,y){return x?new y(1):new y(2)}\n```\n\nAfter\n\n```js\nfunction f(x,y){return new y(x?1:2)}\n```\n\nBoth outputs use the minifier example with `--nospace`. Moving the condition into the first argument evaluates the constructor first, so the rewrite uses the same side-effect checks as ordinary calls.",
+      "files": [
+        "crates/oxc_minifier/src/peephole/minimize_conditional_expression.rs (+77 -49)",
+        "tasks/minsize/minsize.snap (+1 -1)",
+        "tasks/track_memory_allocations/allocs_minifier.yaml (+3 -3)",
+        "crates/oxc_minifier/tests/peephole/minimize_conditional_expression.rs (+22 -0)"
+      ],
+      "filesTotal": 4
+    },
+    {
+      "number": 31739,
+      "title": "feat(minifier): extract common trailing expressions from conditional branches",
+      "url": "https://github.com/oxc-project/oxc/pull/31739",
+      "author": "camc314",
+      "mergedAt": "2026-12-20T12:37:33Z",
+      "labels": [
+        "A-minifier"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "When both branches end with the same expressions, folding an `if` into a conditional can leave those expressions duplicated. Emit them once after the conditional, in their original order.\n\n### Example\n\nInput\n\n```js\nfunction f(x,y){if(x){a();finish();return y}else{b();finish();return y}}\n```\n\nBefore:\n\n```js\nfunction f(x,y){return x?(a(),finish(),y):(b(),finish(),y)}\n```\n\nAfter:\n\n```js\nfunction f(x,y){return x?a():b(),finish(),y}\n```",
+      "files": [
+        "crates/oxc_minifier/src/peephole/minimize_conditional_expression.rs (+81 -34)",
+        "crates/oxc_minifier/src/peephole/minimize_switch_statements.rs (+4 -40)",
+        "crates/oxc_minifier/src/peephole/mod.rs (+38 -0)",
+        "tasks/minsize/minsize.snap (+9 -9)",
+        "tasks/track_memory_allocations/allocs_minifier.yaml (+6 -6)",
+        "crates/oxc_minifier/tests/peephole/minimize_conditional_expression.rs (+20 -0)"
+      ],
+      "filesTotal": 6
+    },
+    {"number":31741,"title":"fix(minifier): fold updates into nested sequence expressions","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 31740,
+      "title": "feat(minifier): drop redundant switch cases that only break",
+      "url": "https://github.com/oxc-project/oxc/pull/31740",
+      "author": "camc314",
+      "mergedAt": "2026-12-20T12:52:20Z",
+      "labels": [
+        "A-minifier"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "A redundant `case 1: break` keeps the minifier from folding the remaining case into a single comparison.\n\n### Example\n\nInput\n\n```js\nswitch(x){case 1:break;case 2:y()}\n```\n\nBefore output (34 bytes)\n\n```js\nswitch(x){case 1:break;case 2:y()}\n```\n\nAfter output (11 bytes)\n\n```js\nx===2&&y();\n```\n\nBoth outputs use the minifier example with `--nospace`. Dead-code elimination removes the first case, then the existing single-case optimization folds the switch.\n\nThe first case can safely act like a miss because there’s no `default`, no fallthrough into it, and no later test that can match the same value or cause side effects. The same checks apply when several labels share a `break`.\n\nIn the TypeScript size fixture, three cases disappear. The result is 43 bytes smaller minified, 13 bytes smaller with gzip, and 138 bytes smaller with Brotli.",
+      "files": [
+        "crates/oxc_minifier/src/peephole/minimize_switch_statements.rs (+47 -1)",
+        "tasks/minsize/minsize.snap (+1 -1)",
+        "crates/oxc_minifier/tests/peephole/dead_code_elimination.rs (+5 -0)",
+        "crates/oxc_minifier/tests/peephole/minimize_switch_statements.rs (+23 -0)"
+      ],
+      "filesTotal": 4
+    },
+    {"number":31743,"title":"docs(agents): scope lint rule development guidance to the linter","hint":"other","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 31742,
+      "title": "feat(minifier): fold numeric identities with string literals",
+      "url": "https://github.com/oxc-project/oxc/pull/31742",
+      "author": "camc314",
+      "mergedAt": "2026-12-20T12:57:54Z",
+      "labels": [
+        "A-minifier"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "The minifier folds `x * 1` to `+x` but keeps the multiplication when the same value is written as `\"1\"`.\n\n### Example\n\nInput\n\n```js\nexport function f(x){return x*\"1\"}\n```\n\nBefore (34 bytes)\n\n```js\nexport function f(x){return x*`1`}\n```\n\nAfter (30 bytes)\n\n```js\nexport function f(x){return+x}\n```\n\nBoth outputs use the minifier example with `--nospace`. Unary `+` preserves numeric coercion and saves 4 bytes.\n\nThe same check handles `\"1\" * x`, `x / \"1\"`, and `x - \"0\"`. It distinguishes `\"-0\"` from `\"0\"` because subtracting negative zero changes `-0` to `+0`.",
+      "files": [
+        "crates/oxc_minifier/src/peephole/fold_constants/binary.rs (+10 -5)",
+        "crates/oxc_minifier/tests/peephole/fold_constants.rs (+8 -1)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 31746,
+      "title": "feat(minifier): inline arrow IIFEs that reuse a stable argument",
+      "url": "https://github.com/oxc-project/oxc/pull/31746",
+      "author": "camc314",
+      "mergedAt": "2026-12-20T13:49:42Z",
+      "labels": [
+        "A-minifier"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "The minifier kept arrow IIFEs when the body read a parameter more than once. It now uses the same checks as regular function IIFEs to verify that each read sees the original argument, even across a call like `console.log`.\n\n### Example\n\nInput\n\n```js\nexport function trace(x) {\n  return (a => (console.log(a), a * a))(x);\n}\n```\n\nBefore (60 bytes)\n\n```js\nexport function trace(x){return(a=>(console.log(a),a*a))(x)}\n```\n\nAfter (51 bytes)\n\n```js\nexport function trace(x){return console.log(x),x*x}\n```\n\nBoth outputs use `--nospace` with mangling disabled.",
+      "files": [
+        "crates/oxc_minifier/src/peephole/iife.rs (+73 -14)",
+        "crates/oxc_minifier/tests/peephole/iife.rs (+52 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 31748,
+      "title": "feat(minifier): inline IIFE arguments used as both binary operands",
+      "url": "https://github.com/oxc-project/oxc/pull/31748",
+      "author": "camc314",
+      "mergedAt": "2026-12-20T14:07:04Z",
+      "labels": [
+        "A-minifier"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "A later write to `x` kept the arrow IIFE intact and forced a temporary for the regular function. When both operands are the parameter, JavaScript reads both values before either can be coerced. The minifier can therefore reuse a mutable, captured or imported binding for both reads. An intervening call such as `(run(), a * a)` still requires the original value.\n\n### Example\n\nInput\n\n```js\nexport function calculate(x) {\n  return [(a => a * a)(x), function (a) { return a + a }(x), ++x];\n}\n```\n\nBefore (70 bytes)\n\n```js\nexport function calculate(x){var _0;return[(a=>a*a)(x),(_0=x)+_0,++x]}\n```\n\nAfter (49 bytes)\n\n```js\nexport function calculate(x){return[x*x,x+x,++x]}\n```\n\nBoth outputs use `--nospace` with mangling disabled.",
+      "files": [
+        "crates/oxc_minifier/src/peephole/iife.rs (+55 -9)",
+        "crates/oxc_minifier/src/peephole/minimize_sequences.rs (+1 -1)",
+        "crates/oxc_minifier/tests/peephole/iife.rs (+74 -0)"
+      ],
+      "filesTotal": 3
+    },
+    {
+      "number": 31749,
+      "title": "feat(minifier): drop unused writes from returned compound assignments",
+      "url": "https://github.com/oxc-project/oxc/pull/31749",
+      "author": "camc314",
+      "mergedAt": "2026-12-20T14:13:47Z",
+      "labels": [
+        "A-minifier"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "The minifier kept the write in `return x += y` even when the addition was the only read of a local `x` and nothing could observe the new value.\n\n### Example\n\nInput\n\n```js\nexport function f(x, y) {\n  return x += y;\n}\n```\n\nBefore (35 bytes)\n\n```js\nexport function f(x,y){return x+=y}\n```\n\nAfter (34 bytes)\n\n```js\nexport function f(x,y){return x+y}\n```\n\nBoth outputs use `--nospace` with mangling disabled.\n\nThe rewrite preserves the operation and skips cases where the write can be observed, such as a captured variable or a `finally` block that cancels the return. It also keeps the assignment when the binary expression would need extra parentheses.\n\nAcross the size fixtures, Victory and TypeScript shrink by a combined 13 bytes before compression, 23 bytes with gzip, and 209 bytes with Brotli.",
+      "files": [
+        "crates/oxc_minifier/src/peephole/minimize_conditions.rs (+58 -1)",
+        "crates/oxc_minifier/src/peephole/mod.rs (+6 -2)",
+        "tasks/minsize/minsize.snap (+2 -2)",
+        "crates/oxc_minifier/tests/peephole/minimize_conditions.rs (+26 -1)"
+      ],
+      "filesTotal": 4
+    },
+    {
+      "number": 31751,
+      "title": "feat(minifier): fold logical expressions that read the same binding twice",
+      "url": "https://github.com/oxc-project/oxc/pull/31751",
+      "author": "camc314",
+      "mergedAt": "2026-12-20T14:54:31Z",
+      "labels": [
+        "A-minifier"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "The minifier kept `x && x`, `x || x` and `x ?? x` even when both reads always produce the same value. Folding them to `x` also lets the existing IIFE inliner remove wrappers around calls and property reads without evaluating the argument twice.\n\n### Example\n\nInput\n\n```js\nexport function simplify(x, read, obj) {\n  return [x && x, (a => a || a)(read()), (a => a ?? a)(obj.key)];\n}\n```\n\nBefore (87 bytes)\n\n```js\nexport function simplify(x,read,obj){return[x&&x,(a=>a||a)(read()),(a=>a??a)(obj.key)]}\n```\n\nAfter (62 bytes)\n\n```js\nexport function simplify(x,read,obj){return[x,read(),obj.key]}\n```\n\nBoth outputs use `--nospace` with mangling disabled. The fold skips property reads, unresolved globals and bindings that a `with` statement could intercept.\n\nAcross the Ant Design and TypeScript snapshots, minified output shrank by 10 bytes and gzip by 33 bytes. Brotli grew by 100 bytes. Ant Design used one more arena allocation with no change in arena size.\n\nAI assistance from OpenAI Codex (GPT-6.3 Astra, high reasoning effort).",
+      "files": [
+        "crates/oxc_minifier/src/peephole/minimize_logical_expression.rs (+11 -0)",
+        "tasks/minsize/minsize.snap (+2 -2)",
+        "tasks/track_memory_allocations/allocs_minifier.yaml (+1 -1)",
+        "crates/oxc_minifier/tests/peephole/iife.rs (+7 -0)",
+        "crates/oxc_minifier/tests/peephole/minimize_conditions.rs (+30 -1)"
+      ],
+      "filesTotal": 5
+    },
+    {"number":31571,"title":"ci(benchmark): replace CodSpeed with Seabed's Valgrind cycle estimates","hint":"other","release":"⏳ 未リリース","brief":true},
+    {"number":31752,"title":"refactor(minifier): simplify matching of null and undefined checks","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31753,"title":"refactor(minifier): share logic for folding `if` statements into logical expressions","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31757,"title":"fix(ecmascript): preserve throws for invalid `WeakMap` and `WeakSet` keys","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {"number":31760,"title":"perf(cfg): stop at the first incoming edge when checking reachability","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31761,"title":"perf(linter/eslint/no-unused-vars): skip ancestor walks for same-scope references","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31763,"title":"perf(linter): limit infinite loop checks to reachable backedge targets","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31770,"title":"perf(linter/eslint): skip regex rules in files without potential matches","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31764,"title":"fix(ecmascript): preserve throws for invalid typed array lengths","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 31767,
+      "title": "feat(minifier): drop unused wrappers and collections with safe arguments",
+      "url": "https://github.com/oxc-project/oxc/pull/31767",
+      "author": "camc314",
+      "mergedAt": "2026-12-20T20:46:14Z",
+      "labels": [
+        "A-minifier",
+        "A-ecmascript"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "The minifier and side-effect analysis recognized different sets of safe constructor calls. Use the shared rules for `Boolean`, `Object`, collections and `AggregateError` so unused allocations can be removed while preserving argument evaluation.",
+      "files": [
+        "crates/oxc_ecmascript/src/side_effects/known_globals.rs (+32 -43)",
+        "crates/oxc_minifier/src/peephole/normalize.rs (+13 -151)",
+        "crates/oxc_minifier/tests/ecmascript/may_have_side_effects.rs (+8 -3)",
+        "crates/oxc_minifier/tests/peephole/normalize.rs (+4 -3)"
+      ],
+      "filesTotal": 4
+    },
+    {"number":31771,"title":"perf(linter/eslint/no-invalid-regexp): skip files without global RegExp references","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31772,"title":"perf(linter/eslint/no-duplicate-case): index common labels in large switches","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31773,"title":"test(linter/eslint/no-unused-vars): cover recursive functions called from the enclosing scope","hint":"other","release":"⏳ 未リリース","brief":true},
+    {"number":31774,"title":"perf(linter/eslint/no-useless-escape): scan for backslashes before checking escapes","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31775,"title":"perf(semantic): avoid quadratic CFG edges for literal switches without fallthrough","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31776,"title":"chore(deps): bump `oxc-browserslist` to 5.0.2","hint":"other","release":"⏳ 未リリース","brief":true},
+    {"number":31744,"title":"docs(agents): scope parser testing guidance to the parser","hint":"other","release":"⏳ 未リリース","brief":true},
+    {"number":31777,"title":"refactor(minifier): share operand checks when folding arithmetic expressions","hint":"unknown","release":"⏳ 未リリース","brief":true},
+    {"number":31778,"title":"docs(agents): scope semantic testing guidance to semantic analysis","hint":"other","release":"⏳ 未リリース","brief":true},
+    {"number":31779,"title":"docs(agents): scope native binding guidance to napi","hint":"other","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 31780,
+      "title": "feat(minifier): fold redundant operands in nullish coalescing chains",
+      "url": "https://github.com/oxc-project/oxc/pull/31780",
+      "author": "camc314",
+      "mergedAt": "2026-12-20T22:07:12Z",
+      "labels": [
+        "A-minifier"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "Even when the first operand of a `??` chain has an unknown type, a non-nullish middle operand makes the final fallback unreachable. Keep the middle operand and drop that fallback. A nullish middle operand can itself be removed when evaluating it has no side effects.\n\nIn the regression cases, removing the redundant `null` saves 6 bytes and dropping the unreachable call saves 5 bytes. Both outputs are stable on a second pass.",
+      "files": [
+        "crates/oxc_minifier/src/peephole/fold_constants/logical.rs (+22 -17)",
+        "crates/oxc_minifier/tests/peephole/fold_constants.rs (+11 -2)"
+      ],
+      "filesTotal": 2
+    },
+    {"number":31781,"title":"docs(agents): scope compiler testing guidance to the owning crates","hint":"other","release":"⏳ 未リリース","brief":true},
+    {"number":31733,"title":"fix(transformer/object-rest-spread): preserve `__proto__` after a spread","hint":"fix","release":"⏳ 未リリース","brief":true},
+    {
+      "number": 31754,
+      "title": "feat(minifier): inline stable arguments in multi-parameter IIFEs",
+      "url": "https://github.com/oxc-project/oxc/pull/31754",
+      "author": "camc314",
+      "mergedAt": "2026-12-20T22:40:31Z",
+      "labels": [
+        "A-minifier"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "The minifier kept IIFEs with multiple arguments when the body read a parameter twice. It can now reuse stable local bindings alongside literal or omitted arguments. Unused arguments still run in order before the body.\n\n### Example\n\nInput\n\n```js\nexport function sum(x, y, log) {\n  return ((unused, a, b) => a * a + b * b)(log(), x, y);\n}\n```\n\nBefore (70 bytes)\n\n```js\nexport function sum(x,y,log){return((unused,a,b)=>a*a+b*b)(log(),x,y)}\n```\n\nAfter (50 bytes)\n\n```js\nexport function sum(x,y,log){return log(),x*x+y*y}\n```\n\nBoth outputs use `--nospace` with mangling disabled. Here `log()` runs once before either multiplication.\n\nAcross the size fixtures, minified output shrank by 1,667 bytes and gzip by 391 bytes. Brotli grew by 343 bytes. Arena usage grew by 4,392 bytes for `checker.ts` and 1,240 bytes for `antd.js`.",
+      "files": [
+        "crates/oxc_minifier/src/peephole/iife.rs (+93 -21)",
+        "tasks/minsize/minsize.snap (+8 -8)",
+        "tasks/track_memory_allocations/allocs_minifier.yaml (+9 -9)",
+        "crates/oxc_minifier/tests/peephole/iife.rs (+53 -1)"
+      ],
+      "filesTotal": 4
+    }
+  ],
+  "errors": [],
+  "excluded": {
+    "bots": {
+      "renovate[bot]": 1
+    }
+  }
+}
