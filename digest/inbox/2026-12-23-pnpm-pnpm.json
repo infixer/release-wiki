@@ -1,0 +1,468 @@
+{
+  "kind": "repo",
+  "repo": "pnpm/pnpm",
+  "branch": "main",
+  "collectedAt": "2026-12-23T01:28:10Z",
+  "range": {
+    "from": "2026-12-20T22:18:43Z",
+    "to": "2026-12-23T01:28:10Z"
+  },
+  "maxPrs": 30,
+  "latest": {
+    "stable": {
+      "tag": "v12.30.1",
+      "publishedAt": "2026-12-17T08:34:33Z",
+      "url": "https://github.com/pnpm/pnpm/releases/tag/v12.30.1"
+    },
+    "prerelease": null
+  },
+  "releasesInRange": [],
+  "prs": [
+    {
+      "number": 19282,
+      "title": "fix(install): fail when a workspace spec matches two same-named projects",
+      "url": "https://github.com/pnpm/pnpm/pull/19282",
+      "author": "zkochan",
+      "mergedAt": "2026-12-21T10:48:49Z",
+      "labels": [
+        "product: pacquet",
+        "product: pnpr",
+        "reviewed: coderabbit"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nTwo workspace projects with the same name and version shared one key in the workspace packages map, so the later project replaced the earlier one. `workspace:*` linked whichever project came last in directory order, while the projects graph used by `--filter` and topological ordering kept the first. Nothing reported the mismatch.\n\nThe map now keeps the first project and records every later one, with its own manifest, in the entry's new `WorkspacePackage::duplicates`. `resolve_from_local_package`, the single place that turns a workspace pick into a `link:`/`file:` resolution, fails with `ERR_PNPM_AMBIGUOUS_WORKSPACE_PACKAGE` when the picked entry has duplicates. The message names the dependency and every matching directory. Because every pick goes through that function, this covers:\n\n- the `workspace:` protocol;\n- the registry fallback to the workspace (the ambiguity error is surfaced, not swallowed in favour of the registry error);\n- the picks that link a workspace project in place of a registry version (`linkWorkspacePackages` shadowing and `preferWorkspacePackages`).\n\nThese shadow and prefer helpers now return `Result<Option<_>>` so the error reaches the caller.\n\nRelated changes:\n\n- `ResolveDependencyTreeError` gains a transparent `Workspace` variant, so the CLI reports the code and help text of every `ResolveFromWorkspaceError`. Before, they fell into the generic `Resolve` variant.\n- `workspace_link_target` serves both the lockfile freshness check and the mater\n…(truncated)",
+      "files": [
+        "pnpm/crates/package-manager/src/add/range_fallback.rs (+9 -2)",
+        "pnpm/crates/package-manager/src/add/range_fallback/tests.rs (+5 -1)",
+        "pnpm/crates/package-manager/src/install/workspace_state.rs (+19 -8)",
+        "pnpm/crates/package-manager/src/link_manifest_link_deps.rs (+54 -13)",
+        "pnpm/crates/package-manager/src/link_manifest_link_deps/tests.rs (+65 -0)",
+        "pnpm/crates/package-manager/src/update/workspace/tests.rs (+1 -0)",
+        "pnpm/crates/resolving-deps-resolver/src/resolve_dependency_tree/failure.rs (+15 -1)",
+        "pnpm/crates/resolving-deps-resolver/src/resolve_dependency_tree/walk/child_seeds.rs (+1 -0)",
+        "pnpm/crates/resolving-deps-resolver/src/resolve_dependency_tree/walk/failed_edge.rs (+1 -0)",
+        "pnpm/crates/resolving-local-resolver/src/directory_manifest.rs (+28 -18)"
+      ],
+      "filesTotal": 26
+    },
+    {
+      "number": 19284,
+      "title": "fix(cli): read arrow keys in application cursor key mode",
+      "url": "https://github.com/pnpm/pnpm/pull/19284",
+      "author": "zkochan",
+      "mergedAt": "2026-12-21T11:02:43Z",
+      "labels": [
+        "product: pacquet",
+        "reviewed: coderabbit"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nA terminal in application cursor key mode (DECCKM) sends the cursor keys as SS3 sequences (`ESC O A`) instead of CSI (`ESC [ A`). zsh can leave the mode on when it runs a command. The reporter's `cat -v` output shows this in both macOS Terminal and the JetBrains Rider terminal; Warp sends the CSI form, which is why the prompt worked there.\n\nThe `console` crate reads keys for the interactive update prompt and for every dialoguer prompt (`patch-remove`, `approve-builds`, `audit --fix`, `change`, …). It decodes only the CSI form. It reads `ESC O` as an unknown sequence and leaves the trailing letter as a plain character, so the arrow keys did nothing.\n\nThis vendors `console` 0.16.8 under `vendor/console` with the SS3 branch proposed upstream in console-rs/console#283, wired in through `[patch.crates-io]`, following the `vendor/tar` precedent. `vendor/console/PNPM_PATCH.md` records the source revision and when to drop the patch. A `pnpm`-owned fork repository would be lighter, but creating one is a maintainer decision.\n\nThe regression test runs `pnpm patch-remove` on a pseudo-terminal, types Down as `ESC O B`, then Space and Enter, and checks that the second patch was removed. Without the patch, the first patch is removed instead. The test terminal gains `type_keys` and `wait_for_output` for this.\n\nCloses pnpm/pnpm#19283\n\n## Checklist\n\n- [x] I checked the referenced issue and verified that none of the PRs\n  already linked to it solves it.\n- [x] Added a changeset (`pnp\n…(truncated)",
+      "files": [
+        "Cargo.lock (+0 -2)",
+        "Cargo.toml (+3 -1)",
+        "pnpm/crates/testing-utils/src/terminal.rs (+33 -2)",
+        "vendor/console/Cargo.toml (+92 -0)",
+        "vendor/console/Cargo.toml.orig (+74 -0)",
+        "vendor/console/LICENSE (+22 -0)",
+        "vendor/console/src/ansi.rs (+624 -0)",
+        "vendor/console/src/common_term.rs (+52 -0)",
+        "vendor/console/src/kb.rs (+32 -0)",
+        "vendor/console/src/lib.rs (+143 -0)"
+      ],
+      "filesTotal": 23
+    },
+    {
+      "number": 19280,
+      "title": "fix(publish): emit `gitHead` in registry metadata",
+      "url": "https://github.com/pnpm/pnpm/pull/19280",
+      "author": "msuozzo",
+      "mergedAt": "2026-12-21T12:42:37Z",
+      "labels": [
+        "product: pacquet",
+        "state: automerge",
+        "reviewed: coderabbit"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "pnpm publish builds registry version metadata without `gitHead`. Resolve the HEAD commit when publishing a directory so `gitHead` is included only in the registry version manifest without entering the packed tarball.\n\nAI-Assisted: Gemini Neon\n\n---\n<sup><a href=\"https://app.blacksmith.sh/pnpm/codesmith/pnpm/pr/19280?autoLogin=true&ref=codesmith_pr_footer\">Open in [code]smith</a> · Need help on this PR? Tag <code>@codesmith-bot</code> with what you need.</sup>\n\n## Summary by CodeRabbit\n\n* **New Features**\n  * Published package version metadata now includes the current Git commit hash as `gitHead` when one is available and the manifest does not already contain a valid value. This is added during publishing.\n  * The commit hash is included in registry metadata, not in the package tarball or its `package.json`.\n  * Existing valid `gitHead` values are preserved. If no commit hash is available, publishing proceeds without adding one.",
+      "files": [
+        "Cargo.lock (+1 -0)",
+        "pnpm/crates/cli/src/cli_args/publish/packed.rs (+23 -2)",
+        "pnpm/crates/cli/src/cli_args/publish/tests.rs (+31 -1)",
+        "pnpm/crates/git-utils/Cargo.toml (+1 -0)",
+        "pnpm/crates/git-utils/src/lib.rs (+12 -0)",
+        "pnpm/crates/git-utils/src/tests.rs (+44 -3)",
+        "pnpm/crates/publish/src/lib.rs (+1 -0)",
+        "pnpm/crates/testing-utils/src/git_repo.rs (+7 -0)",
+        ".changeset/publish-githead.md (+5 -0)",
+        "pnpm/crates/cli/tests/suite/publish.rs (+84 -0)"
+      ],
+      "filesTotal": 10
+    },
+    {
+      "number": 19285,
+      "title": "fix(config): restore project defaults for skills.dirs",
+      "url": "https://github.com/pnpm/pnpm/pull/19285",
+      "author": "zkochan",
+      "mergedAt": "2026-12-21T12:57:09Z",
+      "labels": [
+        "product: pacquet",
+        "reviewed: coderabbit",
+        "reviewed: qodo"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nRestore `skills.dirs` in `pnpm-workspace.yaml` as a project default. Since 12.30.0 a fresh clone could have approved skills and no links because pnpm ignored the configured directories and found none to detect. See [discussion 18863](https://github.com/orgs/pnpm/discussions/18863).\n\nA personal list in the global `config.yaml` wins over the project list. An empty list in either file disables skills. Environment and command-line overrides still apply, and `pnpm approve` still saves directory choices globally. Config dependencies can opt out but cannot choose link targets.\n\nThe linker records the resolved directory relative to the workspace root. This keeps cleanup pointed at the directory pnpm used even if a symlink changes later. Unix directory names retain literal backslashes. An unrecordable resolved directory fails before reconciliation, and cleanup can still use an older alias record. Unrelated dangling symlinks keep their names. pnpm resolves both paths before creating directories to keep links and ignore files out of the shipped skills, including when a package uses a symlink. Standalone ignore rules are preserved.\n\nThe regression test installs an approved dependency with no existing agent directories and checks the linked skill. Config tests cover both opt-outs, personal preferences, project writes and config dependencies.\n\nA second regression test sets a list through `pnpm config set` and then clears it with `[]`. The YAML writer can emit a block sequence a\n…(truncated)",
+      "files": [
+        "pnpm/crates/cli/src/cli_args/approve_builds/tests.rs (+1 -1)",
+        "pnpm/crates/config/src/config_types/tests.rs (+3 -4)",
+        "pnpm/crates/config/src/refused_keys.rs (+0 -4)",
+        "pnpm/crates/config/src/settings.rs (+1 -2)",
+        "pnpm/crates/config/src/workspace_settings.rs (+15 -4)",
+        "pnpm/crates/config/src/workspace_yaml/includes.rs (+11 -3)",
+        "pnpm/crates/config/src/workspace_yaml/permissions.rs (+0 -21)",
+        "pnpm/crates/config/src/workspace_yaml/structured_validation.rs (+10 -21)",
+        "pnpm/crates/package-manager/src/agent_skills.rs (+6 -2)",
+        "pnpm/crates/package-manager/src/agent_skills/gitignore.rs (+7 -14)"
+      ],
+      "filesTotal": 25
+    },
+    {
+      "number": 19286,
+      "title": "fix(config): read boolean-word keys under rules in patchedDependencies and permissions",
+      "url": "https://github.com/pnpm/pnpm/pull/19286",
+      "author": "zkochan",
+      "mergedAt": "2026-12-21T14:29:24Z",
+      "labels": [
+        "product: pacquet",
+        "reviewed: coderabbit",
+        "reviewed: qodo"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\n`pnpm-workspace.yaml` failed to parse when a package key under a `rules:` section of `patchedDependencies` or `permissions` was a YAML boolean word (`on`, `off`, `yes`, `no`, `y`, `n`, `true`, `false`), reporting `data did not match any variant of untagged enum RuleEntry`.\n\nBoth `pnpm/crates/config/src/workspace_yaml/patched_dependencies.rs` and `pnpm/crates/config/src/workspace_yaml/permissions/setting.rs` deserialized `rules` and `unused` via `#[serde(untagged)]` enums (`RuleEntry` and `UnusedEntry`) and `#[serde(flatten)]`. When matching an untagged enum, Serde buffers the nested map via `deserialize_any`, which turns YAML boolean-word keys into booleans before `IndexMap<String, _>` can read them as strings.\n\nThis change:\n- Replaces the untagged `RuleEntry` and `UnusedEntry` enums and flattened `Entries` structs with a shared `RuleMapEntries` visitor in `pnpm/crates/config/src/workspace_yaml/map_settings.rs` that reads map keys directly as `String`s without untagged buffering. Inside `rules:`, entries are first decoded as a nested `IndexMap<String, Entry>` and fall back to a flat package entry named `rules` when an inner value is not a package spec/permissions entry.\n- Gives `PatchedDependencySpec` an explicit `Visitor` (`visit_str` and `visit_map`) so sequences such as `fixes: [...]` on a detailed package entry literally named `rules` are rejected as nested package specs instead of matching `DetailedPatchedDependency`'s derived `visit_seq`.\n- Covers both the c\n…(truncated)",
+      "files": [
+        "pnpm/crates/config/src/workspace_yaml/map_settings.rs (+165 -0)",
+        "pnpm/crates/config/src/workspace_yaml/patched_dependencies.rs (+50 -36)",
+        "pnpm/crates/config/src/workspace_yaml/permissions/setting.rs (+44 -62)",
+        "pnpm/crates/config/src/workspace_yaml/permissions/tests.rs (+25 -0)",
+        ".changeset/rule-map-boolean-word-keys.md (+5 -0)",
+        "pnpm/crates/config/src/workspace_yaml/tests/dependencies.rs (+78 -0)",
+        "pnpm/crates/workspace-manifest-writer/src/tests/dependencies.rs (+34 -0)",
+        "pnpm/crates/workspace-manifest-writer/src/tests/permissions.rs (+36 -0)"
+      ],
+      "filesTotal": 8
+    },
+    {
+      "number": 19224,
+      "title": "feat(patch): add the prune policy to patchedDependencies.unused",
+      "url": "https://github.com/pnpm/pnpm/pull/19224",
+      "author": "zkochan",
+      "mergedAt": "2026-12-21T15:02:19Z",
+      "labels": [
+        "product: pacquet",
+        "product: pnpr",
+        "reviewed: coderabbit"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\n`patchedDependencies.unused` (and the per-patch `unused` field) accepts a new policy, `prune`. Where `error` fails the install with `ERR_PNPM_UNUSED_PATCH`, `prune` removes the entry from the file that declares it and deletes its patch file, as `pnpm patch-remove` does.\n\nThe motivating case is a scheduled `pnpm update`: once the update moves a dependency past the version a patch targets, the patch matches nothing and the run fails ([example run](https://github.com/pnpm/pnpm/actions/runs/50237999977)). With `prune` the update drops the stale patch and goes on.\n\n### How it works\n\n- The resolution already knows which patches it applied. `verify_patches_with_policies` now returns the keys whose policy is `prune` next to the warning it returned before.\n- `UnusedPatchPrune::plan` narrows those keys to the entries a workspace file declares and checks that their patch files can be deleted. It runs before the lockfile is built, so a patch file outside `patchesDir` fails the install before anything is written.\n- The lockfile is built without the pruned keys. The entries and files are removed only after that lockfile is saved. A failed install therefore keeps every patch its lockfile still names.\n- The lockfile-rewrite fast paths decline when a `prune` patch is unused, as they do for `error`, so the resolution handles it.\n\n### Design decisions\n\n- **Same trigger as `error`.** `prune` acts exactly where `error` would fail. An install whose lockfile is already up to date does n\n…(truncated)",
+      "files": [
+        "Cargo.lock (+1 -0)",
+        "pnpm/crates/cli/src/cli_args/install/pnpr_config_validation.rs (+10 -0)",
+        "pnpm/crates/cli/src/cli_args/patch/paths.rs (+2 -5)",
+        "pnpm/crates/cli/src/cli_args/patch_commit.rs (+2 -4)",
+        "pnpm/crates/cli/src/cli_args/patch_remove.rs (+21 -278)",
+        "pnpm/crates/cli/src/cli_args/patch_remove/tests.rs (+58 -227)",
+        "pnpm/crates/config/src/settings.rs (+1 -1)",
+        "pnpm/crates/config/src/settings/patches.rs (+27 -0)",
+        "pnpm/crates/config/src/workspace_yaml/patched_dependencies.rs (+3 -1)",
+        "pnpm/crates/package-manager/src/fast_update_patched_dependencies.rs (+11 -7)"
+      ],
+      "filesTotal": 42
+    },
+    {
+      "number": 19287,
+      "title": "fix(run): skip pre and post scripts when ignoreScripts is set",
+      "url": "https://github.com/pnpm/pnpm/pull/19287",
+      "author": "zkochan",
+      "mergedAt": "2026-12-21T15:03:03Z",
+      "labels": [
+        "product: pacquet",
+        "reviewed: coderabbit",
+        "reviewed: qodo"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\n`pnpm run <name>` ran `pre<name>` and `post<name>` even with `ignoreScripts: true`. The hook selection only read `enablePrePostScripts`. npm runs the named script under `ignore-scripts` but not its pre- or post-scripts, and the `ignoreScripts` docs said no project scripts run. The TypeScript pnpm behaved the same way as the Rust one, so this is an old difference from npm, not a regression.\n\n- `Config::runs_pre_post_scripts()` returns `enablePrePostScripts && !ignoreScripts`. Every place that picks the hooks reads it: `pnpm run`, `pnpm -r run`, and pipeline execution, output capture, and task cache keys.\n- The recursive run state records the combined value, so turning `ignoreScripts` on or off invalidates the recorded state.\n- `pnpm test`, `pnpm start`, and `pnpm restart` go through the same path.\n\nUsers who relied on `prebuild` running under `ignoreScripts` will see it stop. The changeset states the new behavior.\n\nRelated to pnpm/pnpm.io#671. pnpm/pnpm#19213 rewrites the same two settings pages. Its text is updated to match this change, so this PR should land first.\n\n## Checklist\n\n- [x] Added a changeset (`pnpm changeset`) if this PR changes any published package.\n- [x] Added or updated tests.\n- [x] Updated the documentation if needed.\n\nTests: the new single-run and recursive-run tests fail without the fix. `pnpm test:rust-affected -- -p pnpm-cli -E 'test(run::) | test(run_recursive::) | test(pipeline)'` passes (374 tests).\n\n---\nWritten by an agent (Claude Code, c\n…(truncated)",
+      "files": [
+        "pnpm/crates/cli/src/cli_args/pipeline/execution.rs (+1 -1)",
+        "pnpm/crates/cli/src/cli_args/pipeline/reporting.rs (+1 -1)",
+        "pnpm/crates/cli/src/cli_args/run/execution.rs (+1 -1)",
+        "pnpm/crates/cli/src/cli_args/run/recursive.rs (+1 -1)",
+        "pnpm/crates/cli/src/cli_args/run/recursive/selection.rs (+1 -1)",
+        "pnpm/crates/config/src/settings.rs (+11 -1)",
+        ".changeset/run-skips-hooks-with-ignore-scripts.md (+5 -0)",
+        "pnpm/crates/cli/tests/suite/run.rs (+34 -1)",
+        "pnpm/crates/cli/tests/suite/run_recursive.rs (+36 -0)",
+        "pnpm/docs/settings/_enablePrePostScripts.mdx (+2 -0)"
+      ],
+      "filesTotal": 10
+    },
+    {
+      "number": 19213,
+      "title": "docs: clarify which script hooks run with ignoreScripts",
+      "url": "https://github.com/pnpm/pnpm/pull/19213",
+      "author": "charleycodes",
+      "mergedAt": "2026-12-21T15:13:34Z",
+      "labels": [
+        "product: pacquet",
+        "state: automerge",
+        "reviewed: coderabbit",
+        "reviewed: qodo"
+      ],
+      "hint": "other",
+      "release": "⏳ 未リリース",
+      "filesTotal": 2
+    },
+    {
+      "number": 19197,
+      "title": "feat(install): prune unused permissions with permissions.unused: prune",
+      "url": "https://github.com/pnpm/pnpm/pull/19197",
+      "author": "btea",
+      "mergedAt": "2026-12-21T16:25:36Z",
+      "labels": [
+        "product: pacquet",
+        "state: automerge",
+        "product: pnpr",
+        "reviewed: coderabbit"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nImplements the `permissions.unused: prune` policy confirmed in the review: instead of a new `allowBuildsPrune` boolean, `permissions.unused` gains a `prune` value alongside `warn` and `ignore`, mirroring `catalog.unused: prune`.\n\nUnder `prune`, the resolving commands (`install`, `dedupe`, `add`, `update`, `remove`) drop the `permissions` and `allowBuilds` entries in `pnpm-workspace.yaml` and its local includes whose package the freshly written lockfile no longer records, decided entries and undecided placeholders alike. Entries whose package still resolves at any version, keys with no provable package name, workspace projects, and packages an importer links with `link:` (which live in importer entries, not snapshots) stay. A section keeps its `unused: prune` policy when its rules empty out.\n\nThe recorded workspace state is patched for the pruned decisions (`allowBuilds` and `allowSkills`), so a verified run does not report a settings drift, and the repeat-install drift check accepts provably pruned entries.\n\n## Checklist\n\n- [x] I checked the referenced issue and verified that none of the PRs\n  already linked to it solves it.\n- [x] Added a changeset (`pnpm changeset`) if this PR changes any published\n  package. Keep it short and written for pnpm users — it becomes a release note.\n- [x] Added or updated tests.\n- [x] Updated the documentation if needed.\n\n---\n<sup><a href=\"https://app.blacksmith.sh/pnpm/codesmith/pnpm/pr/19197?autoLogin=true&ref=codesmith_pr_footer\">O\n…(truncated)",
+      "files": [
+        ".config/crate-layers.toml (+1 -1)",
+        "Cargo.lock (+1 -0)",
+        "pnpm/crates/cli/src/cli_args/approve_builds/store.rs (+1 -1)",
+        "pnpm/crates/config/src/loading.rs (+4 -0)",
+        "pnpm/crates/config/src/settings.rs (+21 -3)",
+        "pnpm/crates/config/src/workspace_yaml/permissions.rs (+29 -4)",
+        "pnpm/crates/config/src/workspace_yaml/permissions/setting.rs (+8 -8)",
+        "pnpm/crates/config/src/workspace_yaml/permissions/tests.rs (+27 -9)",
+        "pnpm/crates/config/src/workspace_yaml/reset.rs (+1 -1)",
+        "pnpm/crates/config/src/workspace_yaml/resolved.rs (+12 -10)"
+      ],
+      "filesTotal": 44
+    },
+    {
+      "number": 19289,
+      "title": "chore: stop line-ending conversion of the zellij session fixture",
+      "url": "https://github.com/pnpm/pnpm/pull/19289",
+      "author": "zkochan",
+      "mergedAt": "2026-12-21T16:26:01Z",
+      "labels": [
+        "reviewed: coderabbit",
+        "reviewed: qodo"
+      ],
+      "hint": "other",
+      "release": "⏳ 未リリース",
+      "filesTotal": 1
+    },
+    {
+      "number": 18716,
+      "title": "fix(pnpr): link libsql's SQLite under its own symbol names",
+      "url": "https://github.com/pnpm/pnpm/pull/18716",
+      "author": "zkochan",
+      "mergedAt": "2026-12-21T18:02:46Z",
+      "labels": [
+        "product: pacquet",
+        "product: pnpr",
+        "reviewed: coderabbit",
+        "reviewed: qodo"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\npnpr links two SQLite copies: libsql-ffi's bundled one (3.45.1, with libsql's virtual-WAL and replication changes) and libsqlite3-sys's (3.54.1, for rusqlite). Both defined the same `sqlite3_*` symbols. The linker resolved rusqlite's calls to libsql's copy and never pulled in the bundled one, so pnpr's rusqlite stores (SQL metadata, auth, verdict cache) ran SQLite 3.45.1. That version is affected by CVE-2026-119375 (RUSTSEC-2026-0459). `cargo deny` does not report it because the `libsqlite3-sys` it checks is patched, which is why pnpm/pnpm#18851 could drop the advisory ignore. A built `pnpr` binary on `main` contains only the 3.45.1 source id. rusqlite's `bundled` feature also broke the link, because it references `sqlite3_set_errmsg`, which libsql's copy lacks.\n\nRelated to pnpm/tasks#308.\n\n### Approach\n\nThe pnpm/libsql fork (pnpm/libsql#1) now:\n- renames every `sqlite3*` symbol its bundled SQLite exports to `libsql_sqlite3*`. A forced-include header covers the C build, and a `link_name` on each binding covers the Rust side. The list is read from the amalgamation at build time.\n- backports SQLite's one-hunk fix for the CVE to its copy, so the libSQL backend is fixed too.\n\nEach library now runs its own SQLite. This repo then:\n- points the `libsql` patch at the fork commit.\n- puts rusqlite back on its `bundled` feature and drops the direct `libsqlite3-sys` dependencies (and their `cargo-udeps` ignores) that only existed to bundle without `modern_sqlite`.\n- adds a pn\n…(truncated)",
+      "files": [
+        "Cargo.lock (+7 -15)",
+        "Cargo.toml (+5 -8)",
+        "justfile (+2 -2)",
+        "pnpm/crates/cli/Cargo.toml (+0 -4)",
+        "pnpm/crates/ffi-sqlite/Cargo.toml (+0 -4)",
+        "pnpm/crates/store-dir/Cargo.toml (+0 -4)",
+        "pnpr/crates/auth/Cargo.toml (+0 -4)",
+        "pnpr/crates/error/Cargo.toml (+0 -5)",
+        "pnpr/crates/pnpr/Cargo.toml (+0 -4)",
+        "pnpr/crates/sql/Cargo.toml (+0 -4)"
+      ],
+      "filesTotal": 13
+    },
+    {
+      "number": 18501,
+      "title": "feat(pnpr): mirror download servers through a files ecosystem",
+      "url": "https://github.com/pnpm/pnpm/pull/18501",
+      "author": "zkochan",
+      "mergedAt": "2026-12-21T18:52:25Z",
+      "labels": [
+        "product: pnpr",
+        "reviewed: coderabbit"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nAdd an upstream-only `files` ecosystem to pnpr. It mirrors a download server, such as the Node.js or Bun release servers, and serves each file under its upstream path. It reuses the existing default and named registry addressing, read and cache grants, and the document and artifact caches.\n\nThis replaces the Node.js-specific `node` ecosystem this PR first proposed. Node.js, Bun and similar servers are now configuration, not code:\n\n```yaml\nregistries:\n  nodejs:\n    type: upstream\n    ecosystem: files\n    url: https://nodejs.org/dist/\n    public: true\n    checksums: SHASUMS256.txt\n```\n\n- `checksums` names the checksum manifest in each top-level directory of the upstream. pnpr verifies a file the manifest lists against it and keeps it in the artifact cache. Every other file, such as `index.json` or a `.sig`, is cached as a document under the metadata freshness window, up to 16 MiB. Without `checksums`, every file is handled as a document.\n- Each path segment must be a plain file name, so a request cannot leave the upstream's base URL.\n- A hosted `files` registry is rejected, as is `checksums` on any other ecosystem.\n- A `github.com` upstream may follow redirects to `release-assets.githubusercontent.com`, where GitHub serves release downloads. This makes Bun's GitHub releases work as an upstream.\n- The Maven `~<registry>` prefix split moves to the shared ecosystem module so both catch-all surfaces use it.\n\npnpm needs no changes. `tools.node.channels.release` and `tool\n…(truncated)",
+      "files": [
+        ".config/crate-layers.toml (+2 -1)",
+        "Cargo.lock (+1 -0)",
+        "pnpr/crates/config/src/config_file.rs (+3 -0)",
+        "pnpr/crates/config/src/lib.rs (+1 -0)",
+        "pnpr/crates/config/src/registry_graph.rs (+27 -1)",
+        "pnpr/crates/config/src/upstream.rs (+20 -1)",
+        "pnpr/crates/package-name/src/lib.rs (+17 -2)",
+        "pnpr/crates/pnpr/Cargo.toml (+1 -0)",
+        "pnpr/crates/pnpr/src/resolver.rs (+3 -2)",
+        "pnpr/crates/pnpr/src/resolver/dispatch.rs (+3 -1)"
+      ],
+      "filesTotal": 46
+    },
+    {
+      "number": 18898,
+      "title": "feat(pnpr): send Cargo login_url challenge on 401 from private cargo registries",
+      "url": "https://github.com/pnpm/pnpm/pull/18898",
+      "author": "aattilio",
+      "mergedAt": "2026-12-21T19:32:15Z",
+      "labels": [
+        "product: pnpr",
+        "reviewed: coderabbit"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nCompletes the pnpr half of the credentials story in pnpm/rfcs#34, pairing with pnpm/pnpm#18894. A `401` from a `cargo` registry that is not anonymously readable now carries `WWW-Authenticate: Cargo login_url=\"<base>/me\"` on the base the client addressed (`/cargo` or `/cargo/~<name>`), so `cargo` prints where to log in instead of a bare challenge. A publicly readable registry sends no challenge, matching how `auth-required` is decided. The check reuses `registry_requires_auth` and `registry_endpoint`. It runs in the `authenticate` middleware inside the request's pinned routing scope, so a 401 the authentication layer itself returns carries the challenge too. A 401 that already has a challenge, such as the session-renewal `otp`, keeps it. A `~<name>` segment that does not decode to a single safe path segment gets no challenge. The bare-token `Authorization` acceptance the RFC asks for was already in place via `token_credentials`. The `me` endpoint itself is a follow-up.\n\n## Checklist\n\nChecked the referenced RFC and verified that no already-linked PR covers this part. Added a changeset for the published `@pnpm/pnpr` package. Added integration tests asserting the challenge on private registries for both the path-less and the named base and its absence on a public one. Added tests for authentication-layer 401s, a percent-encoded registry name, a multi-segment registry name, and the session-renewal challenge. Updated `pnpr/docs/ecosystems.md`.\n\n## Summary by CodeRabbit\n\n…(truncated)",
+      "files": [
+        "pnpr/crates/pnpr/src/server/authentication.rs (+2 -1)",
+        "pnpr/crates/pnpr/src/server/cargo.rs (+2 -0)",
+        "pnpr/crates/pnpr/src/server/cargo/login_challenge.rs (+68 -0)",
+        "pnpr/crates/pnpr/src/server/step_up/tests.rs (+27 -0)",
+        ".changeset/pnpr-cargo-login-url-challenge.md (+5 -0)",
+        "pnpr/crates/pnpr/tests/cargo_registry.rs (+3 -0)",
+        "pnpr/crates/pnpr/tests/cargo_registry/auth_challenge.rs (+207 -0)",
+        "pnpr/docs/ecosystems.md (+3 -1)"
+      ],
+      "filesTotal": 8
+    },
+    {
+      "number": 18571,
+      "title": "feat(config): warn when global config.yaml _auth infers registry routes",
+      "url": "https://github.com/pnpm/pnpm/pull/18571",
+      "author": "semanym",
+      "mergedAt": "2026-12-21T19:32:41Z",
+      "labels": [
+        "product: pacquet",
+        "state: automerge",
+        "product: pnpr",
+        "reviewed: coderabbit"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nImplements the v12 deprecation-warning step of `pnpm/tasks#185` (the follow-up to `pnpm/pnpm#17236`) so users relying on registry routes inferred from `_auth` in the global `config.yaml` get actionable migration guidance before pnpm 13 stops inferring routes from that file.\n\n### What changed\n\n- **Track effective file-inferred `_auth` routes (`pnpm/crates/config/src/npmrc_auth/json.rs`, `pnpm/crates/config/src/loading.rs`)**:\n  - `NpmrcAuth::apply_json_env_registries` now returns `InferredFileRoutes`, recording the prior default registry, the routes applied from `routes.json_file`, and whether `routes.json_env` (`pnpm_config__auth`) overrode any of them.\n  - `Config::apply_env_settings`, `Config::apply_cli_setting_values`, and `Config::note_cli_declared_registries` continue recording declared `registry` / `registries` / `--registry` / `--@scope:registry` overrides into `DeclaredRegistries`.\n  - After all higher-precedence env and CLI layers finish, `InferredFileRoutes::warn_effective` emits a deprecation warning (via `tracing::warn!(target: \"pnpm::npmrc\", ...)` and `config.npmrc_warnings`) for each remaining file-inferred route that sends a scope to a registry it would not use otherwise (comparing `@jsr` against `DEFAULT_JSR_REGISTRY` and other scopes against the baseline default). Each warning names the exact `registries` entry (`registries: { \"<url>\": { scopes: [...] } }`) with JSON-escaped scope names.\n  - Routes already declared in `registry`/`registries`, over\n…(truncated)",
+      "files": [
+        "pnpm/crates/config/src/lib.rs (+2 -1)",
+        "pnpm/crates/config/src/loading.rs (+70 -19)",
+        "pnpm/crates/config/src/npmrc_auth/json.rs (+112 -7)",
+        ".changeset/warn-global-auth-inferred-routes.md (+5 -0)",
+        "pnpm/crates/cli/tests/suite/config_get_set.rs (+48 -0)",
+        "pnpm/crates/config/src/tests/authorization_the_global_auth_file.rs (+189 -0)",
+        "pnpm/docs/npmrc.md (+4 -1)",
+        "pnpm/docs/registries.md (+1 -1)"
+      ],
+      "filesTotal": 8
+    },
+    {
+      "number": 19290,
+      "title": "feat(pnpr): mirror GitHub releases through a files upstream",
+      "url": "https://github.com/pnpm/pnpm/pull/19290",
+      "author": "zkochan",
+      "mergedAt": "2026-12-21T22:53:04Z",
+      "labels": [
+        "product: pacquet",
+        "product: pnpr",
+        "reviewed: coderabbit"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nA `files` upstream with `api: github` takes GitHub's API as its URL (`https://api.github.com`) and serves release files in GitHub's own layout. This is the pnpr half of caching pnpm's `gh-release:` and `aqua:` tools. The pnpm half, a `tools.github.mirror` setting, follows in its own PR.\n\n```yaml\nregistries:\n  releases:\n    type: upstream\n    ecosystem: files\n    url: https://api.github.com\n    api: github\n    headers:\n      Authorization: Bearer ${GITHUB_TOKEN}\n```\n\nPaths served:\n\n- `<owner>/<repo>/releases/download/<tag>/<name>`: github.com's download layout. pnpr reads the release by tag through the API and downloads the asset's `browser_download_url`. An asset with a reported `sha256:` digest is verified against it and kept in the artifact cache, keyed by integrity. An asset without a digest is streamed through a temporary file and not cached, since nothing could verify what a cache would keep. pnpm still verifies it against the lockfile.\n- `<owner>/<repo>/raw/<ref>/<path>`: github.com's raw layout, read through the contents API. pnpm reads the aqua registry this way.\n- `-/api/repos/<owner>/<repo>/...`: the four release reads pnpm makes (release list, release by tag, tag list, tag ref), passed through as TTL-cached documents. Paged lists keep only `per_page` and `page`, in one order, so one request maps to one cache entry. Anything else is a 404. A GitHub owner name cannot start with `-`, so API paths never collide with downloads.\n\nDesign notes:\n\n- The runtime \n…(truncated)",
+      "files": [
+        ".config/crate-layers.toml (+2 -1)",
+        "Cargo.lock (+1 -0)",
+        "pnpm/crates/github-releases/src/lib.rs (+1 -0)",
+        "pnpm/crates/github-releases/src/release_download.rs (+17 -10)",
+        "pnpm/crates/github-releases/src/release_download/tests.rs (+4 -3)",
+        "pnpr/crates/config/src/config_file.rs (+12 -1)",
+        "pnpr/crates/config/src/lib.rs (+1 -0)",
+        "pnpr/crates/config/src/registry_graph.rs (+20 -8)",
+        "pnpr/crates/config/src/upstream.rs (+16 -5)",
+        "pnpr/crates/pnpr/Cargo.toml (+1 -0)"
+      ],
+      "filesTotal": 20
+    },
+    {
+      "number": 19291,
+      "title": "feat: read gh-release and aqua tools through a GitHub release mirror",
+      "url": "https://github.com/pnpm/pnpm/pull/19291",
+      "author": "zkochan",
+      "mergedAt": "2026-12-22T00:50:26Z",
+      "labels": [
+        "product: pacquet",
+        "product: pnpr",
+        "reviewed: coderabbit"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "Stacked on pnpm/pnpm#19290, which adds the pnpr side (a `files` upstream with `api: github`). This PR's base is that branch, and it will be retargeted to `main` once that one merges.\n\n## Summary\n\n`tools.github.mirror` names a server in GitHub's release layout, such as a pnpr GitHub release mirror:\n\n```yaml title=\"config.yaml\"\ntools:\n  github:\n    mirror: https://pnpr.example.com/files/~releases\n```\n\nWith it set, `gh-release:` and `aqua:` tools read:\n\n- the GitHub API from `<mirror>/-/api`;\n- the aqua registry from `<mirror>/aquaproj/aqua-registry/raw/<ref>/<path>`;\n- release downloads from `<mirror>/<owner>/<repo>/releases/download/<tag>/<name>`.\n\n### Lockfile URLs\n\nThe lockfile keeps each download's `https://github.com` URL. I weighed not recording the URL at all and deriving it, the way npm tarball URLs are derived from the registry:\n\n- A release asset's URL is not derivable from what the lockfile otherwise records. The tag is not a function of the version (`v1.2.3`, `cli-v1.2.3`, or `1.2.3`), and the asset name is chosen per platform. Omitting the URL would mean recording the tag and the asset name instead, which saves little.\n- gh-release is not marked experimental, so dropping `url` from `BinaryResolution` would make lockfiles unreadable by earlier pnpm 12 releases.\n\nSo the URL stays the asset's identity, and pnpm computes the address it fetches from the configuration. That happens in the resolver, which downloads archives to find each platform's program, and in the inst\n…(truncated)",
+      "files": [
+        "pnpm/crates/config/src/workspace_yaml/sections.rs (+6 -2)",
+        "pnpm/crates/deps-restorer/src/install_package_by_snapshot/fetch/sources.rs (+10 -2)",
+        "pnpm/crates/engine-pm-yarn-resolver/src/read_yarn_releases.rs (+1 -0)",
+        "pnpm/crates/github-releases/src/lib.rs (+47 -5)",
+        "pnpm/crates/github-releases/src/mirror.rs (+87 -0)",
+        "pnpm/crates/github-releases/src/mirror/tests.rs (+79 -0)",
+        "pnpm/crates/github-releases/src/release_download.rs (+7 -9)",
+        "pnpm/crates/package-manager/src/resolution_policy.rs (+9 -0)",
+        "pnpm/crates/resolving-default-resolver/src/standalone.rs (+10 -0)",
+        "pnpm/crates/tool-registry-resolver/src/lib.rs (+4 -1)"
+      ],
+      "filesTotal": 23
+    },
+    {
+      "number": 18929,
+      "title": "feat(outdated): show the latest version's age in minutes with `--long`",
+      "url": "https://github.com/pnpm/pnpm/pull/18929",
+      "author": "eden881",
+      "mergedAt": "2026-12-22T00:51:06Z",
+      "labels": [
+        "product: pacquet",
+        "state: automerge",
+        "product: pnpr",
+        "reviewed: coderabbit"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nCurrently, when running `pnpm outdated --long` (or `pnpm outdated --long --config.minimum-release-age=N` to override the configured value), you see which versions you'd upgrade to, but not how long ago each `Latest` version was published.\nThis makes it hard to tell at a glance how far a package is from the cutoff, especially when there are dozens of packages to compare.\n\nNow, when used with `--long`, `pnpm outdated` shows an `Age` column with the time since the version shown in `Latest` was published, in its largest whole unit (`45m`, `3h`, `12d`, `5mo`, `2y`):\n\n| Package | Current | Latest  | Age | Details |\n|--------------|---------|---------|-----|--------------------|\n| eslint (dev) | 10.16.0 | 10.17.0 | 2d | https://eslint.org |\n\n- The list format (`--no-table`) appends `(2d old)` to the version line.\n- `--json --long` adds `latestManifest.publishedAt`, an ISO timestamp.\n\nNotes regarding the design:\n\n- The age is a single compact unit rather than raw minutes. Minutes would match `minimumReleaseAge`, but a version a few months old would then show a six-digit number, which is hard to scan. A month counts as 30 days and a year as 365 days. The exact time stays in `publishedAt`.\n- The age counts from `resolved_reference_time()`, so it honors `referenceTime` like the `minimumReleaseAge` cutoff does, and the tests stay deterministic. Without `referenceTime`, rendering reads the clock a few seconds after the cutoff was computed. Every listed version already passed t\n…(truncated)",
+      "files": [
+        "pnpm/crates/cli/src/cli_args/ecosystem_deps/cargo.rs (+3 -2)",
+        "pnpm/crates/cli/src/cli_args/ecosystem_deps/python.rs (+6 -2)",
+        "pnpm/crates/cli/src/cli_args/ecosystem_deps/rust_toolchain.rs (+3 -2)",
+        "pnpm/crates/cli/src/cli_args/outdated.rs (+12 -6)",
+        "pnpm/crates/cli/src/cli_args/outdated/query.rs (+13 -6)",
+        "pnpm/crates/cli/src/cli_args/outdated/query/candidates.rs (+22 -11)",
+        "pnpm/crates/cli/src/cli_args/outdated/render.rs (+63 -18)",
+        "pnpm/crates/cli/src/cli_args/outdated/render/json.rs (+4 -2)",
+        "pnpm/crates/cli/src/cli_args/outdated/tests.rs (+84 -8)",
+        "pnpm/crates/cli/src/cli_args/update_interactive/choices.rs (+2 -2)"
+      ],
+      "filesTotal": 27
+    }
+  ],
+  "errors": []
+}

@@ -1,0 +1,890 @@
+{
+  "kind": "repo",
+  "repo": "vercel/next.js",
+  "branch": "canary",
+  "collectedAt": "2026-12-23T01:28:10Z",
+  "range": {
+    "from": "2026-12-20T00:59:20Z",
+    "to": "2026-12-23T01:28:10Z"
+  },
+  "maxPrs": 60,
+  "latest": {
+    "stable": {
+      "tag": "v16.5.3",
+      "publishedAt": "2026-12-17T14:03:24Z",
+      "url": "https://github.com/vercel/next.js/releases/tag/v16.5.3"
+    },
+    "prerelease": {
+      "tag": "v16.6.0-canary.31",
+      "publishedAt": "2026-12-22T21:08:32Z",
+      "url": "https://github.com/vercel/next.js/releases/tag/v16.6.0-canary.31"
+    }
+  },
+  "releasesInRange": [
+    {
+      "tag": "v16.6.0-canary.30",
+      "name": "v16.6.0-canary.30",
+      "publishedAt": "2026-12-22T13:09:49Z",
+      "url": "https://github.com/vercel/next.js/releases/tag/v16.6.0-canary.30",
+      "prerelease": true
+    },
+    {
+      "tag": "v16.6.0-canary.31",
+      "name": "v16.6.0-canary.31",
+      "publishedAt": "2026-12-22T21:08:32Z",
+      "url": "https://github.com/vercel/next.js/releases/tag/v16.6.0-canary.31",
+      "prerelease": true
+    }
+  ],
+  "prs": [
+    {
+      "number": 103642,
+      "title": "Fix ReplayableNodeStream per-request memory over-retention",
+      "url": "https://github.com/vercel/next.js/pull/103642",
+      "author": "timneutkens",
+      "mergedAt": "2026-12-21T08:48:56Z",
+      "labels": [
+        "type: next",
+        "created-by: Turbopack team",
+        "tests"
+      ],
+      "hint": "fix",
+      "release": "📦 v16.6.0-canary.31",
+      "body": "### What?\n\nEliminates per-request memory over-retention in `ReplayableNodeStream` across production and development App Router streaming renders:\n\n- Replaces the `ReplayableNodeStream` + `shellStream` + `countShellBytes` split in `shouldUseCachedNavigations` (HTML renders) and `generateStagedDynamicFlightRenderResultNode` (RSC navigations) with an inline `ShellStatic` byte-counting tap (`tapShellStaticBytes`). In `shouldUseCachedNavigations`, only a single `ReactServerResult` wraps the Flight stream instead of two nested `ReplayableNodeStream` instances.\n- Adds `ReplayableNodeStream.consume()` so final consumers take ownership of `_chunks` without calling `_chunks.slice()` and dispose the replay buffer immediately.\n- Clears `bufferedChunks` in `ReplayableNodeStream` once drained in `read()` (and on `destroy`/`close`), clears `_chunks` on source error, and preserves chunk ordering when live chunks arrive before `read()`.\n- Disposes all remaining `ReplayableNodeStream` callers (`teeStream`, `streamStagedRenderInDev`, `stagedRenderWithCachesInDev`, `renderToStream` dev debug channels) and switches `DynamicState.DATA` in `renderToStream` from `reactServerResult.tee()` to `reactServerResult.consume()`.\n\n### Why?\n\n`ReactServerResult.consume()` was the only production callsite calling `ReplayableNodeStream.dispose()`. Every other caller — including both production Cache Components staged-rendering paths (`shouldUseCachedNavigations` and `generateStagedDynamicFlightRenderResultNode`)\n…(truncated)",
+      "files": [
+        "packages/next/src/server/app-render/app-render-prerender-utils.ts (+192 -34)",
+        "packages/next/src/server/app-render/app-render.tsx (+67 -73)",
+        "packages/next/src/server/app-render/stream-ops.node.ts (+3 -3)",
+        "packages/next/src/server/app-render/app-render-prerender-utils.test.ts (+241 -2)"
+      ],
+      "filesTotal": 4
+    },
+    {
+      "number": 103667,
+      "title": "Write compact manifests in production builds",
+      "url": "https://github.com/vercel/next.js/pull/103667",
+      "author": "sokra",
+      "mergedAt": "2026-12-21T10:11:32Z",
+      "labels": [
+        "type: next",
+        "Font (next/font)",
+        "Turbopack",
+        "created-by: Turbopack team",
+        "tests"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.6.0-canary.31",
+      "body": "### What?\n\nProduction builds now write their manifests as compact JSON:\n\n- Manifests written by `next build` itself:\n  - `routes-manifest.json`\n  - `prerender-manifest.json`, including the per-route runtime prerender manifests\n  - `required-server-files`\n  - images, preview and export metadata\n- Manifests that Turbopack writes for each entry, such as app paths, pages, middleware, font, server action, loadable and build manifests.\n- The final Turbopack manifests that merge those entries.\n\nDevelopment output is unchanged: `next dev` with Turbopack still writes formatted manifests.\n\n### Why?\n\n#102670 added one prerender manifest per route. A review on this PR raised the broader question of why production manifests are formatted at all. The whitespace is not used at runtime, but it adds bytes to `.next` and to traced function bundles. The shared build formatter's comment already said production output should be minified, even though it wasn't.\n\n### How?\n\nFormatting follows the bundler's actual build mode, not `NODE_ENV`:\n\n- The shared `formatManifest` helper only runs on the build/export path, so it now always writes compact JSON. This also covers builds that set a development `NODE_ENV`, such as debug prerendering.\n- Turbopack's Rust writers keep formatted output in `NextMode::Development` and use compact JSON otherwise.\n- The JavaScript loader that merges Turbopack's per-entry manifests uses its existing `dev` setting in the same way.\n\nManifests written by webpack plugins are d\n…(truncated)",
+      "files": [
+        "crates/next-api/src/app.rs (+24 -7)",
+        "crates/next-api/src/font.rs (+9 -5)",
+        "crates/next-api/src/instrumentation.rs (+3 -2)",
+        "crates/next-api/src/loadable_manifest.rs (+7 -2)",
+        "crates/next-api/src/middleware.rs (+7 -3)",
+        "crates/next-api/src/pages.rs (+12 -4)",
+        "crates/next-api/src/routes_hashes_manifest.rs (+19 -15)",
+        "crates/next-api/src/server_actions.rs (+6 -2)",
+        "crates/next-core/src/next_manifests/mod.rs (+18 -3)",
+        "packages/next/src/build/manifests/formatter/format-manifest.ts (+4 -4)"
+      ],
+      "filesTotal": 16
+    },
+    {
+      "number": 103564,
+      "title": "Add onMiss test gate",
+      "url": "https://github.com/vercel/next.js/pull/103564",
+      "author": "lubieowoce",
+      "mergedAt": "2026-12-21T18:58:54Z",
+      "labels": [
+        "created-by: Next.js team",
+        "tests"
+      ],
+      "hint": "other",
+      "release": "📦 v16.6.0-canary.31",
+      "filesTotal": 4
+    },
+    {
+      "number": 98001,
+      "title": "Enable cross-language LTO for primary native targets",
+      "url": "https://github.com/vercel/next.js/pull/98001",
+      "author": "lukesandberg",
+      "mergedAt": "2026-12-21T19:08:24Z",
+      "labels": [
+        "type: next",
+        "created-by: Turbopack team",
+        "tests"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.6.0-canary.31",
+      "body": "## What\n\nEnable Rust/C cross-language ThinLTO for release `next-swc` artifacts on the primary targets:\n\n- `x86_64-unknown-linux-gnu`\n- `aarch64-unknown-linux-gnu`\n- `aarch64-apple-darwin`\n\nCI and local release builds share the `@next/swc` release task. It selects a checked-in Cargo config overlay on the three targets above; plain `cargo build --release`, development and assertion builds do not opt in. Windows, Linux musl and macOS x86_64 release artifacts do not enable cross-language ThinLTO. The reusable CI workflow stays on assertion builds.\n\n**Trade-off (Linux x86_64 GNU sandbox):** the stripped addon shrank **5.81%**, while the clean native release addon build took **345s → 495s (+150s / +43.5%)**, one measured clean build per mode in this pair. This is native addon compilation, not downstream `next build` time.\n\n**Build toolchain overhead:** The Linux GNU Docker builder includes about **237 MB of extracted LLVM 18.1.8 tools and resource headers**; building that layer without a cache downloads the upstream archive. The non-Docker macOS arm64 release job downloads its platform archive on an LLVM cache miss. This is build-only overhead, not the download size of the archive or part of the published addon.\n\n## Why\n\nTurbopack is extremely alloc/dealloc heavy.  Every task allocates function argumnets, tokio spawns, hash map insert, etc.  And thus we are sensitive to allocator performance.  This enables much inlining between rust and mimalloc that previously was not possible due\n…(truncated)",
+      "files": [
+        ".cargo/native-release.toml (+9 -0)",
+        "packages/next-swc/package.json (+1 -1)",
+        "packages/next-swc/turbo.jsonc (+9 -1)",
+        "scripts/docker-native-build.js (+18 -4)",
+        "scripts/docker-native-build.sh (+29 -13)",
+        "scripts/install-native-llvm.sh (+97 -0)",
+        "scripts/native-builder.Dockerfile (+13 -1)",
+        "scripts/native-llvm-version.txt (+1 -0)",
+        "scripts/native-release.js (+201 -0)",
+        ".agents/skills/rust-turbopack/benchmarking.md (+5 -3)"
+      ],
+      "filesTotal": 14
+    },
+    {
+      "number": 103597,
+      "title": "Move validate-bundled-docs to Vercel CI",
+      "url": "https://github.com/vercel/next.js/pull/103597",
+      "author": "timneutkens",
+      "mergedAt": "2026-12-21T19:28:18Z",
+      "labels": [
+        "created-by: Turbopack team"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.6.0-canary.31",
+      "body": "### What?\n\nMoves the bundled Markdown docs validation job (`validate-bundled-docs`) from GitHub Actions to Vercel CI as `//#ci:validate-bundled-docs` (`ci:cpus:4`, depending on `next#build:docs`), and removes `validate-bundled-docs` from `.github/workflows/build_and_test.yml`.\n\nNote: `validate-docs-links` remains on GitHub Actions because `.github/actions/validate-docs-links/src/index.ts` relies on GitHub Actions' `@actions/github` pull request payload (`GITHUB_EVENT_PATH`) to diff PR-modified MDX files and post PR comments / Check Runs (and is asserted in `.github/actions/pr-stack-ci-gate/gate.test.js`).\n\n### Why?\n\n`next#build:docs` already runs `taskr copy_docs` and caches `packages/next/dist/docs/**` in Vercel Remote Cache, so running bundled docs validation directly on Vercel CI reuses that cached output and eliminates a separate GitHub Actions install + build step.\n\n### How?\n\n- **`scripts/vercel-ci/validate-bundled-docs.sh`:** Runs `node test/unit/bundled-docs-check-links.mjs packages/next/dist/docs` and the two bundled-docs Jest suites (`bundled-docs-markdown.test.js` and `bundled-docs-links.test.js`) against `$REPO_ROOT/packages/next/dist/docs`.\n- **`turbo.json` & `package.json`:** Adds `//#ci:validate-bundled-docs` tagged `[\"ci\", \"ci:cpus:4\"]` with `dependsOn: [\"next#build:docs\"]`, `env: [\"NEXT_PUBLIC_VERCEL_IMAGE_BLOB_STORE\"]`, and `inputs` matching the `bundled-docs` group in `scripts/run-for-change.mjs`.\n- **`.github/workflows/build_and_test.yml`:** Removes `valida\n…(truncated)",
+      "files": [
+        "package.json (+2 -1)",
+        "scripts/vercel-ci/validate-bundled-docs.sh (+15 -0)",
+        "turbo.json (+15 -0)",
+        ".github/workflows/build_and_test.yml (+0 -33)"
+      ],
+      "filesTotal": 4
+    },
+    {
+      "number": 103685,
+      "title": "Fix LLVM archive checksum verification on macOS arm64 runners",
+      "url": "https://github.com/vercel/next.js/pull/103685",
+      "author": "andrewimm",
+      "mergedAt": "2026-12-21T20:30:19Z",
+      "labels": [
+        "created-by: Turbopack team"
+      ],
+      "hint": "fix",
+      "release": "📦 v16.6.0-canary.31",
+      "body": "Fix the `stable - aarch64-apple-darwin` native build on canary, which has failed deterministically since #98001 at the \"Install upstream LLVM\" step.\n\n**Why**\n\n`scripts/install-native-llvm.sh` (added in #98001) verifies the LLVM archive with `sha256sum --check --status` whenever a `sha256sum` binary exists. The macOS arm64 runner image now ships a BSD `sha256sum`, which doesn't accept GNU long options:\n\n```\nusage: sha256sum [-bctwz] [files ...]\n##[error]Process completed with exit code 1.\n```\n\nThe archive downloads fine (799 MB, 100%); only the checksum command fails. All three attempts of [run 50876991772](https://github.com/vercel/next.js/actions/runs/50876991772) failed the same way, so this isn't flaky. It blocks `thank you, build` and the canary publish.\n\n**Approach**\n\nCompute the digest with `shasum -a 256` when available (always present on macOS), falling back to plain `sha256sum <file>` (no flags), and compare it to the pinned hash in bash. On mismatch, print the expected and actual digest and exit 1. Both tools print `<hash>  <file>`, so the same `awk '{print $1}'` works for each.\n\n**Validation**\n\n- `bash -n scripts/install-native-llvm.sh`\n- With `LLVM_ARCHIVE_PATH` pointing at a dummy file and `NATIVE_LLVM_HOST=Darwin-arm64`: mismatch exits 1 with the expected/actual message.\n- With the pinned hash swapped for the dummy file's hash: the check passes and the script proceeds to `tar` via both the `shasum` path and a `PATH` that only has `sha256sum`.\n- Not run on a real\n…(truncated)",
+      "files": [
+        "scripts/install-native-llvm.sh (+9 -4)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 103636,
+      "title": "turbopack: run resolve_reference inside the calling task",
+      "url": "https://github.com/vercel/next.js/pull/103636",
+      "author": "lukesandberg",
+      "mergedAt": "2026-12-21T20:47:34Z",
+      "labels": [
+        "Turbopack",
+        "created-by: Turbopack team"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.6.0-canary.31",
+      "body": "### What?\n\nTurbopack builds use less memory and write a smaller persistent cache. Resolving a module reference no longer creates a task of its own; it runs inside the task that asks for it.\n\n### Why?\n\nEach `ModuleReference::resolve_reference` call was cached as its own task. On a cold build of a large app (vercel-site), `EsmAssetReference::resolve_reference` alone accounted for 729k of the 8.4M tasks.\n- 94% of those tasks created no cell; they forwarded the result of the resolve tasks they called.\n- They had 2.55 callers each on average.\n- Each task cost about 465 bytes: the task struct, its cache entry, its argument and its edges.\n\nThe work the body does stays cached in the tasks it calls (`resolve`, `process_resolve_result`, `is_export_missing`, and so on). So running it in the caller mostly saves the forwarding task. The callers already read most of the same inputs, so they share those reads and the edge count drops instead of moving to the callers.\n\n### How?\n\n- `ModuleReference::resolve_reference` is now a `#[turbo_tasks::plain_function]`, and every implementation follows.\n- Callers `.await?` the call: once to get the `Vc`, twice to read the result.\n- `get_referenced_asset` on `EsmAssetReference` and `UrlAssetReference` became `async fn`s.\n\n### Verification\n\n- `cargo nextest r -p turbopack-core -p turbopack-resolve -p turbopack-ecmascript -p turbopack-tests -p turbopack -p turbopack-css -p next-core`: 1601 passed. The snapshot and execution tests are unchanged.\n- `cargo c\n…(truncated)",
+      "files": [
+        "crates/next-core/src/hmr_entry.rs (+1 -1)",
+        "crates/next-core/src/next_client_reference/css_client_reference/css_client_reference_module.rs (+1 -1)",
+        "crates/next-core/src/next_client_reference/ecmascript_client_reference/ecmascript_client_reference_module.rs (+1 -1)",
+        "crates/next-core/src/next_server_utility/server_utility_reference.rs (+1 -1)",
+        "turbopack/crates/turbopack-core/src/introspect/utils.rs (+1 -0)",
+        "turbopack/crates/turbopack-core/src/module_graph/mod.rs (+1 -1)",
+        "turbopack/crates/turbopack-core/src/reference/mod.rs (+13 -5)",
+        "turbopack/crates/turbopack-core/src/reference/source_map.rs (+1 -1)",
+        "turbopack/crates/turbopack-css/src/asset.rs (+2 -0)",
+        "turbopack/crates/turbopack-css/src/references/compose.rs (+1 -1)"
+      ],
+      "filesTotal": 35
+    },
+    {
+      "number": 103640,
+      "title": "perf(server): add buffered sendResponse fast path, use streamToNodeResponse, and lazy-init NextRequest.nextUrl & NextResponse.cookies",
+      "url": "https://github.com/vercel/next.js/pull/103640",
+      "author": "timneutkens",
+      "mergedAt": "2026-12-21T21:14:59Z",
+      "labels": [
+        "type: next",
+        "created-by: Turbopack team",
+        "tests"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.6.0-canary.31",
+      "body": "### What?\n\nReduce adapter work for App Router responses while consuming the actual Fetch body. Eligible single-chunk JSON and string responses can finish with one Node `end(chunk)` call. Arbitrary streams still deliver their first chunk immediately.\n\n### Why?\n\nA separately cached string is not necessarily the body a handler returns. Bypassing the stream can send the wrong bytes, leave `bodyUsed` false and strand a cancelled clone. Ordinary streaming also needs to commit headers before a fast producer failure can beat the first gzip output.\n\n### How?\n\n- Use the original stream's identity as a hint across bundles. Only look ahead for a known finite stream without pending work. If it ends after one chunk, provide the byte length before compression chooses its encoding. Replacements, clones and non-ASCII headers use streaming behavior. HEAD cancels the public body.\n- Use a reader instead of a Web writable and `pipeTo` for route delivery. Preserve first-write tracing, backpressure and compression flushes. A disconnect can release the sender even when revalidation is pending after EOF.\n- Let Fetch convert a supplied `ResponseInit` before JSON serialization. The no-init case constructs just one `NextResponse`. This avoids an extra response, **not** the `ReadableStream` allocated by Node's Fetch implementation.\n- Skip full header conversion. Initialize `NextURL` lazily without configuration; analyze mutable configuration at construction. Preserve the initial cookie jar while deferrin\n…(truncated)",
+      "files": [
+        "packages/next/src/server/pipe-readable.ts (+79 -23)",
+        "packages/next/src/server/send-response.ts (+76 -40)",
+        "packages/next/src/server/web/spec-extension/request.ts (+38 -12)",
+        "packages/next/src/server/web/spec-extension/response.ts (+88 -39)",
+        "packages/next/src/server/web/utils.ts (+5 -0)",
+        "packages/next/src/server/pipe-readable.test.ts (+63 -2)",
+        "packages/next/src/server/send-response.test.ts (+467 -0)",
+        "test/e2e/app-dir/app-route-response-delivery/app-route-response-delivery.test.ts (+95 -0)",
+        "test/e2e/app-dir/app-route-response-delivery/app/api/body-accessed/route.ts (+22 -0)",
+        "test/e2e/app-dir/app-route-response-delivery/app/api/buffered-cookies/route.ts (+10 -0)"
+      ],
+      "filesTotal": 19
+    },
+    {
+      "number": 103643,
+      "title": "turbopack: don't cache resolve as a task of its own",
+      "url": "https://github.com/vercel/next.js/pull/103643",
+      "author": "lukesandberg",
+      "mergedAt": "2026-12-21T21:26:59Z",
+      "labels": [
+        "Turbopack",
+        "created-by: Turbopack team"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.6.0-canary.31",
+      "body": "### What?\n\nTurbopack builds use less memory and write a smaller persistent cache. `resolve` no longer creates a task of its own; it runs inside the task that calls it.\n\n### Why?\n\n`resolve` mostly forwards to `resolve_internal`, after running any before- and after-resolve plugins (which are rare and themselves cached). `resolve_internal` is cached without the reference type. `resolve` is keyed by it, and the reference type includes the imported export name. So `resolve` created a task for every way a request was imported: on vercel-site, 510k `resolve` tasks sat over 236k `resolve_internal` tasks.\n\n### How?\n\n- `resolve` is now a plain `async fn`: what was `resolve_inline`, which the task used to wrap.\n- Callers `.await?` it: once to get the `Vc`, twice to read the result.\n- `resolve_internal`, the plugin tasks and `process_resolve_result` are still cached.\n- Where a recovery handler follows a resolve, it now receives the inline resolve's `Result`, so a failure is still reported as an issue and treated as unresolvable rather than propagating. This applies to `cjs_resolve_source`, the `url_resolve` and `type_resolve` fallbacks, and the SWC plugin lookup. `handle_resolve_source_error` now takes a `Result`, like `handle_resolve_result`.\n\n### Verification\n\n- New execution test `turbopack/resolving/subpath-imports-dynamic-require-resolve`: a non-constant `require.resolve` of a `#` subpath import inside `try`. It fails without the handler change. With the change, it emits the same wa\n…(truncated)",
+      "files": [
+        "crates/next-core/src/next_import_map.rs (+2 -1)",
+        "crates/next-core/src/next_server/resolve.rs (+4 -2)",
+        "crates/next-core/src/next_shared/transforms/swc_ecma_transform_plugins.rs (+6 -4)",
+        "crates/next-core/src/next_shared/webpack_rules/babel.rs (+4 -2)",
+        "turbopack/crates/turbopack-browser/src/react_refresh.rs (+1 -0)",
+        "turbopack/crates/turbopack-core/src/resolve/error.rs (+12 -3)",
+        "turbopack/crates/turbopack-core/src/resolve/mod.rs (+34 -29)",
+        "turbopack/crates/turbopack-ecmascript/src/references/esm/base.rs (+2 -1)",
+        "turbopack/crates/turbopack-ecmascript/src/webpack/mod.rs (+2 -1)",
+        "turbopack/crates/turbopack-node/src/transforms/webpack.rs (+18 -9)"
+      ],
+      "filesTotal": 20
+    },
+    {
+      "number": 103612,
+      "title": "turbopack: reuse per-entry output asset expansion for font manifests",
+      "url": "https://github.com/vercel/next.js/pull/103612",
+      "author": "lukesandberg",
+      "mergedAt": "2026-12-21T22:13:24Z",
+      "labels": [
+        "Font (next/font)",
+        "Turbopack",
+        "created-by: Turbopack team"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.6.0-canary.31",
+      "body": "### What?\n\nProduction builds get faster: generating the per-route `next-font-manifest.json` no longer walks the whole client output-asset graph again for every route. The emitted output is unchanged.\n\n### Why?\n\n`FontManifest::content` expands all client assets of its route with `all_assets_from_entries`. Routes share most of their client chunks, so on a large App Router app each route re-walked almost the same subgraph.\n\nOn the `bench/large-app-router` benchmark (5,000 routes, 3,000 components, 1,000 traced files), an instrumented build counted:\n\n- **Before:** 5,103 font-manifest traversals, visiting 9.51M nodes over 9.43M edges. Only 21,887 of those nodes were distinct, and almost all of them are reference nodes that don't contribute assets.\n- **After:** 13,785 shared per-entry expansion tasks, visiting 82k nodes over 68k edges in total. The other expansion callers are unchanged.\n\n### How?\n\n- Adds `all_assets_from_each_entry` to `turbopack-core`. It reads the existing memoized single-entry expansion (`all_assets_from_entry`) for each entry and merges the results in entry order, keeping each asset's first occurrence.\n- The merged result is identical to `all_assets_from_entries`, order included:\n  - The expansion is a depth-first postorder over the roots in order.\n  - After a root has been visited, everything reachable from it has been visited too.\n  - So skipping already-seen nodes in the next root's own postorder reproduces the joint traversal. This holds with cycles too.\n  \n…(truncated)",
+      "files": [
+        "crates/next-api/src/font.rs (+5 -2)",
+        "turbopack/crates/turbopack-core/src/reference/mod.rs (+206 -1)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 103691,
+      "title": "Turbopack: keep chunk-group memberships of shared entry modules",
+      "url": "https://github.com/vercel/next.js/pull/103691",
+      "author": "sokra",
+      "mergedAt": "2026-12-21T22:30:53Z",
+      "labels": [
+        "Turbopack",
+        "created-by: Turbopack team",
+        "tests"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.6.0-canary.31",
+      "body": "### What?\n\nTurbopack now keeps **every** chunk-group membership of a module that is listed as an entry of more than one entry chunk group. Previously only the last group survived. The module, and everything it imports, ended up as part of that one group only.\n\nFor the Pages Router this means `/_app` availability works again: modules that `/_app` already loads (React, React DOM, the Next.js client runtime) are no longer re-listed or re-emitted in every page's own chunks. This applies to `next build` and `next dev`.\n\n### Why?\n\n`compute_chunk_group_info` collected `(entry module, chunk group key)` pairs into a single-value map. Pages Router client entries share the client main module: every HTML page's client group lists it, and so does a trailing fallback group. Only the fallback group's key was kept. So the client runtime and its dependencies never counted as part of `/_app`'s group. The page's chunk group, which treats `/_app`'s group as available, couldn't exclude them.\n\nOn a synthetic Pages app (`_app` plus four pages using `next/dynamic`), production build:\n\n| | Before | After |\n|---|---|---|\n| Initial JS for a page (`/_app` + page manifest lists combined) | 350,520 B | 337,678 B |\n| JS listed for a page itself | 3 files / 336,850 B | 2 files / 15,595 B |\n| Module factories in page-only chunks that `/_app`'s chunks also contain | 10 (12,784 B) | 0 |\n| Total emitted JS (`static/chunks`) | 22 files / 462,665 B | 20 files / 366,581 B |\n\n### How?\n\nThe map now stores an ordered\n…(truncated)",
+      "files": [
+        "turbopack/crates/turbopack-core/src/module_graph/chunk_group_info.rs (+22 -15)",
+        "turbopack/crates/turbopack-core/src/module_graph/mod.rs (+115 -0)",
+        "test/e2e/shared-entry-chunk-groups/components/counter.tsx (+10 -0)",
+        "test/e2e/shared-entry-chunk-groups/components/lazy.tsx (+3 -0)",
+        "test/e2e/shared-entry-chunk-groups/lib/app-only.ts (+1 -0)",
+        "test/e2e/shared-entry-chunk-groups/pages/_app.tsx (+11 -0)",
+        "test/e2e/shared-entry-chunk-groups/pages/index.tsx (+13 -0)",
+        "test/e2e/shared-entry-chunk-groups/pages/other.tsx (+13 -0)",
+        "test/e2e/shared-entry-chunk-groups/shared-entry-chunk-groups.test.ts (+176 -0)"
+      ],
+      "filesTotal": 9
+    },
+    {
+      "number": 103686,
+      "title": "test: add e2e coverage for available chunk groups propagation",
+      "url": "https://github.com/vercel/next.js/pull/103686",
+      "author": "sokra",
+      "mergedAt": "2026-12-21T22:40:07Z",
+      "labels": [
+        "created-by: Turbopack team",
+        "tests"
+      ],
+      "hint": "other",
+      "release": "📦 v16.6.0-canary.31",
+      "filesTotal": 29
+    },
+    {
+      "number": 103520,
+      "title": "test: enable onMiss gate",
+      "url": "https://github.com/vercel/next.js/pull/103520",
+      "author": "lubieowoce",
+      "mergedAt": "2026-12-21T22:45:30Z",
+      "labels": [
+        "created-by: Next.js team",
+        "tests"
+      ],
+      "hint": "other",
+      "release": "📦 v16.6.0-canary.31",
+      "filesTotal": 2
+    },
+    {
+      "number": 103692,
+      "title": "Turbopack: add text/css+isolated content type for pre-scoped CSS",
+      "url": "https://github.com/vercel/next.js/pull/103692",
+      "author": "sokra",
+      "mergedAt": "2026-12-21T23:04:57Z",
+      "labels": [
+        "Turbopack",
+        "created-by: Turbopack team",
+        "tests"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.6.0-canary.31",
+      "body": "### What?\n\nAdds a built-in Turbopack content type, `text/css+isolated`, for CSS whose producer has already scoped it, for example a compile-time CSS-in-JS tool that emits unique, hashed class names:\n\n```js\nimport 'data:text/css+isolated,.button_x7a9{color:red}'\n```\n\nA stylesheet imported this way:\n- is parsed like regular CSS, so class names are **not** renamed (unlike `text/css+module`);\n- is chunked like a CSS Module (`IsolatedStyle`), so production CSS chunking can merge it with stylesheets that other pages load.\n\nOnly the exact content type opts in. Any other content type, `text/css+isolated-x` for example, keeps today's behaviour.\n\n### Why?\n\nTools that generate pre-scoped stylesheets currently have two options, and neither works well:\n\n- **`data:text/css`** is classified as global CSS. Global CSS may only share a chunk with stylesheets loaded by exactly the same set of pages. When pages use overlapping but different sets of components, almost every stylesheet ends up in its own file, so large pages load many small CSS files.\n- **`data:text/css+module`** renames local class names again. The names the tool already wrote into the markup then no longer match.\n\n`text/css+isolated` lets the producer say \"chunk this like a CSS Module, but don't rename it\".\n\n### How?\n\n- A new `CssModuleType::Isolated`. It uses the same parse path as default CSS (no CSS Modules renaming, no CSS Modules purity lint) and reports `StyleType::IsolatedStyle`.\n- A module rule that matches the exact con\n…(truncated)",
+      "files": [
+        "turbopack/crates/turbopack-css/src/asset.rs (+4 -3)",
+        "turbopack/crates/turbopack-css/src/lib.rs (+6 -0)",
+        "turbopack/crates/turbopack/src/module_options/mod.rs (+26 -0)",
+        "turbopack/crates/turbopack/src/module_options/rule_condition.rs (+7 -0)",
+        "test/e2e/css-isolated-content-type/app/app-isolated/page.tsx (+9 -0)",
+        "test/e2e/css-isolated-content-type/app/layout.tsx (+11 -0)",
+        "test/e2e/css-isolated-content-type/css-isolated-content-type.test.ts (+97 -0)",
+        "test/e2e/css-isolated-content-type/data-uri.d.ts (+1 -0)",
+        "test/e2e/css-isolated-content-type/pages/global/a.tsx (+19 -0)",
+        "test/e2e/css-isolated-content-type/pages/global/b.tsx (+15 -0)"
+      ],
+      "filesTotal": 17
+    },
+    {
+      "number": 103696,
+      "title": "test: fix incorrect onMiss deploy cache assumptions",
+      "url": "https://github.com/vercel/next.js/pull/103696",
+      "author": "lubieowoce",
+      "mergedAt": "2026-12-21T23:44:00Z",
+      "labels": [
+        "created-by: Next.js team",
+        "tests"
+      ],
+      "hint": "other",
+      "release": "📦 v16.6.0-canary.31",
+      "filesTotal": 2
+    },
+    {
+      "number": 103693,
+      "title": "Disable native cross-language LTO on macOS to fix canary builds",
+      "url": "https://github.com/vercel/next.js/pull/103693",
+      "author": "andrewimm",
+      "mergedAt": "2026-12-22T00:51:30Z",
+      "labels": [
+        "created-by: Turbopack team"
+      ],
+      "hint": "fix",
+      "release": "📦 v16.6.0-canary.31",
+      "body": "Build all macOS targets without cross-language LTO so the canary `build-and-deploy` workflow passes again. Linux keeps the LTO from #98001.\n\n**Why**\n\nSince #98001, every canary `build-and-deploy` run has failed on `stable - aarch64-apple-darwin - node@20`. Once the LLVM checksum fix (#103685) landed, the macOS arm64 LTO build hit two more blockers:\n\n1. Upstream Clang couldn't find the macOS SDK, so `mimalloc-sys` failed with `'assert.h' file not found`. An earlier commit on this PR set `SDKROOT`, which got the build past that.\n2. The final link of `next-napi-bindings` then failed ([manual run](https://github.com/vercel/next.js/actions/runs/50912758726/job/157161745531)):\n   ```\n   rust-lld: error: unknown argument '-plugin-opt=O3'\n   rust-lld: error: unknown argument '-plugin-opt=mcpu=apple-m1'\n   ```\n   `.cargo/config.toml` links macOS with `rust-lld` (Mach-O flavor). With `-Clinker-plugin-lto`, rustc's `GccLinker::push_linker_plugin_lto_args` always appends the ELF-style `-plugin-opt=` flags, including for Darwin, and ld64.lld rejects them. There is no config knob to suppress them.\n\n**Approach**\n\nMake `usesNativeLto` return `false` for every `*-apple-darwin` target, and drop the macOS `-Clinker-plugin-lto` overlay and Darwin-only CFLAGS. macOS arm64 then builds the same way it did before #98001, which is also the path `x86_64-apple-darwin` already uses and passes on. Because `--needs-llvm` now returns `false` on macOS, the workflow skips the upstream LLVM install and the `m\n…(truncated)",
+      "files": [
+        ".cargo/native-release.toml (+0 -3)",
+        "scripts/native-release.js (+3 -5)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 99637,
+      "title": "docs(cache-handler): note that the handler class is constructed once per request",
+      "url": "https://github.com/vercel/next.js/pull/99637",
+      "author": "leejpsd",
+      "mergedAt": "2026-12-22T06:40:13Z",
+      "labels": [
+        "Documentation"
+      ],
+      "hint": "other",
+      "release": "📦 v16.6.0-canary.31",
+      "filesTotal": 1
+    },
+    {
+      "number": 102939,
+      "title": "docs: show where to await params for ISR with Cache Components",
+      "url": "https://github.com/vercel/next.js/pull/102939",
+      "author": "aurorascharff",
+      "mergedAt": "2026-12-22T10:39:21Z",
+      "labels": [
+        "created-by: Next.js team",
+        "Documentation"
+      ],
+      "hint": "other",
+      "release": "📦 v16.6.0-canary.31",
+      "filesTotal": 1
+    },
+    {
+      "number": 103598,
+      "title": "Move test-firefox-safari and test-switchyard-prod to Vercel CI",
+      "url": "https://github.com/vercel/next.js/pull/103598",
+      "author": "timneutkens",
+      "mergedAt": "2026-12-22T10:59:02Z",
+      "labels": [
+        "created-by: Turbopack team"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.6.0-canary.31",
+      "body": "### What?\n\nMoves `test-firefox-safari` and `test-switchyard-prod` (`1/2` and `2/2`) from GitHub Actions to Vercel CI as `//#ci:test-firefox-safari`, `//#ci:test-switchyard-prod:1`, and `//#ci:test-switchyard-prod:2` (`ci:cpus:16`), and removes both jobs from `.github/workflows/build_and_test.yml`.\n\n### Why?\n\nContinues migrating Linux PR test suites off GitHub Actions onto Vercel CI, reusing cached `next#build` and `@next/swc#ci:build-native` artifacts and the shared Playwright Docker runner (`scripts/vercel-ci/run-playwright.sh`).\n\n### How?\n\n- **`scripts/vercel-ci/run-playwright.sh`:** Adds optional `VERCEL_CI_NEED_GO=1` support to install Go `1.24.4` (`.tar.gz`) inside the Playwright container on demand for Switchyard and `route.go` tests.\n- **`scripts/vercel-ci/run-firefox-safari.sh`:** Runs the exact Firefox, Safari, and Safari `iPhone XR` Turbopack test invocations from `test-firefox-safari` with `TEST_CONCURRENCY=1`.\n- **`scripts/vercel-ci/run-switchyard-prod.sh`:** Builds `packages/next/src/server/switchyard` into `/tmp/switchyard`, runs Switchyard Go unit tests and the webpack standalone test on shard `1/2`, runs `node scripts/test-routing.mjs --mode=start -g <1/2|2/2>`, and runs the Turbopack `switchyard` (`1/2`) and `switchyard-go` / `native-route-go` (`2/2`) suites.\n- **`scripts/vercel-ci/run-test.sh`, `package.json`, `turbo.json`:** Adds `firefox-safari` and `switchyard-prod` (`1/2`, `2/2`) targets tagged `[\"ci\", \"ci:cpus:16\"]` depending on `^build`, `next#build`, \n…(truncated)",
+      "files": [
+        "package.json (+4 -1)",
+        "scripts/vercel-ci/run-firefox-safari.sh (+29 -0)",
+        "scripts/vercel-ci/run-node.sh (+4 -0)",
+        "scripts/vercel-ci/run-playwright.sh (+17 -0)",
+        "scripts/vercel-ci/run-switchyard-prod.sh (+55 -0)",
+        "scripts/vercel-ci/run-test.sh (+13 -1)",
+        "scripts/vercel-ci/trust-ci-ca.sh (+36 -2)",
+        "turbo.json (+30 -0)",
+        ".github/workflows/build_and_test.yml (+0 -117)"
+      ],
+      "filesTotal": 9
+    },
+    {
+      "number": 103655,
+      "title": "review: disallow e2e GC tests in test-public-behavior",
+      "url": "https://github.com/vercel/next.js/pull/103655",
+      "author": "timneutkens",
+      "mergedAt": "2026-12-22T10:59:33Z",
+      "labels": [
+        "created-by: Turbopack team"
+      ],
+      "hint": "other",
+      "release": "📦 v16.6.0-canary.31",
+      "filesTotal": 2
+    },
+    {
+      "number": 103637,
+      "title": "Replace arbitrary waitFor() calls with deterministic checks across test suites",
+      "url": "https://github.com/vercel/next.js/pull/103637",
+      "author": "timneutkens",
+      "mergedAt": "2026-12-22T11:10:32Z",
+      "labels": [
+        "created-by: Turbopack team",
+        "tests"
+      ],
+      "hint": "other",
+      "release": "📦 v16.6.0-canary.31",
+      "filesTotal": 34
+    },
+    {
+      "number": 101586,
+      "title": "Spawn static workers through a fork server with Turbopack",
+      "url": "https://github.com/vercel/next.js/pull/101586",
+      "author": "sokra",
+      "mergedAt": "2026-12-22T11:43:40Z",
+      "labels": [
+        "type: next",
+        "created-by: Turbopack team",
+        "tests"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.6.0-canary.31",
+      "body": "> [!NOTE]\n> **Dependencies:** all merged. This builds on #100297 (new worker pool, merged as `e186cd70`; this PR now targets `canary`). Its memory behavior depends on #101529 and #101589 (eager purge during shutdown), both merged; the benchmark below uses the real #101589. With the full stack, peak process-tree RSS is well below canary: 18.5 vs 24.2 GiB at 32 CPUs and 16.4 vs 22.7 GiB at 16 CPUs. Against the stack without this PR, it is +0.2 GiB at 32 CPUs and +1.2 GiB at 16 CPUs (accepted; explained below).\n\n### What?\n\nWith Turbopack, `next build` spawns the static workers (page-data collection and prerendering) from a small **fork server**: a helper process started before the in-process compile. The main process no longer forks them itself.\n\n### Why?\n\nTurbopack compiles inside the `next build` process, so the main process holds a very large heap (~13 GB on a large app) by the time the static workers are created.\n- **Expensive forks:** every `fork()` then copies, and later tears down, huge page tables. The cost grows with the parent's RSS: a single isolated spawn takes ~224 ms from a 13 GiB process and ~306 ms from a 15 GiB one.\n- **Blocked main thread:** `child_process.spawn()` is synchronous. In a cold `next build` at 32 CPUs, the main JS thread was blocked for 11–16 s during Turbopack's shutdown, with 8.8 s of CPU profile samples inside `child_process.spawn` (forking the 31 static workers from the ~13 GiB process). In warm builds, how long shutdown takes is bimodal, depen\n…(truncated)",
+      "files": [
+        "packages/next/src/build/index.ts (+49 -8)",
+        "packages/next/src/export/index.ts (+1 -0)",
+        "packages/next/src/export/types.ts (+3 -1)",
+        "packages/next/src/lib/worker/fork-server-child.ts (+123 -0)",
+        "packages/next/src/lib/worker/fork-server.ts (+514 -0)",
+        "packages/next/src/lib/worker/index.ts (+9 -0)",
+        "packages/next/src/lib/worker/json-line-channel.ts (+52 -0)",
+        "packages/next/src/lib/worker/types.ts (+6 -0)",
+        "packages/next/src/lib/worker/worker-pool.ts (+82 -26)",
+        "packages/next/src/lib/worker/worker-process-child.ts (+17 -4)"
+      ],
+      "filesTotal": 20
+    },
+    {
+      "number": 103355,
+      "title": "Split long-running Next.js test suites for file-level parallelism",
+      "url": "https://github.com/vercel/next.js/pull/103355",
+      "author": "timneutkens",
+      "mergedAt": "2026-12-22T12:12:17Z",
+      "labels": [
+        "created-by: Turbopack team",
+        "tests"
+      ],
+      "hint": "other",
+      "release": "📦 v16.6.0-canary.31",
+      "filesTotal": 214
+    },
+    {
+      "number": 103571,
+      "title": "Turbopack: resolve next/dynamic client metadata in the client context",
+      "url": "https://github.com/vercel/next.js/pull/103571",
+      "author": "sokra",
+      "mergedAt": "2026-12-22T12:15:59Z",
+      "labels": [
+        "Turbopack",
+        "created-by: Turbopack team",
+        "tests"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.6.0-canary.31",
+      "body": "### What?\n\nWith Turbopack, `next/dynamic` now records the same module the browser loads when an import resolves to different targets in the browser and on the server, e.g. a package `exports` with a `browser` condition or a `turbopack.resolveAlias` entry with `{ browser, default }`.\n\nBefore this change:\n\n- **Pages Router:** `next build` failed with `ModuleId not found for ident: … [client] (ecmascript, next/dynamic entry)` when the dynamic import used a browser-conditioned `resolveAlias`.\n- **Package exports, both routers:** SSR referenced a client module that was never shipped, so the dynamic chunk preload was dropped. On the Pages Router this also broke hydration: the server-rendered element stayed in place and a second, client-rendered copy was added next to it.\n\n### Why?\n\nFor the generated `__turbopack_module_id__` import, `next/dynamic` uses the `next-dynamic-client` transition. That transition compiled the module in the client context, but resolved the request with the server context's resolve options, because `NextDynamicTransition` didn't override `Transition::process_context`. As a result, the module ID and chunks recorded for the dynamic import belonged to the server target compiled for the browser, while the browser itself loads the browser target.\n\n### How?\n\nThe client-marked transition (`next-dynamic-client`) is now a separate `NextDynamicClientTransition`. Its `process_context` delegates to the wrapped client transition, so the request is resolved and processed \n…(truncated)",
+      "files": [
+        "crates/next-api/src/app.rs (+6 -6)",
+        "crates/next-api/src/pages.rs (+2 -2)",
+        "crates/next-core/src/next_dynamic/dynamic_transition.rs (+66 -37)",
+        "crates/next-core/src/next_dynamic/mod.rs (+1 -1)",
+        "test/e2e/app-dir/next-dynamic-browser-resolution/app/dynamic-components.tsx (+26 -0)",
+        "test/e2e/app-dir/next-dynamic-browser-resolution/app/layout.tsx (+9 -0)",
+        "test/e2e/app-dir/next-dynamic-browser-resolution/app/no-ssr/page.tsx (+5 -0)",
+        "test/e2e/app-dir/next-dynamic-browser-resolution/app/ssr/page.tsx (+5 -0)",
+        "test/e2e/app-dir/next-dynamic-browser-resolution/lib/alias-browser.js (+15 -0)",
+        "test/e2e/app-dir/next-dynamic-browser-resolution/lib/alias-default.js (+15 -0)"
+      ],
+      "filesTotal": 18
+    },
+    {
+      "number": 103674,
+      "title": "Turbopack: skip RSC proxies already loaded by the RSC entry before deriving their chunk groups",
+      "url": "https://github.com/vercel/next.js/pull/103674",
+      "author": "sokra",
+      "mergedAt": "2026-12-22T12:49:32Z",
+      "labels": [
+        "Turbopack",
+        "created-by: Turbopack team",
+        "tests"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.6.0-canary.31",
+      "body": "### What?\n\nFixes a production build-time regression from #103127 in App Router apps with many routes. The RSC chunks of client reference proxies no longer pull in every route's proxy groups for each route.\n\n### Why?\n\n#103127 emits RSC chunks for client reference proxies that the RSC entry doesn't load (e.g. behind `await import()` or `next/dynamic`), and lists them as `chunks` in `rscModuleMapping`.\n\nFramework client references (the layout router, `client-page`, …) are referenced by every route, so their proxy has an `rsc` merged group under each route's server-utility group. In production that server-utility group is chunked inline with the RSC entry, but its key wasn't part of the RSC entry availability passed to `get_app_client_references_rsc_chunks`. So those proxies were kept, and deriving their groups selected one group per route of the app, for every route. On a synthetic 1,200-route app, each route's proxy chunk group was built from ~1,217 chunk groups instead of ~12, which made the build noticeably slower and caused many more context switches.\n\n### How?\n\n- **Availability:** in `crates/next-api/src/app.rs`, the RSC entry's server-utility shared merged group is added to the availability passed to `get_app_client_references_rsc_chunks`, next to the page's `Shared` group that was already added. In dev the server utilities are a separate chunk group, so adding the key again changes nothing there.\n- **Filtering:** `get_app_client_references_rsc_chunks` drops proxies that a\n…(truncated)",
+      "files": [
+        "crates/next-api/src/app.rs (+21 -3)",
+        "crates/next-core/src/next_app/app_client_references_chunks.rs (+35 -16)",
+        "test/development/app-dir/dev-validation-worker-client-references/app/next-dynamic/client.tsx (+5 -0)",
+        "test/development/app-dir/dev-validation-worker-client-references/app/next-dynamic/page.tsx (+15 -0)",
+        "test/development/app-dir/dev-validation-worker-client-references/dev-validation-worker-client-references.test.ts (+1 -1)",
+        "test/production/use-cache-remote-async-client-reference/app/next-dynamic/dynamic-client.tsx (+5 -0)",
+        "test/production/use-cache-remote-async-client-reference/app/next-dynamic/page.tsx (+28 -0)",
+        "test/production/use-cache-remote-async-client-reference/use-cache-remote-async-client-reference.test.ts (+79 -21)"
+      ],
+      "filesTotal": 8
+    },
+    {
+      "number": 103582,
+      "title": "docs: prevent auth redirects from looping after session revocation",
+      "url": "https://github.com/vercel/next.js/pull/103582",
+      "author": "icyJoseph",
+      "mergedAt": "2026-12-22T13:54:24Z",
+      "labels": [
+        "created-by: Next.js team",
+        "Documentation"
+      ],
+      "hint": "other",
+      "release": "📦 v16.6.0-canary.31",
+      "filesTotal": 1
+    },
+    {
+      "number": 103725,
+      "title": "ci: make webpack and non-adapter deploy tests opt-in on manual runs",
+      "url": "https://github.com/vercel/next.js/pull/103725",
+      "author": "timneutkens",
+      "mergedAt": "2026-12-22T13:57:47Z",
+      "labels": [
+        "created-by: Turbopack team"
+      ],
+      "hint": "other",
+      "release": "📦 v16.6.0-canary.31",
+      "filesTotal": 5
+    },
+    {
+      "number": 103627,
+      "title": "CI: download pinned vercel/sccache directly and harden Datadog CI",
+      "url": "https://github.com/vercel/next.js/pull/103627",
+      "author": "timneutkens",
+      "mergedAt": "2026-12-22T14:03:57Z",
+      "labels": [
+        "created-by: Turbopack team"
+      ],
+      "hint": "other",
+      "release": "📦 v16.6.0-canary.31",
+      "filesTotal": 5
+    },
+    {
+      "number": 103638,
+      "title": "perf(app-route): avoid redundant allocations, ALS frames, and ResponseCache bypass on dynamic requests",
+      "url": "https://github.com/vercel/next.js/pull/103638",
+      "author": "timneutkens",
+      "mergedAt": "2026-12-22T14:18:52Z",
+      "labels": [
+        "type: next",
+        "created-by: Turbopack team",
+        "tests"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.6.0-canary.31",
+      "body": "### What?\n\nEliminates avoidable per-request allocations, redundant AsyncLocalStorage framing, and `ResponseCache` / duplicate `IncrementalCache` setup on dynamic App Router route handlers (`route.ts`), without changing observable request/response behavior.\n\n### Why?\n\nDynamic `app-route` handlers (especially adapter-deployed API routes handling high RPS) currently pay several unnecessary costs on every request:\n\n1. `AppRouteRouteModule.finalizeResponse` unconditionally calls `new Headers(res.headers)` and reads `requestStore.mutableCookies`, defeating `RequestStore`'s lazy `mutableCookies` getter and parsing the incoming `Cookie` header + allocating `MutableRequestCookiesAdapter` even when the handler never calls `cookies()` or `draftMode()`.\n2. `build/templates/app-route.ts` calls `routeModule.handleResponse(...)` even when `!isIsr` (`cacheKey === null`). `handleResponse` allocates a `ResponseCache` and calls `routeModule.getIncrementalCache(...)` a second time only for `ResponseCache.get(null, ...)` to immediately pass through to `responseGenerator`.\n3. `executeRequest` wraps `renderToResponse` in `workUnitAsyncStorage.run(requestStore, ...)`, and `renderToResponse` then calls `workUnitAsyncStorage.run(requestStore, ...)` a second time with the exact same store.\n4. `proxyNextRequest` allocates two fresh handler closures (`nextUrlHandlers` and `nextRequestHandlers`) per request, `ensureUserland()` suspends asynchronously on every warm request, `patchFetch(...)` allocates an o\n…(truncated)",
+      "files": [
+        "packages/next/src/build/templates/app-route.ts (+25 -18)",
+        "packages/next/src/server/async-storage/request-store.ts (+43 -1)",
+        "packages/next/src/server/route-modules/app-route/module.ts (+161 -134)",
+        "packages/next/src/server/route-modules/app-route/module.test.ts (+1751 -0)",
+        "test/e2e/app-dir/app-route-dynamic-semantics/app-route-dynamic-semantics.test.ts (+184 -0)",
+        "test/e2e/app-dir/app-route-dynamic-semantics/app/api/concurrent-a/route.ts (+12 -0)",
+        "test/e2e/app-dir/app-route-dynamic-semantics/app/api/concurrent-b/route.ts (+12 -0)",
+        "test/e2e/app-dir/app-route-dynamic-semantics/app/api/error/route.ts (+6 -0)",
+        "test/e2e/app-dir/app-route-dynamic-semantics/app/api/mutate-cookies/route.ts (+20 -0)",
+        "test/e2e/app-dir/app-route-dynamic-semantics/app/api/null-body/route.ts (+7 -0)"
+      ],
+      "filesTotal": 19
+    },
+    {
+      "number": 103687,
+      "title": "Turbopack: don't emit empty client middleware manifest in Pages Router builds",
+      "url": "https://github.com/vercel/next.js/pull/103687",
+      "author": "sokra",
+      "mergedAt": "2026-12-22T14:41:08Z",
+      "labels": [
+        "type: next",
+        "Turbopack",
+        "created-by: Turbopack team",
+        "tests"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.6.0-canary.31",
+      "body": "### What?\n\nIn Pages Router production builds, Turbopack no longer emits `static/<buildId>/_clientMiddlewareManifest.js`, and no longer adds a `<script defer>` for it, when the app has no `middleware`/`proxy` file. This matches webpack.\n\nNothing changes when middleware or a proxy exists, in dev, for App Router, or for webpack.\n\n### Why?\n\nToday Turbopack always writes this file and lists it in `build-manifest.json` `lowPriorityFiles`, so every Pages Router document loads it. Without middleware it only contains an empty matcher array (`self.__MIDDLEWARE_MATCHERS = []`), so every page pays an extra request and a script evaluation before `DOMContentLoaded` for nothing. webpack avoids this by inlining the matchers into the client bundle through the `process.env.__NEXT_MIDDLEWARE_MATCHERS` define.\n\nRemoving the script alone would break client navigation. Turbopack's client still waits for the manifest callback, and `router.change()` awaits that on every navigation, so it would time out after a few seconds and fall back to a hard navigation.\n\n### How?\n\n- **Native define:** in production, when Turbopack's own middleware lookup (`Project::find_middleware`) finds no file, the shared client compile-time info inlines `process.env.__NEXT_MIDDLEWARE_MATCHERS = []`, the same value webpack uses without middleware. Only `PageLoader.getMiddleware()` reads it, and it then takes its existing synchronous branch. Like webpack, the define applies to all client contexts. Keeping one compile-time info\n…(truncated)",
+      "files": [
+        "crates/next-api/src/project.rs (+28 -7)",
+        "packages/next/src/build/define-env.ts (+3 -0)",
+        "packages/next/src/client/page-loader.ts (+4 -2)",
+        "packages/next/src/shared/lib/turbopack/manifest-loader.ts (+29 -11)",
+        "test/e2e/app-dir-export/test/utils.ts (+0 -14)",
+        "test/e2e/client-middleware-manifest/client-middleware-manifest.test.ts (+83 -0)",
+        "test/e2e/client-middleware-manifest/no-middleware/pages/about.tsx (+3 -0)",
+        "test/e2e/client-middleware-manifest/no-middleware/pages/index.tsx (+12 -0)",
+        "test/e2e/client-middleware-manifest/with-proxy/pages/index.tsx (+12 -0)",
+        "test/e2e/client-middleware-manifest/with-proxy/pages/rewritten.tsx (+3 -0)"
+      ],
+      "filesTotal": 11
+    },
+    {
+      "number": 103697,
+      "title": "Turbopack: don't repeat every route's chunk list in the Pages Router _buildManifest.js",
+      "url": "https://github.com/vercel/next.js/pull/103697",
+      "author": "sokra",
+      "mergedAt": "2026-12-22T14:42:22Z",
+      "labels": [
+        "type: next",
+        "Turbopack",
+        "created-by: Turbopack team",
+        "tests"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.6.0-canary.31",
+      "body": "### What?\n\nIn Turbopack production builds, the Pages Router's `_buildManifest.js` no longer contains the JS and CSS chunk list of every route. It now only maps each route to its page loader chunk.\n\nSize of `_buildManifest.js` for a synthetic app with 60 pages, shared components and CSS modules:\n\n| | raw | gzip | brotli |\n|---|---|---|---|\n| Turbopack, before | 19,778 B | 3,278 B | 2,743 B |\n| Turbopack, after | 4,864 B | 1,196 B | 998 B |\n| webpack, for reference | 8,888 B | 2,208 B | 1,790 B |\n\n### Why?\n\n`_buildManifest.js` is loaded on every page, so its size should not grow with the number of chunks in every other route.\n\nWith the shared runtime (the default), a route has no evaluate chunk of its own. Its bootstrap params, which are the chunks to wait for and the modules to run, were put into `_buildManifest.js` for all routes instead. The chunk lists in there duplicated what each route's page loader chunk already contains.\n\n### How?\n\nThe page loader chunk now carries its own route's bootstrap params. It is only fetched when a route is prefetched or navigated to, and it grows by one statement. The client route loader no longer has to bootstrap routes itself.\n\n- **Order matters.** The page loader starts loading the chunks before it pushes the params. The runtime only waits for the chunks in the params, including stylesheets, and doesn't load them itself. This is what keeps a page from rendering before its CSS is applied.\n- **Alternative considered:** keeping only the module\n…(truncated)",
+      "files": [
+        "crates/next-api/src/app.rs (+3 -4)",
+        "crates/next-api/src/pages.rs (+18 -6)",
+        "crates/next-core/src/next_client/context.rs (+2 -5)",
+        "crates/next-core/src/next_config.rs (+6 -2)",
+        "crates/next-core/src/page_loader.rs (+25 -2)",
+        "packages/next/src/build/define-env.ts (+0 -3)",
+        "packages/next/src/client/route-loader.ts (+1 -24)",
+        "packages/next/src/shared/lib/turbopack/manifest-loader.ts (+4 -30)",
+        "test/e2e/pages-turbopack-build-manifest/components/dynamic.tsx (+3 -0)",
+        "test/e2e/pages-turbopack-build-manifest/components/record-styles.ts (+22 -0)"
+      ],
+      "filesTotal": 20
+    },
+    {
+      "number": 103736,
+      "title": "Document fixes for reads that suspend inside a Suspense fallback",
+      "url": "https://github.com/vercel/next.js/pull/103736",
+      "author": "aurorascharff",
+      "mergedAt": "2026-12-22T16:30:05Z",
+      "labels": [
+        "type: next",
+        "created-by: Next.js team",
+        "Documentation",
+        "tests"
+      ],
+      "hint": "other",
+      "release": "📦 v16.6.0-canary.31",
+      "filesTotal": 9
+    },
+    {
+      "number": 102322,
+      "title": "Share a sink-neutral Span with Request Insights",
+      "url": "https://github.com/vercel/next.js/pull/102322",
+      "author": "wbinnssmith",
+      "mergedAt": "2026-12-22T17:33:05Z",
+      "labels": [
+        "type: next",
+        "created-by: Turbopack team",
+        "tests"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.6.0-canary.31",
+      "body": "Replaces #101303, which GitHub closed when the stack was restacked.\n\n### What?\n\nShare one sink-neutral `Span` between file tracing and Request Insights, replacing the separate `SpanRecording` class without changing either output.\n\n### Why?\n\nSpan lifecycle and timing are independent of how a trace is exported. Keeping that distinction lets Request Insights reuse the implementation without inheriting file-trace policy.\n\n### How?\n\n`Span` handles attributes, timing, parentage, and exactly-once completion. With `SpanHooks`, it delivers raw completion data. The file adapter supplies clocks and numeric IDs, applies the duration threshold, and converts completion data to the existing trace event format. Request Insights uses the same lifecycle without those hooks, so it consumes no file-trace IDs and emits no file events. OpenTelemetry SDK capture remains in #102424.\n\n### Verification\n\n- Focused trace, reporter, local recorder, and tracer suites passed on this layer (78 tests) and the stack tip (92 tests).\n- Turbopack HMR and restart tracing, webpack production standalone, and stacked Request Insights, OpenTelemetry, and compile lifecycle integration passed before the final internal hook rename. Build, type checks, lint, and focused unit tests were rerun after the rename.",
+      "files": [
+        "packages/next/src/build/collect-build-traces.ts (+2 -2)",
+        "packages/next/src/build/index.ts (+0 -1)",
+        "packages/next/src/build/webpack/plugins/build-manifest-plugin.ts (+2 -2)",
+        "packages/next/src/server/app-render/async-local-storage.ts (+19 -11)",
+        "packages/next/src/server/lib/trace/local-span-recorder.ts (+179 -309)",
+        "packages/next/src/server/lib/trace/otel-api.ts (+28 -0)",
+        "packages/next/src/server/lib/trace/request-insights-span-recorder.ts (+57 -0)",
+        "packages/next/src/server/lib/trace/span-attributes.ts (+29 -0)",
+        "packages/next/src/server/lib/trace/tracer.ts (+39 -84)",
+        "packages/next/src/server/lib/trace/utils.ts (+26 -0)"
+      ],
+      "filesTotal": 31
+    },
+    {
+      "number": 103709,
+      "title": "perf(server): optimize dynamic route matching, path decoding, and query param normalization",
+      "url": "https://github.com/vercel/next.js/pull/103709",
+      "author": "timneutkens",
+      "mergedAt": "2026-12-22T18:44:53Z",
+      "labels": [
+        "type: next",
+        "created-by: Turbopack team",
+        "tests"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.6.0-canary.31",
+      "body": "Eliminate per-request RegExp compilation, object allocations, and redundant percent-decoding in dynamic route matching, path decoding, and query parameter normalization.\n\n**Why**\n\nCPU profiles of dynamic App Routes and Pages Router SSR routes showed significant per-request overhead inside shared URL and dynamic parameter utilities:\n\n- `stripParameterSeparators()` compiled a fresh `new RegExp('^' + PARAM_SEPARATOR)` for every parameter value and allocated a new object copy even when no separator was present.\n- `getRouteMatcher()` called `Object.entries(groups)` and allocated a `decode` closure on every request, invoking `decodeURIComponent` even on `%`-free segments.\n- `normalizeDynamicRouteParams()` and `interpolateDynamicPath()` called `Object.keys(defaultRouteRegex.groups)` and rebuilt `[param]` placeholders on every call, while `normalizeQueryParams()` allocated `[key, value]` tuple arrays via `Object.entries(query)`.\n- `normalizeCdnUrl()` parsed and reformatted simple ASCII relative URLs through `node:url` (`parseReqUrl` + `formatUrl`), and `escapePathDelimiters()` / `decodePathParams()` ran regex/decode passes even when no `%` or delimiters were present.\n\n**Approach**\n\nKeep all public signatures and edge-case behavior unchanged while moving static work to route-matcher initialization and adding fast paths for clean ASCII / `%`-free inputs:\n\n- `route-pattern-normalizer.ts`: Replace `new RegExp(...)` with `startsWith(PARAM_SEPARATOR)` + `slice()`, returning the original `p\n…(truncated)",
+      "files": [
+        "packages/next/src/lib/route-pattern-normalizer.ts (+26 -15)",
+        "packages/next/src/server/lib/router-utils/decode-path-params.ts (+6 -0)",
+        "packages/next/src/server/server-utils.ts (+244 -78)",
+        "packages/next/src/shared/lib/router/utils/escape-path-delimiters.ts (+4 -1)",
+        "packages/next/src/shared/lib/router/utils/route-matcher.ts (+14 -11)",
+        "packages/next/src/server/server-utils.test.ts (+78 -0)",
+        "test/e2e/app-dir/app-routes/app-custom-routes.test.ts (+22 -0)",
+        "test/e2e/app-dir/app-routes/app/basic/[tenantID]/search/route.ts (+11 -0)"
+      ],
+      "filesTotal": 8
+    },
+    {
+      "number": 103750,
+      "title": "docs: cross-link URL state and pending feedback guidance from navigation references",
+      "url": "https://github.com/vercel/next.js/pull/103750",
+      "author": "aurorascharff",
+      "mergedAt": "2026-12-22T19:50:38Z",
+      "labels": [
+        "created-by: Next.js team",
+        "Documentation"
+      ],
+      "hint": "other",
+      "release": "📦 v16.6.0-canary.31",
+      "filesTotal": 5
+    },
+    {
+      "number": 103751,
+      "title": "Clarify prerender debug hints for intercepted routes",
+      "url": "https://github.com/vercel/next.js/pull/103751",
+      "author": "aurorascharff",
+      "mergedAt": "2026-12-22T20:02:26Z",
+      "labels": [
+        "type: next",
+        "created-by: Next.js team",
+        "tests"
+      ],
+      "hint": "unknown",
+      "release": "📦 v16.6.0-canary.31",
+      "body": "### What?\n\nTell developers to follow a link from a page where the interception applies instead of opening an internal route such as `/(.)photo/[id]` directly.\n\n### Why?\n\nThe route in the prerender error identifies the failing page, but it isn't a URL a developer can open to reproduce the intercepted render. Opening the destination URL directly doesn't trigger interception either.\n\n### How?\n\nDetect the interception marker in the shared build hint formatter. Leave the route identifier in the error and keep prerender validation and ordinary route hints unchanged.\n\n### Verification\n\n- Ran the Turbopack production error-attribution suite: 7 tests passed (1 skipped), including the new interception regression with and without `--debug-prerender`.\n- Formatting and `git diff --check` passed.\n- Webpack and Rspack were not run; the reported reproduction uses Turbopack.\n\nCo-authored-by: vercel-v[bot] <353008837+vercel-v[bot]@users.noreply.github.com>",
+      "files": [
+        "packages/next/src/server/app-render/blocking-route-messages.ts (+8 -2)",
+        "test/e2e/app-dir/cache-components-errors/error-attribution.test.ts (+25 -0)",
+        "test/e2e/app-dir/cache-components-errors/fixtures/intercepted-route/app/@modal/(.)photo/[id]/page.tsx (+6 -0)",
+        "test/e2e/app-dir/cache-components-errors/fixtures/intercepted-route/app/@modal/default.tsx (+3 -0)",
+        "test/e2e/app-dir/cache-components-errors/fixtures/intercepted-route/app/layout.tsx (+16 -0)",
+        "test/e2e/app-dir/cache-components-errors/fixtures/intercepted-route/app/page.tsx (+5 -0)",
+        "test/e2e/app-dir/cache-components-errors/fixtures/intercepted-route/app/photo/[id]/page.tsx (+7 -0)",
+        "test/e2e/app-dir/cache-components-errors/fixtures/intercepted-route/next.config.js (+4 -0)"
+      ],
+      "filesTotal": 8
+    },
+    {
+      "number": 103708,
+      "title": "perf(server): pre-index static assets, static routes, and direct App Route dispatch in router-server",
+      "url": "https://github.com/vercel/next.js/pull/103708",
+      "author": "timneutkens",
+      "mergedAt": "2026-12-22T21:10:48Z",
+      "labels": [
+        "type: next",
+        "created-by: Turbopack team",
+        "tests"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Pre-index production static assets, immutable prerendered routes, and clean non-ISR App Routes in `router-server` to bypass per-request filesystem/router overhead on `next start`.\n\n**Why**\n\nOn `next start`, every static file request (`public/` and `/_next/static/*`) ran through `resolveRoutes` and `pillarjs/send` (`fs.stat`, `SendStream`, `fs.createReadStream`, and `.pipe(res)`), every immutable prerendered page or `force-static` App Route walked `resolveRoutes`, `BaseServer`, `RouteModule.prepare`, and `ResponseCache`, and every dynamic App Route traversed the full `resolveRoutes` / `BaseServer` proxy stack before invoking its compiled route handler.\n\n**Approach**\n\nBecause production startup already enumerates static files, route manifests, and `prerender-manifest.json`, pre-indexing immutable metadata once at startup lets `router-server` dispatch clean `GET`/`HEAD` requests directly without caching response bodies in memory:\n\n- **Static assets (`serve-static.ts`, `router-server.ts`):** Pre-index `public/` and `.next/static/` metadata (MIME type with charset, exact weak ETag matching `send`, `Last-Modified`, `Cache-Control`, `Service-Worker-Allowed`, and prebuilt flat `writeHead` header arrays), excluding dotfiles to preserve `send` defaults. Serve `304 Not Modified` (`If-None-Match` / `If-Modified-Since`, respecting `Cache-Control: no-cache`) and `HEAD` with zero disk I/O, and full `GET` bodies up to 2 MB via a single `fs.readFile` + `writeHead` + `end(Buffer)`. Delegate `R\n…(truncated)",
+      "files": [
+        "packages/next/src/server/lib/incremental-cache/index.ts (+18 -0)",
+        "packages/next/src/server/lib/router-server.ts (+669 -13)",
+        "packages/next/src/server/lib/server-ipc/utils.ts (+4 -3)",
+        "packages/next/src/server/serve-static.ts (+980 -2)",
+        "packages/next/src/server/serve-static.test.ts (+911 -0)",
+        "test/production/app-dir/router-server-fast-path/app/api/items/[id]/route.ts (+9 -0)",
+        "test/production/app-dir/router-server-fast-path/app/api/revalidate/route.ts (+7 -0)",
+        "test/production/app-dir/router-server-fast-path/app/layout.tsx (+11 -0)",
+        "test/production/app-dir/router-server-fast-path/app/static-page/page.tsx (+13 -0)",
+        "test/production/app-dir/router-server-fast-path/public/hello.txt (+1 -0)"
+      ],
+      "filesTotal": 12
+    },
+    {
+      "number": 103753,
+      "title": "Fix escheck-output: avoid ?? in client-bundled route-pattern-normalizer",
+      "url": "https://github.com/vercel/next.js/pull/103753",
+      "author": "andrewimm",
+      "mergedAt": "2026-12-22T21:12:16Z",
+      "labels": [
+        "type: next",
+        "created-by: Turbopack team"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Fixes the `escheck-output › nomodule browsers` failure on canary by replacing a `??` that leaked into the webpack client bundle.\n\n**Why**\n\nSince #103709, `test/production/escheck-output` fails deterministically for webpack (all retries, all re-run attempts). For example, [run 51139832777 attempt 3](https://github.com/vercel/next.js/actions/runs/51139832777/attempts/3), `test prod (9/10, 18.3.1)`:\n\n```\nes-check checkBrowser \".next/static/**/*.js\" --browserslistQuery=\"chrome 60\"\nerroring file: .next/static/chunks/main-*.js\nSyntaxError: Unexpected token\n```\n\n#103709 changed `stripParameterSeparators()` in `src/lib/route-pattern-normalizer.ts` to `return cleaned ?? params`. Files in `src/lib` are compiled with the server SWC config (`node: 16.8.0` target), which keeps `??` as-is. But this module is also pulled into the client bundle via `shared/lib/router/utils/route-matcher.ts` → `route-match-utils.ts`, and webpack doesn't re-transpile `next/dist`, so `??` ships in `main.js`. Chrome 60 doesn't support `??`.\n\n**Approach**\n\n`cleaned` is either `undefined` or an object, so `cleaned || params` behaves the same as `cleaned ?? params`, and `||` works in all target browsers. I added a comment explaining the constraint.\n\n**Validation**\n\n- Compiled the before and after function bodies with the same SWC server options (`node: 16.8.0`) and ran `es-check@9.6.4 checkBrowser --browserslistQuery=\"chrome 60\"` on them: before fails with `SyntaxError: Unexpected token`, after passes.\n- I did not \n…(truncated)",
+      "files": [
+        "packages/next/src/lib/route-pattern-normalizer.ts (+5 -1)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 103756,
+      "title": "docs: link Preserving UI state and name useLinkStatus as an alternative",
+      "url": "https://github.com/vercel/next.js/pull/103756",
+      "author": "aurorascharff",
+      "mergedAt": "2026-12-22T21:15:07Z",
+      "labels": [
+        "created-by: Next.js team",
+        "Documentation"
+      ],
+      "hint": "other",
+      "release": "⏳ 未リリース",
+      "filesTotal": 2
+    },
+    {
+      "number": 103590,
+      "title": "feat(mcp): stabilize mcpServer and restrict /_next/mcp to loopback peers",
+      "url": "https://github.com/vercel/next.js/pull/103590",
+      "author": "andrewimm",
+      "mergedAt": "2026-12-22T21:50:16Z",
+      "labels": [
+        "type: next",
+        "Documentation",
+        "created-by: Turbopack team",
+        "tests"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "Promotes `experimental.mcpServer` to a top-level `mcpServer` config option (default `true`) and restricts `/_next/mcp` to loopback peers and loopback `Host` headers.\n\n**Why**\n\n`next dev` binds to network interfaces by default (changing that is a breaking change slated for a major release), which leaves the default-on `/_next/mcp` endpoint reachable from other hosts on the local network — exposing dev errors, routes, and log file paths. Meanwhile, the config flag still lives under `experimental.mcpServer` even though the endpoint has been enabled by default since Next.js 16.\n\n**Approach**\n\nBecause a LAN peer cannot spoof its TCP source IP on a completed handshake and Switchyard already restores the real peer onto `req.socket.remoteAddress`, checking `isLoopbackAddress(req.socket?.remoteAddress)` blocks non-loopback network callers even when they send `Host: localhost`. Pairing that with `isLoopbackHostHeader(req.headers.host)` (`localhost`, `*.localhost`, `127.0.0.0/8`, `[::1]`) also blocks local browser DNS-rebinding attacks — with zero breaking changes for `next-devtools-mcp`, `next-dev-loop`, or agents reading the `- MCP:` banner.\n\n**Entry points and data flow**\n\n- **Config promotion** (`config-shared.ts`, `config-schema.ts`, `config.ts`, `define-env.ts`, `router-server.ts`, `hot-reloader-turbopack.ts`, `hot-reloader-webpack.ts`, `browser-warnings.ts`): `mcpServer` is now a top-level `NextConfig` boolean (default `true`). `experimental.mcpServer` stays accepted via `warnOpt\n…(truncated)",
+      "files": [
+        "packages/next/src/build/define-env.ts (+1 -1)",
+        "packages/next/src/cli/internal/browser-warnings.ts (+1 -1)",
+        "packages/next/src/server/config-schema.ts (+1 -0)",
+        "packages/next/src/server/config-shared.ts (+11 -1)",
+        "packages/next/src/server/config.ts (+15 -2)",
+        "packages/next/src/server/dev/hot-reloader-turbopack.ts (+2 -2)",
+        "packages/next/src/server/dev/hot-reloader-webpack.ts (+2 -2)",
+        "packages/next/src/server/lib/router-server.ts (+1 -1)",
+        "packages/next/src/server/lib/start-server.ts (+5 -1)",
+        "packages/next/src/server/mcp/get-mcp-middleware.ts (+22 -0)"
+      ],
+      "filesTotal": 17
+    }
+  ],
+  "errors": []
+}

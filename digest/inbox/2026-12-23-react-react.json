@@ -1,0 +1,56 @@
+{
+  "kind": "repo",
+  "repo": "react/react",
+  "branch": "main",
+  "collectedAt": "2026-12-23T01:28:10Z",
+  "range": {
+    "from": "2026-12-18T18:05:37Z",
+    "to": "2026-12-23T01:28:10Z"
+  },
+  "maxPrs": 60,
+  "latest": {
+    "stable": {
+      "tag": "v19.3.1",
+      "publishedAt": "2026-10-14T17:06:15Z",
+      "url": "https://github.com/react/react/releases/tag/v19.3.1"
+    },
+    "prerelease": null
+  },
+  "releasesInRange": [],
+  "prs": [
+    {
+      "number": 38885,
+      "title": "[Fiber] Save the permanent key when reusing an optimistic list item",
+      "url": "https://github.com/react/react/pull/38885",
+      "author": "rickhanlonii",
+      "mergedAt": "2026-12-21T20:36:22Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nWhen an optimistic item gets its permanent key, we reuse the Fiber to preserve its state. The bug I found is when moving an item that has already had it's optimistic key replaced. I think we missed a case, because `updateElement` preserves the optimistic row’s state but never saves its permanent key.\n\nThe fix is to adds the same assignment #35162 already made in five other places:\n\n`updatePortal`\n\npackages/react-reconciler/src/ReactChildFiber.js#L657-L661\n\n`updateFragment`\n\npackages/react-reconciler/src/ReactChildFiber.js#L695-L699\n\n`reconcileSingleElement` for Fragments\n\npackages/react-reconciler/src/ReactChildFiber.js#L1716-L1720\n\n`reconcileSingleElement` for regular elements\n\npackages/react-reconciler/src/ReactChildFiber.js#L1749-L1753\n\n`reconcileSinglePortal`\n\npackages/react-reconciler/src/ReactChildFiber.js#L1823-L1827\n\nThis PR adds the same assignment in the one place we missed, `updateElement`.\n\npackages/react-reconciler/src/ReactChildFiber.js#L601-L605",
+      "files": [
+        "packages/react-reconciler/src/ReactChildFiber.js (+4 -0)",
+        "packages/react-reconciler/src/__tests__/ReactAsyncActions-test.js (+41 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 38249,
+      "title": "[jsx] Use the spread key's own value when checking for an optimistic key",
+      "url": "https://github.com/react/react/pull/38249",
+      "author": "zhoubiao188",
+      "mergedAt": "2026-12-21T21:27:05Z",
+      "labels": [
+        "CLA Signed"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\n`jsxProd` handles an optimistic key in two places: once for `maybeKey` and once for a key that was spread through props. The second block runs when `hasValidKey(config)` is true, but it re-checks `maybeKey` instead of `config.key`, so it can never match an optimistic key that arrived through the props object and falls through to `'' + config.key`. Since `REACT_OPTIMISTIC_KEY` is a symbol, production builds throw:\n\n```js\nimport {optimisticKey} from 'react';\n\njsx('div', {key: optimisticKey});\n// dev:  element.key === optimisticKey\n// prod: TypeError: Cannot convert a Symbol value to a string\n```\n\n`jsxDEVImpl`, `createElement` and `cloneElement` all read `config.key` in this spot, so the value being tested is the one being stringified everywhere except here. This is a dev/prod divergence, and it also makes prod disagree with dev about which key wins when both an explicit key argument and a spread key are present (in dev the spread key wins, because the second block runs last).\n\nThe fix reads `config.key` in that block, matching the other three call sites.\n\nOnly production builds of the experimental channel are affected: `enableOptimisticKey` is `__EXPERIMENTAL__`, and `jsxProd` is the implementation used when `__DEV__` is false (`jsx`/`jsxs` in `ReactJSX.js`).\n\n## How did you test this change?\n\nAdded a regression test at the end of `ReactJSXRuntime-test.js` that spreads the optimistic key through props and asserts the element keeps it. On a production build without t\n…(truncated)",
+      "files": [
+        "packages/react/src/jsx/ReactJSXElement.js (+1 -1)",
+        "packages/react/src/__tests__/ReactJSXRuntime-test.js (+28 -0)"
+      ],
+      "filesTotal": 2
+    }
+  ],
+  "errors": []
+}

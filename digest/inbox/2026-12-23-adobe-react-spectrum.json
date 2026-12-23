@@ -1,0 +1,152 @@
+{
+  "kind": "repo",
+  "repo": "adobe/react-spectrum",
+  "branch": "main",
+  "collectedAt": "2026-12-23T01:28:10Z",
+  "range": {
+    "from": "2026-12-20T06:08:11Z",
+    "to": "2026-12-23T01:28:10Z"
+  },
+  "maxPrs": 60,
+  "latest": {
+    "stable": {
+      "tag": "react-aria-components@1.23.0",
+      "publishedAt": "2026-12-02T17:20:59Z",
+      "url": "https://github.com/adobe/react-spectrum/releases/tag/react-aria-components%401.23.0"
+    },
+    "prerelease": null
+  },
+  "releasesInRange": [],
+  "prs": [
+    {
+      "number": 11161,
+      "title": "feat: make the Selection type generic over its key type",
+      "url": "https://github.com/adobe/react-spectrum/pull/11161",
+      "author": "stevenk05",
+      "mergedAt": "2026-12-21T19:25:16Z",
+      "labels": [
+        "no testing"
+      ],
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "Refs #11129\n\n## Summary\n\nAn app whose items all have string ids still gets `Selection` as `'all' | Set<Key>` in `onSelectionChange`, so it casts the keys it receives.\n\nThis follows the suggestion in https://github.com/adobe/react-spectrum/issues/5606#issuecomment-1865207406 to make `Selection` generic with a default, and uses the same type parameter for every selection key in the two shared selection interfaces. All of it is in `@react-types/shared` (`selection.d.ts`), and `Key` is the default, so existing code is unchanged.\n\n- `Selection<T extends Key = Key>` is `'all' | Set<T>`.\n- `SingleSelection<T>`: `selectedKey`, `defaultSelectedKey` and the `onSelectionChange` argument use `T`.\n- `MultipleSelection<T>`: `selectedKeys`, `defaultSelectedKeys`, `disabledKeys` and the `onSelectionChange` argument use `T`.\n\n```tsx\n<ListBox onSelectionChange={(keys: Selection<string>) => setSelected(keys)}>\n```\n\nFor a handler typed that way to be accepted, `MultipleSelection.onSelectionChange` is now declared as a method, which TypeScript checks bivariantly.\n\nWhere the key type is not carried yet:\n- Nothing passes a type argument to `SingleSelection` or `MultipleSelection`, so every hook and component that extends them still gets `Key`. That includes ListBox, GridList, Menu, Table, Tree, TagGroup, ActionGroup, Tabs, Picker, ComboBox, the card view and the state hooks. A `useState<Selection<string>>` setter passed directly (`onSelectionChange={setSelected}`) therefore still does not type-chec\n…(truncated)",
+      "files": [
+        "packages/@react-types/shared/src/selection.d.ts (+11 -10)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 10635,
+      "title": "chore: update oxlint to 1.98.0 and use React Compiler rules",
+      "url": "https://github.com/adobe/react-spectrum/pull/10635",
+      "author": "reidbarber",
+      "mergedAt": "2026-12-21T20:04:19Z",
+      "labels": [
+        "ready for review",
+        "rsp-core"
+      ],
+      "hint": "other",
+      "release": "⏳ 未リリース",
+      "filesTotal": 223
+    },
+    {
+      "number": 10718,
+      "title": "refactor: simplify redundant state across hooks",
+      "url": "https://github.com/adobe/react-spectrum/pull/10718",
+      "author": "reidbarber",
+      "mergedAt": "2026-12-21T20:39:14Z",
+      "labels": [
+        "ready for review",
+        "rsp-core"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "Simplifies state across several hooks, while preserving existing behavior. I was primarily looking to clean up ComboBox, but went ahead and expanded it to other hooks as well.\n\nChanges:\n- Derive Autocomplete’s hasCollection from its collection node.\n- Share ComboBox’s opening logic between open and toggle.\n- Combine useControlledState’s value storage and force render mechanism.\n- Reuse DateField’s existing calendar and hour-cycle metadata.\n- Track cleared server errors by identity instead of a separate boolean.\n- Remove redundant spinning state from useSpinButton.\n\nAlso added various regression tests.\n\n## ✅ Pull Request Checklist:\n\n- [ ] Included link to corresponding [React Spectrum GitHub Issue](https://github.com/adobe/react-spectrum/issues).\n- [ ] Added/updated unit tests and storybook for this change (for new code or code which already has tests).\n- [ ] Filled out test instructions.\n- [ ] Updated documentation (if it already exists for this component).\n- [ ] Looked at the Accessibility Practices for this feature - [Aria Practices](https://www.w3.org/WAI/ARIA/apg/)\n- [ ] I understand every change in this PR and can explain why it's there.\n- [ ] If AI-assisted, I followed our [AI contribution guidance](https://github.com/adobe/react-spectrum/blob/main/CONTRIBUTING.md#ai-assisted-contributions) and pointed my assistant at [AGENTS.md](https://github.com/adobe/react-spectrum/blob/main/AGENTS.md).\n\n## 📝 Test Instructions:\n\nUnit tests should cover, but feel free to smoke test \n…(truncated)",
+      "files": [
+        "packages/react-aria/src/autocomplete/useAutocomplete.ts (+2 -6)",
+        "packages/react-aria/src/spinbutton/useSpinButton.ts (+4 -10)",
+        "packages/react-stately/src/combobox/useComboBoxState.ts (+13 -45)",
+        "packages/react-stately/src/datepicker/useDateFieldState.ts (+5 -9)",
+        "packages/react-stately/src/form/useFormValidationState.ts (+6 -7)",
+        "packages/react-stately/src/utils/useControlledState.ts (+7 -9)",
+        "packages/react-aria-components/test/DateField.test.js (+32 -0)",
+        "packages/react-aria-components/test/Form.test.js (+37 -0)",
+        "packages/react-stately/test/utils/useControlledState.test.tsx (+44 -0)"
+      ],
+      "filesTotal": 9
+    },
+    {
+      "number": 11184,
+      "title": "chore: add SideNavPanelExpandButton props table to docs",
+      "url": "https://github.com/adobe/react-spectrum/pull/11184",
+      "author": "LFDanLu",
+      "mergedAt": "2026-12-22T17:58:04Z",
+      "labels": [
+        "small review",
+        "S2"
+      ],
+      "hint": "other",
+      "release": "⏳ 未リリース",
+      "filesTotal": 1
+    },
+    {
+      "number": 11147,
+      "title": "chore: refresh yarn.lock for cross-spawn, proxy-addr, form-data, vite and other advisories",
+      "url": "https://github.com/adobe/react-spectrum/pull/11147",
+      "author": "sonukapoor",
+      "mergedAt": "2026-12-22T19:30:29Z",
+      "hint": "other",
+      "release": "⏳ 未リリース",
+      "filesTotal": 1
+    },
+    {
+      "number": 11181,
+      "title": "chore: update labeler",
+      "url": "https://github.com/adobe/react-spectrum/pull/11181",
+      "author": "yihuiliao",
+      "mergedAt": "2026-12-22T19:39:29Z",
+      "hint": "other",
+      "release": "⏳ 未リリース",
+      "filesTotal": 3
+    },
+    {
+      "number": 11148,
+      "title": "fix(date): apply ICU's Persian leap year corrections",
+      "url": "https://github.com/adobe/react-spectrum/pull/11148",
+      "author": "Siser-Pratap",
+      "mergedAt": "2026-12-22T20:21:42Z",
+      "labels": [
+        "no testing",
+        "unsigned CLA"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Closes #11048\n\n## Summary\n\n**Intent:** `PersianCalendar` should agree with ICU 77+ and ICU4X, and so with `Intl.DateTimeFormat` and `Temporal`, on which years are leap years. Today, converting 2124-03-20 to the Persian calendar gives Esfand 30, 1502, while ICU gives 1 Farvardin 1503. The library and ICU disagree on 28,548 days between 2124 and 3610.\n\n**Implementation:** The 33-year rule (`mod(25 * year + 11, 33) < 8`) gives the leap day to the wrong year in 78 years between 1502 and 2987 AP. In each of those years Y, the leap day really belongs to Y+1. This adds the same 78-year list that ICU 77+ and ICU4X use and applies it the way ICU4C does:\n\n- `getDaysInMonth`: Y is not leap and Y+1 is leap; every other year uses the 33-year rule.\n- `toJulianDay`: Y+1 starts one day earlier.\n- `fromJulianDay`: the day the 33-year rule calls Esfand 30 of Y becomes 1 Farvardin of Y+1.\n\nY and Y+1 have 731 days either way, so Y+2 starts on the same day as before. Nothing changes before 1502 or after 2988.\n\n## 📝 Test Instructions\n\nThe new tests are in `packages/@internationalized/date/tests/conversion.test.js`:\n\n- The three dates from the issue (2124-03-19, 2124-03-20, 2124-03-21), in both directions, plus 1503-12-30 → 2125-03-20.\n- Esfand has 29 days in 1502 and 30 in 1503.\n- Round trip (`toJulianDay` then `fromJulianDay`) for every day from 1400 to 3000 AP, checking that consecutive dates get consecutive day numbers.\n- Every day from 2000 to 3700 CE matches `Intl.DateTimeFormat('en-u-ca-per\n…(truncated)",
+      "files": [
+        "packages/@internationalized/date/src/calendars/PersianCalendar.ts (+44 -5)",
+        "packages/@internationalized/date/tests/conversion.test.js (+95 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 11182,
+      "title": "fix(storybook): unwrap aliased component symbols for react-docgen-typescript",
+      "url": "https://github.com/adobe/react-spectrum/pull/11182",
+      "author": "reidbarber",
+      "mergedAt": "2026-12-22T20:59:47Z",
+      "labels": [
+        "small review",
+        "S2"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nIn the S2 TagGroup storybook controls, props like `maxRows`, `size`, `isEmphasized`, and `isInvalid` were missing.\n\nAlso adds `width: full` to S2 TagGroup docs example so that it fills the container when maxRows=1.\n\n### Cause\n\nGeneric components wrapped with `(forwardRef as forwardRefType)(function TagGroup<T>(...))` produce an anonymous call-signature type (`typeSymbol.name === '__type'`) rather than `ForwardRefExoticComponent`. In `react-docgen-typescript@2.4.0` (upgraded in #10461), passing the imported alias symbol from `meta.component` causes `Parser.getComponentInfo` to skip `getAliasedSymbol` for `'__type'` and return `null` because `commentSource.valueDeclaration` is missing.\n\n### Fix\n\nUnwrap alias symbols via `checker.getAliasedSymbol(symbol)` in `packages/dev/parcel-transformer-storybook/react-docgen-typescript.ts` before calling `parser.getComponentInfo`. This resolves `meta.component` to its underlying declaration directly (matching the existing comment's intent) and restores docgen extraction for 55 affected story files across S2 (16 component stories including `TagGroup`, `Picker`, `ComboBox`, `DatePicker`, `ActionMenu`, `TreeView`, etc.), `@react-spectrum/ai`, `@adobe/react-spectrum`, and `react-aria-components` without patching `react-docgen-typescript` further.\n\n## 📝 Test Instructions\n\nIn [S2 Storybook](https://reactspectrum.blob.core.windows.net/reactspectrum/c29409ee811a7dcf663c1adb4a0214a6dcefe25f/storybook-s2/index.html?path=/story/taggroup--\n…(truncated)",
+      "files": [
+        "packages/dev/parcel-transformer-storybook/react-docgen-typescript.ts (+3 -0)",
+        "packages/dev/s2-docs/pages/s2/TagGroup.mdx (+4 -1)"
+      ],
+      "filesTotal": 2
+    }
+  ],
+  "errors": []
+}

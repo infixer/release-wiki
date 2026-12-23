@@ -1,0 +1,168 @@
+{
+  "kind": "repo",
+  "repo": "vitest-dev/vitest",
+  "branch": "main",
+  "collectedAt": "2026-12-23T01:28:10Z",
+  "range": {
+    "from": "2026-12-18T11:08:34Z",
+    "to": "2026-12-23T01:28:10Z"
+  },
+  "maxPrs": 60,
+  "latest": {
+    "stable": {
+      "tag": "v5.1.2",
+      "publishedAt": "2026-11-25T11:42:58Z",
+      "url": "https://github.com/vitest-dev/vitest/releases/tag/v5.1.2"
+    },
+    "prerelease": {
+      "tag": "v5.2.0-beta.3",
+      "publishedAt": "2026-12-16T10:16:04Z",
+      "url": "https://github.com/vitest-dev/vitest/releases/tag/v5.2.0-beta.3"
+    }
+  },
+  "releasesInRange": [],
+  "prs": [
+    {
+      "number": 12353,
+      "title": "fix(jsdom): support Blob on jsdom 31.3 (fix #12288)",
+      "url": "https://github.com/vitest-dev/vitest/pull/12353",
+      "author": "anonrig",
+      "mergedAt": "2026-12-21T15:39:30Z",
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Fixes #12288\n\n> Written by an AI agent on behalf of @anonrig, who has reviewed it.\n\njsdom 31.3.0 moved `implForWrapper` from `lib/generated/idl/utils.js` to `lib/generated/idl/webidl2js-api.js`, causing `createBlobImplGetter` to miss all candidate paths and throw in `URL.createObjectURL` / `Request` / `FormData` Blob handling.\n\n- Add `jsdom/lib/generated/idl/webidl2js-api.js` ahead of the older `utils.js` paths in `createBlobImplGetter`, keeping existing fallbacks for older jsdom versions.\n- Update workspace `jsdom` from `^31.0.1` to `^31.3.0` (and update `innerWidth and matchMedia` in `test/unit/test/environments/jsdom.spec.ts` for jsdom 31.1+'s `window.matchMedia`) so the existing Blob tests exercise jsdom 31.3 directly.\n\nVerified locally on macOS arm64 / Node 26.14.0:\n- Confirmed the 4 Blob tests in `test/unit/test/environments/jsdom.spec.ts` fail on `jsdom@31.3.0` without the fix.\n- `pnpm build`, `pnpm typecheck`, `pnpm lint`, `pnpm knip`, `test/environments/jsdom.spec.ts` across `forks`/`threads`/`vmThreads` (78/78), `test-unit` (`threads`, 232/232 files), and `test-workspaces` all pass.",
+      "files": [
+        "examples/lit/package.json (+1 -1)",
+        "examples/projects/package.json (+1 -1)",
+        "packages/vitest/package.json (+1 -1)",
+        "packages/vitest/src/integrations/env/jsdom.ts (+3 -1)",
+        "pnpm-lock.yaml (+53 -26)",
+        "test/unit/test/environments/jsdom.spec.ts (+2 -1)",
+        "test/workspaces/package.json (+1 -1)"
+      ],
+      "filesTotal": 7
+    },
+    {
+      "number": 12346,
+      "title": "feat(reporter): html reporter to embed coverage when `singleFile`",
+      "url": "https://github.com/vitest-dev/vitest/pull/12346",
+      "author": "AriPerkkio",
+      "mergedAt": "2026-12-22T02:32:55Z",
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "- Closes https://github.com/vitest-dev/vitest/issues/10238\n\nFix coverage report in `html` test reporter when `singleFile: true` is used. The final `index.html` contains now coverage too, all embedded in a single file.\n\nLive example at https://ariperkkio.github.io/pages/single-file-test-report",
+      "files": [
+        "packages/ui/client/components/Coverage.vue (+14 -6)",
+        "packages/ui/client/shim.d.ts (+1 -0)",
+        "packages/ui/node/reporter.ts (+28 -3)",
+        "docs/guide/coverage.md (+2 -0)",
+        "docs/guide/ui.md (+18 -2)",
+        "test/ui/fixtures/single-file/basic.test.ts (+2 -0)",
+        "test/ui/fixtures/single-file/sum.ts (+3 -0)",
+        "test/ui/fixtures/single-file/vitest.config.ts (+5 -0)",
+        "test/ui/test/single-file.spec.ts (+16 -0)"
+      ],
+      "filesTotal": 9
+    },
+    {
+      "number": 12271,
+      "title": "fix(reporters): replace flatted in blob and HTML report",
+      "url": "https://github.com/vitest-dev/vitest/pull/12271",
+      "author": "hi-ogawa",
+      "mergedAt": "2026-12-22T05:22:03Z",
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "- part of https://github.com/vitest-dev/vitest/issues/12246\n- part of https://github.com/vitest-dev/vitest/issues/11895\n- artifacts: [format explainer](https://artifacts.hiro18181.workers.dev/_gist/hi-ogawa/5b414414066b85b07eb99d8a726affbd/sparse-refs-explainer.html) and [playground](https://artifacts.hiro18181.workers.dev/_gist/hi-ogawa/5b414414066b85b07eb99d8a726affbd/sparse-refs-playground.html)\n\nThis is the start of the series of PRs to replace `flatted` for Vitest serialization needs:\n\n1. **This PR:** a new serializer replaces flatted in the blob and the HTML report. The blob layout stays the same.\n2. [#12333](https://github.com/vitest-dev/vitest/pull/12333): (refactor only) the blob writes coverage as plain JSON next to the encoded report, so coverage skips the serializer without relying on the coverage object's `toJSON`.\n3. [#12275](https://github.com/vitest-dev/vitest/pull/12275): browser mode and the UI websocket use the same serializer, which removes flatted from the codebase.\n4. [#12328](https://github.com/vitest-dev/vitest/pull/12328): (test only) the serializer's fuzz test uses Vitest's own `random` API instead of fast-check.\n\n### Why\n\nThe blob reporter and the HTML report write their data with flatted, but there are two issues:\n\n- **Slow.** flatted parses several times slower than `JSON.parse`, because it numbers every object and string.\n- **Lossy.** flatted keeps cycles but otherwise loses what JSON loses. In task `meta`, a `Map` or `Set` comes back as `{}`, a \n…(truncated)",
+      "files": [
+        "packages/ui/client/composables/client/static.ts (+3 -3)",
+        "packages/ui/node/reporter.ts (+2 -2)",
+        "packages/utils/src/serialize.ts (+12 -1)",
+        "packages/utils/src/sparse-refs.ts (+471 -0)",
+        "packages/vitest/src/node/reporters/blob.ts (+12 -3)",
+        "pnpm-lock.yaml (+3 -3)",
+        "test/e2e/package.json (+0 -1)",
+        "test/e2e/test/reporters/merge-reports.test.ts (+112 -4)",
+        "test/unit/package.json (+1 -0)",
+        "test/unit/test/sparse-refs-fuzz.test.ts (+352 -0)"
+      ],
+      "filesTotal": 11
+    },
+    {
+      "number": 12374,
+      "title": "fix(random): accept float ranges above Number.MAX_VALUE",
+      "url": "https://github.com/vitest-dev/vitest/pull/12374",
+      "author": "hi-ogawa",
+      "mergedAt": "2026-12-22T08:04:10Z",
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "- related https://github.com/vitest-dev/vitest/pull/12359#discussion_r5003907999\n\n### Why\n\n`random.float(min, max)` throws for the input for large range that `max - min` exceeds `Number.MAX_VALUE` and reaches `Infinity`, such as `float(-Number.MAX_VALUE, Number.MAX_VALUE)`. While this error ensured valid arithmetic for the specific float sampling algorithm, it isn't an intrinsic limitation of random float sampling.\n\n### What\n\n`float()` accepts any finite `min <= max`. The code path for ranges where `max - min` overflows to `Infinity` can be naturally rewritten to avoid it, by rearranging the arithmetic through `max / 2 - min / 2`. The results stay finite and in `[min, max)`, and a smaller index still gives a float nearer to 0, so shrinking works the same way.",
+      "files": [
+        "packages/utils/src/random-source.ts (+16 -9)",
+        "test/unit/test/random-source.test.ts (+69 -5)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 12359,
+      "title": "feat(random): spread floats by magnitude with `edgeCases`",
+      "url": "https://github.com/vitest-dev/vitest/pull/12359",
+      "author": "hi-ogawa",
+      "mergedAt": "2026-12-22T09:08:58Z",
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "- follow-up to https://github.com/vitest-dev/vitest/pull/12374\n- recreated as upstream branch pr from https://github.com/vitest-dev/vitest/pull/12343\n- related https://github.com/vitest-dev/vitest/pull/12328\n\n### Why\n\n`float(min, max, { edgeCases: true })` is uniform apart from its 1 in 16 edge cases, so very large, very small and subnormal floats almost never appear. When vitest-dev/vitest#12328 ported a fast-check property test to `context.random`, uniform floats missed injected bugs above `1e300`, below `1e-300` and between `1e6` and `1e9`, which `fc.double()` caught.\n\n### What\n\nWith `edgeCases: true`, `float` spreads floats by their size in addition to the existing exact edge case values with a 1 / 16 chance. Each interval between two powers of two, such as `[0.5, 1)`, has the same chance.\n\n### Examples\n\nThe following table shows the first eight calls from the same seed, without and with `edgeCases`, on `main` and with this PR. Bold values are edge cases.\n\n| `float(0, 1)` | `float(0, 1, { edgeCases: true })` on `main` | `float(0, 1, { edgeCases: true })` | `float(-Number.MAX_VALUE, Number.MAX_VALUE, { edgeCases: true })` |\n| --- | --- | --- | --- |\n| 0.01903 | 0.02030 | 6.376e-318 | 2.674e-311 |\n| 0.2585 | 0.2757 | 4.951e-64 | 2.769e+184 |\n| 0.6293 | 0.6712 | **0.9999999999999999** | **-9007199254740991** |\n| 0.9858 | **0.9999999999999999** | 1.537e-20 | 5.990e+269 |\n| 0.1824 | 0.1946 | 2.447e-155 | 2.752e+6 |\n| 0.1339 | 0.1428 | 7.279e-181 | -1.693e-44 |\n| 0.4895 | 0.522\n…(truncated)",
+      "files": [
+        "packages/utils/src/random-source.ts (+147 -36)",
+        "docs/api/random.md (+26 -2)",
+        "test/unit/test/random-source.test.ts (+164 -2)",
+        "test/unit/test/shrink.test.ts (+41 -0)"
+      ],
+      "filesTotal": 4
+    },
+    {
+      "number": 12370,
+      "title": "chore: dedupe lockfile",
+      "url": "https://github.com/vitest-dev/vitest/pull/12370",
+      "author": "hi-ogawa",
+      "mergedAt": "2026-12-22T09:09:46Z",
+      "hint": "other",
+      "release": "⏳ 未リリース",
+      "filesTotal": 1
+    },
+    {
+      "number": 12344,
+      "title": "docs: add recipe for generators with `context.random`",
+      "url": "https://github.com/vitest-dev/vitest/pull/12344",
+      "author": "hi-ogawa",
+      "mergedAt": "2026-12-22T10:29:25Z",
+      "hint": "other",
+      "release": "⏳ 未リリース",
+      "filesTotal": 7
+    },
+    {
+      "number": 12268,
+      "title": "fix(spy): keep restoring mocks when one restore throws (fixes #12080)",
+      "url": "https://github.com/vitest-dev/vitest/pull/12268",
+      "author": "aliamanatali",
+      "mergedAt": "2026-12-22T10:34:29Z",
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Fixes #12080\n\n`vi.restoreAllMocks()` stopped restoring the remaining mocks if one of them failed. It also left failed mocks in the restoration list, causing repeated failures.\n\nThe restoration process stopped at the first error instead of continuing with the remaining mocks and cleaning up the list.\n\nI updated the restoration logic to attempt restoring every mock, clean up the list, and report errors afterward. I also ensured errors between test files are handled without preventing subsequent files from running.\n\nTests: two unit tests in `test/unit/test/mocking/vi-spyOn.test.ts`, and one e2e test in `test/e2e/test/mocking.test.ts` (forks + vmThreads) that is the issue's repro. All fail on main and pass with the fix.",
+      "files": [
+        "packages/spy/src/index.ts (+12 -1)",
+        "packages/vitest/src/runtime/moduleRunner/errorCatcher.ts (+24 -20)",
+        "packages/vitest/src/runtime/runBaseTests.ts (+6 -1)",
+        "packages/vitest/src/runtime/runVmTests.ts (+6 -1)",
+        "test/e2e/test/mocking.test.ts (+62 -0)",
+        "test/unit/test/mocking/vi-spyOn.test.ts (+40 -0)"
+      ],
+      "filesTotal": 6
+    }
+  ],
+  "errors": [],
+  "excluded": {
+    "bots": {
+      "renovate[bot]": 3
+    }
+  }
+}
