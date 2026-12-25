@@ -1,0 +1,288 @@
+{
+  "kind": "repo",
+  "repo": "vitest-dev/vitest",
+  "branch": "main",
+  "collectedAt": "2026-12-25T01:25:59Z",
+  "range": {
+    "from": "2026-12-22T15:28:15Z",
+    "to": "2026-12-25T01:25:59Z"
+  },
+  "maxPrs": 60,
+  "latest": {
+    "stable": {
+      "tag": "v5.1.2",
+      "publishedAt": "2026-11-25T11:42:58Z",
+      "url": "https://github.com/vitest-dev/vitest/releases/tag/v5.1.2"
+    },
+    "prerelease": {
+      "tag": "v5.2.0-beta.3",
+      "publishedAt": "2026-12-16T10:16:04Z",
+      "url": "https://github.com/vitest-dev/vitest/releases/tag/v5.2.0-beta.3"
+    }
+  },
+  "releasesInRange": [],
+  "prs": [
+    {
+      "number": 12212,
+      "title": "feat(ui): add TraceView playback mode",
+      "url": "https://github.com/vitest-dev/vitest/pull/12212",
+      "author": "AriPerkkio",
+      "mergedAt": "2026-12-23T02:53:32Z",
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "Adds play-button to trace view that can playback the recorded steps. There's also slider for controlling the speed.\n\nhttps://github.com/user-attachments/assets/60951556-3f81-497f-b9de-64ab875824a2\n\nThis is all highly inspired by @yannbf's \"demo mode\" from https://mealdrop.vercel.app/storybook/?path=/story/userflows-app--demo-mode&globals=viewport.isRotated:!false. 👋",
+      "files": [
+        "packages/ui/client/components/trace/TracePlaybackControls.vue (+51 -0)",
+        "packages/ui/client/components/trace/TracePlaybackCursor.vue (+125 -0)",
+        "packages/ui/client/components/trace/TraceView.vue (+53 -13)",
+        "packages/ui/client/composables/trace-playback.ts (+173 -0)",
+        "packages/utils/src/trace.ts (+3 -0)",
+        "test/ui/fixtures/trace/nested.test.ts (+1 -1)",
+        "test/ui/test/trace.spec.ts (+68 -0)"
+      ],
+      "filesTotal": 7
+    },
+    {
+      "number": 12379,
+      "title": "feat: fail when no test matches name pattern",
+      "url": "https://github.com/vitest-dev/vitest/pull/12379",
+      "author": "sheremet-va",
+      "mergedAt": "2026-12-23T14:54:12Z",
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "`vitest -t \"some name\"` exits with code 0 and only reports skipped tests when nothing matches the pattern. This is easy to miss, especially for AI agents.\n\nVitest now exits with code 1 and suggests similar test names:\n\n```\nNo tests matched the name pattern /adds nubmers/ (5 tests in 2 files), exiting with code 1\n\nDid you mean:\n  math > adds numbers\n```\n\n`--passWithNoTests` keeps the old exit code. Watch mode and `--shard` only print the message, because with `--shard` the matching test can be in another shard.\n\nNote that running `-t` in every package of a monorepo now fails in packages without a matching test, unless `--passWithNoTests` is set.\n\nFixes #11692. The `t` filter in watch mode now matches the full test name, including `describe` blocks, and selecting a result runs only that test.",
+      "files": [
+        "packages/vitest/src/node/core.ts (+5 -3)",
+        "packages/vitest/src/node/logger.ts (+34 -0)",
+        "packages/vitest/src/node/reporters/base.ts (+7 -3)",
+        "packages/vitest/src/node/reporters/json.ts (+9 -3)",
+        "packages/vitest/src/node/similar-names.ts (+92 -0)",
+        "packages/vitest/src/node/stdin.ts (+28 -32)",
+        "packages/vitest/src/node/test-run.ts (+47 -4)",
+        "docs/config/passwithnotests.md (+1 -1)",
+        "docs/config/testnamepattern.md (+2 -0)",
+        "docs/guide/filtering.md (+2 -0)"
+      ],
+      "filesTotal": 13
+    },
+    {
+      "number": 12383,
+      "title": "feat: suggest `preParse` after slow filtered runs",
+      "url": "https://github.com/vitest-dev/vitest/pull/12383",
+      "author": "sheremet-va",
+      "mergedAt": "2026-12-23T14:54:54Z",
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "`-t`, `--tags-filter` and `.only` are applied per file, so Vitest still runs every test file to find the matching tests. `--preParse` avoids that, but it's easy to miss.\n\nThis prints a hint after the summary when `preParse` would make the run noticeably faster:\n\n```\nPre-parse  38 of 40 test files have no tests matching -t\n           ~4.20s faster with --preParse — skips these files without running them\n           learn more: https://vitest.dev/config/preparse\n```\n\nIn watch mode it's printed only after the initial run, because `preParse` doesn't affect reruns.\n\nThe hint can be disabled with `experimental.diagnostics.preParse: false`. It's also not printed if `preParse` is set explicitly.",
+      "files": [
+        "packages/vitest/src/node/cli/cli-config.ts (+4 -0)",
+        "packages/vitest/src/node/config/resolveConfig.ts (+12 -1)",
+        "packages/vitest/src/node/reporters/base.ts (+62 -1)",
+        "packages/vitest/src/node/types/config.ts (+6 -0)",
+        "docs/config/experimental.md (+21 -0)",
+        "docs/guide/cli-generated.md (+7 -0)",
+        "test/e2e/test/reporters/pre-parse-hint.test.ts (+122 -0)"
+      ],
+      "filesTotal": 7
+    },
+    {
+      "number": 12384,
+      "title": "fix(cli): handle kebab-case and unknown options (fix #11864, #9056)",
+      "url": "https://github.com/vitest-dev/vitest/pull/12384",
+      "author": "sheremet-va",
+      "mergedAt": "2026-12-23T14:55:25Z",
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Fixes #11864\nFixes #9056\n\n`cac` only knew the camelCase names of boolean flags, so `--since-last-run src/a.test.ts` used the file filter as the value of the flag. `--last-failed`, `--pass-with-no-tests` and other boolean flags had the same problem.\n\nNested options ignored kebab-case completely: `--expect.require-assertions` did nothing. Both spellings work now.\n\nUnknown nested options throw an error instead of being ignored, so a command with a typo like `--coverage.thresholds.line=80` will start failing. `--outputFile.<reporter>` still accepts any name.\n\nThanks to @abhaymettu for finding the `cac` cause in #11864.",
+      "files": [
+        "packages/vitest/src/node/cli/cac.ts (+41 -0)",
+        "packages/vitest/src/node/cli/cli-config.ts (+3 -0)",
+        "patches/cac@6.7.14.patch (+84 -9)",
+        "pnpm-lock.yaml (+6 -6)",
+        "test/unit/test/cli-test.test.ts (+71 -0)"
+      ],
+      "filesTotal": 5
+    },
+    {
+      "number": 12382,
+      "title": "fix: run `skipIf`/`runIf` with `preParse` (fix #12235)",
+      "url": "https://github.com/vitest-dev/vitest/pull/12382",
+      "author": "sheremet-va",
+      "mergedAt": "2026-12-23T14:55:54Z",
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Fixes #12235\n\nWith `preParse`, `skipIf` and `runIf` were always parsed as skipped, so a file that only had conditional tests never ran. They are now parsed as runnable, and the condition is evaluated when the file runs.\n\nThis also changes `vitest list`, which parses files statically by default: it now includes `skipIf`/`runIf` tests, even if the condition would skip them at runtime.",
+      "files": [
+        "packages/vitest/src/node/ast-collect.ts (+2 -1)",
+        "packages/vitest/src/node/testCalls.ts (+10 -1)",
+        "docs/config/preparse.md (+2 -0)",
+        "test/e2e/test/pre-parse.test.ts (+87 -0)",
+        "test/e2e/test/static-collect.test.ts (+8 -8)"
+      ],
+      "filesTotal": 5
+    },
+    {
+      "number": 12386,
+      "title": "docs: remove unused public assets",
+      "url": "https://github.com/vitest-dev/vitest/pull/12386",
+      "author": "sheremet-va",
+      "mergedAt": "2026-12-23T14:56:25Z",
+      "hint": "other",
+      "release": "⏳ 未リリース",
+      "filesTotal": 10
+    },
+    {
+      "number": 12377,
+      "title": "feat: promote `importDurations` out of experimental",
+      "url": "https://github.com/vitest-dev/vitest/pull/12377",
+      "author": "sheremet-va",
+      "mergedAt": "2026-12-23T15:03:14Z",
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "`importDurations` was declared stable in Vitest 5, but it was never moved out of `experimental`. It is now a top-level option, and `experimental.importDurations` is deprecated.\n\n`vitest.experimental_getSourceModuleDiagnostic` is also stable now as `vitest.getSourceModuleDiagnostic`. The old name is deprecated.\n\nAlso makes the e2e tests pass when they are run by an AI agent.",
+      "files": [
+        "packages/ui/client/composables/module-graph.ts (+1 -1)",
+        "packages/vitest/src/api/setup.ts (+1 -4)",
+        "packages/vitest/src/node/cli/cli-config.ts (+54 -46)",
+        "packages/vitest/src/node/config/resolveConfig.ts (+24 -13)",
+        "packages/vitest/src/node/config/serializeConfig.ts (+1 -1)",
+        "packages/vitest/src/node/core.ts (+14 -2)",
+        "packages/vitest/src/node/projects/resolveProjects.ts (+1 -0)",
+        "packages/vitest/src/node/reporters/base.ts (+5 -5)",
+        "packages/vitest/src/node/types/config.ts (+57 -50)",
+        "packages/vitest/src/runtime/config.ts (+9 -9)"
+      ],
+      "filesTotal": 25
+    },
+    {
+      "number": 12375,
+      "title": "feat: support scoped environment packages",
+      "url": "https://github.com/vitest-dev/vitest/pull/12375",
+      "author": "sheremet-va",
+      "mergedAt": "2026-12-23T15:06:43Z",
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "`environment: '@scope/name'` now loads that package as is, instead of looking for `vitest-environment-@scope/name`. It also works in `@vitest-environment` comments.\n\nThis also fixes environment packages not being found in the project's `node_modules` with `viteModuleRunner: false`.",
+      "files": [
+        "packages/vitest/src/integrations/env/loader.ts (+3 -2)",
+        "packages/vitest/src/node/affected-modules.ts (+2 -1)",
+        "packages/vitest/src/node/cli/cli-api.ts (+2 -1)",
+        "packages/vitest/src/node/types/config.ts (+2 -1)",
+        "packages/vitest/src/runtime/workers/vm.ts (+2 -1)",
+        "packages/vitest/src/utils/environments.ts (+4 -0)",
+        "packages/vitest/src/utils/test-helpers.ts (+1 -1)",
+        "docs/config/environment.md (+2 -2)",
+        "docs/guide/environment.md (+1 -1)",
+        "test/e2e/test/run-custom-env.test.ts (+77 -2)"
+      ],
+      "filesTotal": 10
+    },
+    {
+      "number": 12366,
+      "title": "fix(experimental): keep trace steps in their own attempt",
+      "url": "https://github.com/vitest-dev/vitest/pull/12366",
+      "author": "hi-ogawa",
+      "mergedAt": "2026-12-23T15:11:04Z",
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "- closes https://github.com/vitest-dev/vitest/issues/12372\n- follow-up to https://github.com/vitest-dev/vitest/pull/11753\n\n### Why\n\nThe test's asynchronous logic keeps running even after timeout and it's trace step recording can leak into later retry/repeat attempts due to how the global state is managed.\n\nThe bug was observed when testing out trace timeline on [cloudflare/workers-sdk](https://github.com/cloudflare/workers-sdk), which sets [`retry: 1`](vitest.shared.ts#L21) for every test. In [`artifacts-local.spec.ts`](packages/vite-plugin-cloudflare/src/__tests__/artifacts-local.spec.ts), with step marks from #12364 added locally, a failed step from the timed-out first attempt showed up nested under one of the retry's own steps.\n\n### What\n\n- Each attempt runs in its own async context, and a trace step is recorded only in the attempt and dropped recording if the step happens after timeout.\n- Node 22 has no async context, so leftover steps still leak there, into the retry as well as into the next test.\n\n_Example_\n\n```ts\nlet attempt = 0\ntest('fail', { retry: 1, timeout: 200 }, async () => {\n  attempt++\n  if (attempt === 1) {\n    // 1st attempt times out but try to record trace steps\n    await sleep(250)\n    await vi.waitFor(() => {}, { message: 'attempt 1' })\n    return\n  }\n  await vi.waitFor(() => { throw new Error('fail') }, { timeout: 150, message: 'attempt 2' })\n})\n```\n\nBefore, the first attempt's `vi.waitFor` shows up nested under the retry's:\n\n```\nTrace (retry 1):\n  step\n…(truncated)",
+      "files": [
+        "packages/vitest/src/runtime/runner/run.ts (+18 -2)",
+        "packages/vitest/src/runtime/runner/test-state.ts (+3 -1)",
+        "packages/vitest/src/runtime/trace-timeline.ts (+13 -3)",
+        "test/e2e/test/trace-timeline.test.ts (+55 -0)"
+      ],
+      "filesTotal": 4
+    },
+    {
+      "number": 12378,
+      "title": "fix(cli): reject non-json paths in list --json",
+      "url": "https://github.com/vitest-dev/vitest/pull/12378",
+      "author": "sheremet-va",
+      "mergedAt": "2026-12-23T15:11:58Z",
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "`vitest list --json example.test.ts` treats the test file as the output path and silently overwrites it with JSON.\n\n`--json` now throws if the path doesn't end with `.json` and suggests `vitest list example.test.ts --json`. Vitest also prints `JSON written to <path>` to stderr when it saves the file, and `--json=true` prints to stdout instead of creating a file named `true`.\n\nNote that paths with other extensions, like `--json=out.txt`, are now an error.",
+      "files": [
+        "packages/vitest/src/node/cli/cac.ts (+3 -1)",
+        "packages/vitest/src/node/cli/cli-api.ts (+20 -6)",
+        "packages/vitest/src/node/cli/cli-config.ts (+3 -2)",
+        "docs/guide/cli.md (+6 -0)",
+        "test/e2e/test/list.test.ts (+54 -3)"
+      ],
+      "filesTotal": 5
+    },
+    {
+      "number": 12385,
+      "title": "fix: don't record virtual modules as files",
+      "url": "https://github.com/vitest-dev/vitest/pull/12385",
+      "author": "sheremet-va",
+      "mergedAt": "2026-12-23T15:12:58Z",
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Fixes #12367\n\nVirtual modules with an absolute id, like `/@vite/client`, were recorded as test file dependencies. They don't exist on disk, so `--sinceLastRun` treated them as deleted and always reran the tests that import them.\n\nNow a path is added to the recorded dependencies only if the file exists. The cache version is bumped to drop the old records, so the first run after the update runs every test.",
+      "files": [
+        "packages/vitest/src/node/cache/dependencies.ts (+10 -5)",
+        "test/e2e/test/vcs-mtime.test.ts (+39 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 12381,
+      "title": "fix: hide internal frames in unhandled errors",
+      "url": "https://github.com/vitest-dev/vitest/pull/12381",
+      "author": "sheremet-va",
+      "mergedAt": "2026-12-23T15:23:43Z",
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Unhandled errors were always printed with the full stack, so Vitest and Node.js frames were shown next to the user's code. They are now filtered the same way as in test errors.\n\nIf the stack has only internal frames, it is still printed in full. The same applies to startup, restart and typecheck source errors, because they use the same `fullStack` option.",
+      "files": [
+        "packages/vitest/src/node/printError.ts (+29 -23)",
+        "test/e2e/test/unhandled-rejections.test.ts (+166 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 12380,
+      "title": "feat: explain why `related` finds no tests",
+      "url": "https://github.com/vitest-dev/vitest/pull/12380",
+      "author": "sheremet-va",
+      "mergedAt": "2026-12-23T15:44:14Z",
+      "hint": "feature",
+      "release": "⏳ 未リリース",
+      "body": "`vitest related src/unused.ts --run` only said that no affected test files were found, so an unused file and a mistyped path looked the same. Now it prints the reason:\n\n```\nNo affected test files found, exiting with code 0\n\nNone of the 2 test files depend on src/unused.ts, directly or through other modules.\nFiles that do not exist: src/missing.ts\n```\n\nThe exit code and the `--changed` output stay the same.",
+      "files": [
+        "packages/vitest/src/node/logger.ts (+37 -0)",
+        "test/e2e/test/recorded-deps.test.ts (+2 -0)",
+        "test/e2e/test/related-deps.test.ts (+57 -0)"
+      ],
+      "filesTotal": 3
+    },
+    {
+      "number": 12395,
+      "title": "test: fix flaky order in snapshot review test",
+      "url": "https://github.com/vitest-dev/vitest/pull/12395",
+      "author": "sheremet-va",
+      "mergedAt": "2026-12-23T15:44:24Z",
+      "hint": "other",
+      "release": "⏳ 未リリース",
+      "filesTotal": 1
+    },
+    {
+      "number": 12396,
+      "title": "fix: import virtual modules with `/` ids on Windows",
+      "url": "https://github.com/vitest-dev/vitest/pull/12396",
+      "author": "sheremet-va",
+      "mergedAt": "2026-12-23T15:44:39Z",
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "On Windows, importing a virtual module with an id like `/@virtual` failed with `ERR_INVALID_ARG_VALUE`. Its URL is `file:///@virtual`, and Node.js doesn't accept file URLs without a drive letter in `createRequire`.\n\nThe module now loads, and calling `require()` inside it throws the same error as in `data:` modules.\n\nThis also fixes the `vcs-mtime.test.ts` failure in the Windows CI job on `main`.",
+      "files": [
+        "packages/vitest/src/runtime/moduleRunner/moduleEvaluator.ts (+3 -1)",
+        "test/e2e/test/virtual-modules.test.ts (+39 -0)"
+      ],
+      "filesTotal": 2
+    }
+  ],
+  "errors": []
+}

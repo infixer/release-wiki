@@ -1,0 +1,88 @@
+{
+  "kind": "repo",
+  "repo": "react/react",
+  "branch": "main",
+  "collectedAt": "2026-12-25T01:25:59Z",
+  "range": {
+    "from": "2026-12-21T21:27:05Z",
+    "to": "2026-12-25T01:25:59Z"
+  },
+  "maxPrs": 60,
+  "latest": {
+    "stable": {
+      "tag": "v19.3.1",
+      "publishedAt": "2026-10-14T17:06:15Z",
+      "url": "https://github.com/react/react/releases/tag/v19.3.1"
+    },
+    "prerelease": null
+  },
+  "releasesInRange": [],
+  "prs": [
+    {
+      "number": 38904,
+      "title": "Pin GitHub Actions and default to Node 26",
+      "url": "https://github.com/react/react/pull/38904",
+      "author": "cpojer",
+      "mergedAt": "2026-12-23T15:55:18Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nThis PR upgrades the GitHub Actions used by React and pins external actions to full commit SHAs. It also moves local development and the main CI matrix from Node 24 to Node 26. The repo still uses Yarn Classic and the existing lockfiles. The pnpm migration is in [the last PR in the stack](https://github.com/cpojer/react/pull/4).\n\n- Keep the Node 20 jobs. On Node 22 and 24, run all Fizz and Flight suites and three DOM regression suites on PRs (currently 47 suites). Exercise stable and experimental React in both development and production. Main and release pushes run the full experimental suite. Manual runs exercise the full suite on both channels.\n- Restore cached dependencies in the background while downloading build artifacts and setting up Node. Wait for the restore before reading its cache-hit output. This keeps the work parallel and avoids a startup race we saw when the runner rewrote the event file while `download-artifact` was reading it.\n- Use `.nvmrc` for both DevTools CDT MCP and runtime publishing. DevTools reuses the runtime `node_modules` cache. The runtime release job keeps its own cache for `scripts/release`. Both install only on a cache miss.\n- Limit the Yarn Classic install concurrency workaround to compiler installs after an `ETXTBSY` failure on Linux.\n- Bind `__DEV__` in the server integration test environment. At the stack limit, a lookup through Jest’s global proxy can throw a ReferenceError and prevent Fizz from recognizing the stack overflow.\n…(truncated)",
+      "files": [
+        ".nvmrc (+1 -1)",
+        "scripts/jest/ReactDOMServerIntegrationEnvironment.js (+10 -0)",
+        ".github/workflows/compiler_discord_notify.yml (+2 -2)",
+        ".github/workflows/compiler_playground.yml (+5 -5)",
+        ".github/workflows/compiler_prereleases.yml (+3 -4)",
+        ".github/workflows/compiler_prereleases_manual.yml (+1 -1)",
+        ".github/workflows/compiler_prereleases_nightly.yml (+1 -1)",
+        ".github/workflows/compiler_rust.yml (+7 -5)",
+        ".github/workflows/compiler_rust_publish.yml (+5 -3)",
+        ".github/workflows/compiler_rust_version.yml (+5 -3)"
+      ],
+      "filesTotal": 32
+    },
+    {
+      "number": 38914,
+      "title": "[DOM] Remove the IE11 and Edge workaround in inputValueTracking",
+      "url": "https://github.com/react/react/pull/38914",
+      "author": "cpojer",
+      "mergedAt": "2026-12-23T23:36:45Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nThis PR removes an IE11 workaround.\n\nReact started calling `Object.defineProperty` twice in a row on the same input in #11870 because rendering an input into a separate window using a portal threw in IE11 and Edge 14/15. Setting `enumerable` in a second call worked around [the bug](https://github.com/react/react/issues/11768). We can pass `enumerable` along with the getter and setter again.\n\nAdapted from [@sebmck's change](https://github.com/sebmck/react/commit/5dc00387c9).\n\n## How did you test this change?\n\nMy agent tested the separate-window case in Chromium and WebKit with a text input, a checkbox and a textarea in the same window, an iframe and a popup. It checked the property descriptors and verified that a browser value change fires `onChange` once and assigning `.value` directly doesn't fire it.\n\nThe input, textarea, change event and server interaction tests passed.",
+      "files": [
+        "packages/react-dom-bindings/src/client/inputValueTracking.js (+1 -8)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 38916,
+      "title": "[DOM] Remove the IE9 fallback to event.srcElement",
+      "url": "https://github.com/react/react/pull/38916",
+      "author": "cpojer",
+      "mergedAt": "2026-12-24T05:17:01Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nReact brought back the fallback to `event.srcElement` in #12976 after [a report about number inputs in IE9](https://github.com/react/react/issues/12506). In some cases React ended up with `window` as the target of a change event. React dropped support for IE in React 18 so we can remove that workaround now.\n\nThe change still falls back to `window` for events without a target and handle SVG `<use>` elements and text nodes the same way.\n\nAdapted from [@sebmck's change](https://github.com/sebmck/react/commit/5dc00387c9).\n\n## How did you test this change?\n\nMy agent verified in Chromium and WebKit that `onChange` receives the number input as its target, a click on a text node resolves to its parent and a click on an SVG `<use>` element still targets the element.\n\nThe event listener, propagation, synthetic event and enter/leave tests passed.",
+      "files": [
+        "packages/react-dom-bindings/src/events/getEventTarget.js (+1 -3)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 38915,
+      "title": "[DOM] Use Node.contains when restoring focus",
+      "url": "https://github.com/react/react/pull/38915",
+      "author": "cpojer",
+      "mergedAt": "2026-12-24T05:18:57Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nReact [added `containsNode` in 2013](https://github.com/react/react/commit/e66287f92e) to check whether one DOM node contained another. It handled text nodes separately and fell back to `compareDocumentPosition` in browsers that didn't support `contains`. React [inlined the helper in 2018](https://github.com/react/react/pull/13046) when removing the dependency on `fbjs`.\n\nThere's only one call site left. Before we restore focus after a commit, we check whether the previously focused element is still in its document. Both nodes are elements and every browser React supports already takes the native `contains` path. We can delete the helper and call `documentElement.contains(node)` directly.\n\n**Why not use `node.isConnected`?** Agent says: *An element in a shadow tree can be connected without being contained by `documentElement`. We also still handle documents without a root element.*\n\nAdapted from [@sebmck's change](https://github.com/sebmck/react/commit/5dc00387c9).\n\n## How did you test this change?\n\nMy agent focused an input, selected part of its value and moved it by reordering its siblings. In Chromium and WebKit, it restored focus and the same selection, both in the top-level document and in an iframe. When the input was removed, it didn't call `focus()` on it.\n\nThe selection, input and textarea tests passed.\n\nThere is also an existing playwright test for this which I ran locally.",
+      "files": [
+        "packages/react-dom-bindings/src/client/ReactInputSelection.js (+4 -25)"
+      ],
+      "filesTotal": 1
+    }
+  ],
+  "errors": []
+}

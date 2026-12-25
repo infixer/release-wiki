@@ -1,0 +1,421 @@
+{
+  "kind": "repo",
+  "repo": "vuejs/core",
+  "branch": "main",
+  "collectedAt": "2026-12-25T01:25:59Z",
+  "range": {
+    "from": "2026-12-21T23:47:48Z",
+    "to": "2026-12-25T01:25:59Z"
+  },
+  "maxPrs": 60,
+  "latest": {
+    "stable": {
+      "tag": "v3.5.48",
+      "publishedAt": "2026-12-18T06:44:31Z",
+      "url": "https://github.com/vuejs/core/releases/tag/v3.5.48"
+    },
+    "prerelease": {
+      "tag": "v3.6.0-rc.20",
+      "publishedAt": "2026-12-18T08:34:19Z",
+      "url": "https://github.com/vuejs/core/releases/tag/v3.6.0-rc.20"
+    }
+  },
+  "releasesInRange": [],
+  "prs": [
+    {
+      "number": 16796,
+      "title": "fix(reactivity): support hasOwnProperty on null-prototype objects",
+      "url": "https://github.com/vuejs/core/pull/16796",
+      "author": "batuhan-demir",
+      "mergedAt": "2026-12-23T12:49:38Z",
+      "labels": [
+        "scope: reactivity",
+        ":cake: p2-nice-to-have"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "fixes #16795\n\nthe `hasOwnProperty` instrumentation in `baseHandlers.ts` called `obj.hasOwnProperty(key)` on the raw target. objects made with `Object.create(null)` don't have that method, so it threw `TypeError: obj.hasOwnProperty is not a function`.\n\n```js\nimport { reactive } from 'vue'\n\nconst state = reactive(Object.create(null))\nstate.foo = 1\nstate.hasOwnProperty('foo') // throws\n```\n\nit now uses `hasOwn` from `@vue/shared`, which calls `Object.prototype.hasOwnProperty`, so it works on any target and still tracks the key. added a test in `reactive.spec.ts` next to the other `hasOwnProperty` edge cases.\n\none side effect: if a target defines its own `hasOwnProperty` method, the reactive proxy no longer calls that method and uses the built-in check instead.\n\n## Summary by CodeRabbit\n\n* **Bug Fixes**\n  * Fixed `hasOwnProperty` checks on reactive objects with null prototypes, including updates after properties are added or deleted.",
+      "files": [
+        "packages/reactivity/src/baseHandlers.ts (+1 -1)",
+        "packages/reactivity/__tests__/reactive.spec.ts (+13 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 16806,
+      "title": "perf(runtime-core): fast-path vnode ref normalization and align cloneVNode shape",
+      "url": "https://github.com/vuejs/core/pull/16806",
+      "author": "Kingwl",
+      "mergedAt": "2026-12-24T01:09:52Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "### Summary\n\nTwo small V8 hot-path optimizations in `packages/runtime-core/src/vnode.ts` (1 source file, `+63 B` min / `+6 B` gzip / `-43 B` brotli on `vue.global.prod.js`):\n\n1. **Skip `normalizeRef` when `props.ref == null` in `createBaseVNode` (`ref-only`)**:\n   - Previously `normalizeRef({ ref, ref_key, ref_for })` eagerly destructured `ref_key` and `ref_for` from megamorphic `props` objects on every VNode with props (~99.5% have no `ref`), causing two unnecessary megamorphic property lookups and a `typeof` check on every element/component VNode creation.\n   - Checking `props && props.ref != null ? normalizeRef(props) : null` in `createBaseVNode` and reading `props.ref_key` / `props.ref_for` lazily inside `normalizeRef` avoids those lookups on the common path while preserving `ref: 0` / `ref: ''` and `cloneVNode` ref merging.\n\n2. **Align `cloneVNode` shape with `createBaseVNode` (`clone-only`)**:\n   - `cloneVNode` previously constructed a 30-property object literal whose keys diverged from `createBaseVNode`'s 27-property literal starting at slot 10 (`component`, `suspense`, `dirs`, `transition`, `el`, `anchor`, `target`, `shapeFlag`, `patchFlag`, `dynamicChildren`, `ctx` were all at different offsets) and unconditionally defined `placeholder`, `ce`, and `cacheIndex`.\n   - Emitting the same 27 keys in identical order and conditionally attaching `placeholder`, `ce`, and `cacheIndex` when present lets V8 share the exact same hidden class (`%HaveSameMap === true`), keeping ren\n…(truncated)",
+      "files": [
+        "packages/runtime-core/src/vnode.ts (+37 -31)",
+        "packages/runtime-core/__tests__/vnode.spec.ts (+13 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 16807,
+      "title": "perf(reactivity): guard isMap check in trigger behind dep lookup",
+      "url": "https://github.com/vuejs/core/pull/16807",
+      "author": "Kingwl",
+      "mergedAt": "2026-12-24T01:10:27Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "### Summary\n\nAvoid unnecessary `isMap(target)` (`Object.prototype.toString.call(target) === '[object Map]'`) calls in `trigger()` (`packages/reactivity/src/dep.ts`, `+11/-6` lines, `+1 B` gzip on `vue.global.prod.js`):\n\n- On `TriggerOpTypes.SET`, `trigger()` previously called `isMap(target)` unconditionally on every write to a tracked reactive target—including arrays (`targetIsArray` was already computed right above) and objects/maps that have no `ITERATE_KEY` subscriber.\n- On `TriggerOpTypes.ADD` / `TriggerOpTypes.DELETE`, `isMap(target)` was likewise called unconditionally even when `depsMap` has no `MAP_KEY_ITERATE_KEY` subscriber.\n- Checking `!targetIsArray` (for `SET`) and looking up `depsMap.get(ITERATE_KEY)` / `depsMap.get(MAP_KEY_ITERATE_KEY)` before calling `isMap(target)` skips `Object.prototype.toString.call(target)` (which on `Map` performs a `Symbol.toStringTag` prototype lookup and string formatting in V8) whenever no iteration dep is registered, while preserving identical cross-realm `isMap` semantics when one is present.\n\n### Benchmarks\n\n#### 1. Official `vitest bench` (`packages/reactivity/__benchmarks__/reactiveMap.bench.ts`, compiled `reactivity.esm-browser.prod.js`, Node 24.17.0)\n\n| Benchmark | `main` (`hz`) | This PR (`hz`) | Change |\n| --- | ---: | ---: | ---: |\n| `write reactive map, don't read 1000 computeds (invoked)` | `3,379,736` (`±0.33%`) | **`4,572,593`** (`±0.07%`) | **+35.3%** |\n| `write reactive map, don't read computed (invoked)` | `3,487,641\n…(truncated)",
+      "files": [
+        "packages/reactivity/src/dep.ts (+11 -6)"
+      ],
+      "filesTotal": 1
+    },
+    {
+      "number": 16808,
+      "title": "perf(runtime-dom): avoid unnecessary el.tagName reads and regex in style/prop patching",
+      "url": "https://github.com/vuejs/core/pull/16808",
+      "author": "Kingwl",
+      "mergedAt": "2026-12-24T01:10:59Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "### Summary\n\nAvoid unnecessary JS ↔ DOM `el.tagName` reads and RegExp executions on hot prop/style patching paths in `packages/runtime-dom` (`3 files`, `min +24 B` / **`gzip -1 B`** on `vue.global.prod.js`):\n\n1. **Avoid redundant `el.tagName` DOM getter crossings (`A_tag`)**:\n   - `packages/runtime-dom/src/patchProp.ts`: check `key === 'value' || key === 'checked' || key === 'selected'` *before* `!el.tagName.includes('-')`, skipping `el.tagName` + string scan on every non-form DOM prop (`id`, `href`, `title`, `disabled`, `tabIndex`, `src`, etc.).\n   - `packages/runtime-dom/src/modules/props.ts`: move `const tag = el.tagName` inside `if (key === 'value')` (using `el.tagName.toLowerCase()` in the `__DEV__` `catch` warning), eliminating a second unconditional `el.tagName` read on every non-`value` DOM prop (reducing non-form DOM prop `el.tagName` reads from 2 → 0).\n   - `packages/runtime-dom/src/modules/style.ts`: check `(key === 'width' || key === 'height') && prev === next && isString(next)` *before* `el.tagName === 'TEXTAREA'` in `shouldPreserveTextareaResizeStyle`, avoiding one `el.tagName` read per style property on every dynamic `:style` object update.\n\n2. **Avoid `importantRE.test(val)` on every `setStyle` call (`B_imp`)**:\n   - `packages/runtime-dom/src/modules/style.ts`: replace `importantRE.test(val)` with `const isImportant = isString(val) && val.endsWith('!important')`, keeping `val.replace(importantRE, '')` only when `!important` is actually present. Since `importan\n…(truncated)",
+      "files": [
+        "packages/runtime-dom/src/modules/props.ts (+3 -4)",
+        "packages/runtime-dom/src/modules/style.ts (+5 -4)",
+        "packages/runtime-dom/src/patchProp.ts (+2 -2)"
+      ],
+      "filesTotal": 3
+    },
+    {
+      "number": 16809,
+      "title": "perf(shared): avoid trailing space concatenation and trim slicing in normalizeClass",
+      "url": "https://github.com/vuejs/core/pull/16809",
+      "author": "Kingwl",
+      "mergedAt": "2026-12-24T01:11:29Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "### Summary\n\nAvoid redundant trailing-space string concatenation and `.trim()` slicing in `normalizeClass` (`packages/shared/src/normalizeProp.ts`, `+8/-7` lines, **`-56 B` brotli** on `vue.global.prod.js`):\n\n- Previously `normalizeClass` appended a trailing `' '` to every class in both array and object loops (`res += normalized + ' '` / `res += name + ' '`) and unconditionally called `res.trim()` at the end.\n- For common `:class` bindings such as `class=\"row\" :class=\"{ danger: selected }\"` (which compiles to `normalizeClass(['row', { danger: selected }])`) or `:class=\"{ active: isActive }\"`, this allocated an extra trailing-space string and then sliced it back off on every render/update.\n- Joining with a leading space only when `res` is non-empty (`res = res ? res + ' ' + item : item`), returning `value.trim()` directly for strings, skipping the outer `.trim()` on arrays (whose elements are already normalized), and preserving `.trim()` on object results keeps behavior 100% identical (including keys with surrounding or whitespace-only spaces) while eliminating redundant string allocations and ConsString flattening.\n\n### Benchmarks\n\nMeasured against compiled production bundles (`vue.esm-browser.prod.js` / `vue.global.prod.js`, `n = 9` Latin-square fresh-process / fresh-browser-context medians `[IQR p25–p75]`, Node 24.17.0 & Headless Chromium via Playwright, Linux x64):\n\n| Scenario | `main` | This PR | Change |\n| --- | ---: | ---: | ---: |\n| `normalizeClass` mixed workload (`50\n…(truncated)",
+      "files": [
+        "packages/shared/src/normalizeProp.ts (+5 -4)",
+        "packages/shared/__tests__/normalizeProp.spec.ts (+5 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 16810,
+      "title": "perf(server-renderer): flatten single-string sync child buffers in createBuffer",
+      "url": "https://github.com/vuejs/core/pull/16810",
+      "author": "Kingwl",
+      "mergedAt": "2026-12-24T01:11:56Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "### Summary\n\nFlatten synchronous single-string child `SSRBuffer`s and avoid redundant `isPromise` checks in `createBuffer()` (`packages/server-renderer/src/render.ts`, `+9/-2` lines, **0 B browser bundle impact**):\n\n1. **Flatten single-string (and drop empty) synchronous child buffers**:\n   - Most synchronous child SSR components return a 1-element string buffer (e.g. `['<span>...</span>']`). Previously pushing that array broke `appendable = false` and left a nested tree of 1-element arrays for `unrollBufferSync` to recursively traverse.\n   - Unwrapping single-string sync child buffers (`item = item[0]`) before the existing append/push path collapses an entire synchronous component subtree into a single flat string buffer without duplicating any append logic, while dropping empty sync child buffers (`!item.length`).\n2. **Avoid `isPromise(item)` on strings and arrays**:\n   - Checking `!isStringItem && (isArray(item) ? item.hasAsync : isPromise(item))` skips the `arr.then` prototype-chain lookup on synchronous child buffer arrays and non-appendable string pushes, while keeping async `Promise`s and `hasAsync` child buffers intact.\n\n### Benchmarks\n\n#### 1. Official `vitest bench` (`packages/server-renderer/__tests__/`, Node 24.17.0, Linux x64)\n\n| Benchmark | `main` (`hz`) | This PR (`hz`) | Change |\n| --- | ---: | ---: | ---: |\n| `unrollBuffer > sync` | `3,601,170` (`±0.15%`) | **`11,799,313`** (`±0.09%`) | **3.28× (+227.7%)** |\n| `createBuffer > string with nested` | `268,680` (\n…(truncated)",
+      "files": [
+        "packages/server-renderer/src/render.ts (+9 -2)",
+        "packages/server-renderer/__tests__/render.spec.ts (+40 -1)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 16757,
+      "title": "fix(jsx-runtime): preserve spread keys in jsxDEV",
+      "url": "https://github.com/vuejs/core/pull/16757",
+      "author": "booowoo",
+      "mergedAt": "2026-12-24T01:55:37Z",
+      "labels": [
+        "ready to merge"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "### Problem\n\nWhen using the automatic JSX runtime, `jsxDEV` overwrites keys provided via spread props with `undefined`, resulting in inconsistent behavior between development and production.\n\nFor example:\n\n```tsx\nconst props = { key: 'foo' }\nconst vnode = <div {...props} />\n```\n\nIn production, this compiles to:\n\n```js\njsx('div', { ...props })\n```\n\nIn development, this compiles to:\n\n```js\njsxDEV('div', { ...props }, undefined, false, source, this)\n```\n\nSince the current implementation checks `arguments.length > 2`, the `undefined` placeholder overwrites the existing `props.key`, causing the resulting VNode's key to be `null`.\n\nThis can lead to incorrect component state reuse when reordering keyed lists in development.\n\n### Fix\n\nCheck `key !== undefined` before assigning `props.key` to preserve existing spread keys when no explicit key is provided.\n\nExplicit keys, including `0`, retain their existing behavior.\n\n### Tests\n\nAdd a regression test verifying that `jsxDEV` preserves a spread key when the third argument is `undefined`.\n\nThe test fails before the fix and passes afterward.\n\n## Summary by CodeRabbit\n\n* **Bug Fixes**\n  * Corrected JSX key handling so an explicitly undefined key no longer overrides a key provided through spread props.",
+      "files": [
+        "packages/vue/jsx-runtime/index.js (+1 -1)",
+        "packages/vue/jsx-runtime/index.mjs (+1 -1)",
+        "packages/vue/__tests__/jsxRuntime.spec.ts (+16 -0)"
+      ],
+      "filesTotal": 3
+    },
+    {
+      "number": 16758,
+      "title": "perf(server-renderer): iterate raw array in ssrRenderList",
+      "url": "https://github.com/vuejs/core/pull/16758",
+      "author": "pawell67",
+      "mergedAt": "2026-12-24T02:01:55Z",
+      "labels": [
+        "scope: ssr"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "`ssrRenderList` reads a reactive array through its proxy, so `length` and every index go through the `get` trap. For non-readonly reactive arrays this iterates the raw array instead and wraps each item the same way index access would, similar to what `renderList()` in runtime-core already does on the client.\n\n### Benchmark\n\n`renderToString` of a table driven by `ref([])`, components compiled with compiler-sfc (`<script setup>`, inline template, prod). Node 26.7, Apple M1 Pro, `NODE_ENV=production`, CJS prod builds. Median of 7 separate processes (min–max), ms per render.\n\n| Workload | main | this PR |\n|---|---|---|\n| 1000 rows, one child component per row | 1.240 (1.185–1.250) | 1.077 (1.036–1.100) |\n| 1000 rows, plain `<tr v-for>` | 0.382 (0.370–0.406) | 0.237 (0.234–0.260) |\n\nThe numbers above were taken before adding the `isRef` check and the readonly fallback described below. Re-checked on the current head (Linux, Node 26.13, templates compiled at runtime, median of 7 processes): 1.206 → 1.020 ms with a child component per row, 0.234 → 0.110 ms for plain rows.\n\n### Behaviour\n\n- Items are identical to what `source[i]` returns: deep reactive items are the cached reactive proxies, shallow arrays yield raw items, and refs stored in the array are returned as-is, not wrapped in a proxy. Tests added for each case.\n- Readonly arrays keep using index access, because the wrapper can differ in depth from the array it wraps (e.g. `shallowReadonly(reactive([]))`), so they are not fast\n…(truncated)",
+      "files": [
+        "packages/server-renderer/src/helpers/ssrRenderList.ts (+23 -2)",
+        "packages/server-renderer/__tests__/ssrRenderList.spec.ts (+58 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 16778,
+      "title": "fix(compiler-sfc): re-parse transformed template ast on cache hit",
+      "url": "https://github.com/vuejs/core/pull/16778",
+      "author": "batuhan-demir",
+      "mergedAt": "2026-12-24T02:19:49Z",
+      "labels": [
+        "scope: sfc",
+        ":hammer: p3-minor-bug"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "fixes #16776\n\n`compileTemplate()` transforms `descriptor.template.ast` in place, and `parse()` returns the same cached descriptor for the same source and options. so tools that read the AST after a compile (for example a second build in the same process) get the transformed AST, with `v-for` gone and `src` turned into a `bind` directive.\n\nnow on a cache hit `parse()` checks `ast.transformed` and replaces the AST with `resolveTemplateAST()`, using the same `compiler` and `templateParseOptions`. this way `compileTemplate()` also doesn't have to parse it again itself. added a test in `parse.spec.ts`.\n\n## Summary by CodeRabbit\n\n* **Bug Fixes**\n  * Fixed an issue where parsing a template after it had been compiled could produce altered results. Subsequent parses now preserve the expected template structure and directives, helping ensure consistent behavior when the same source is parsed and compiled multiple times.",
+      "files": [
+        "packages/compiler-sfc/src/parse.ts (+10 -0)",
+        "packages/compiler-sfc/__tests__/parse.spec.ts (+25 -1)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 16780,
+      "title": "fix(compiler): keep parentStack balanced on skipped TS nodes",
+      "url": "https://github.com/vuejs/core/pull/16780",
+      "author": "danielroe",
+      "mergedAt": "2026-12-24T02:32:09Z",
+      "labels": [
+        "scope: compiler"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "spotted this looking at edge cases in https://github.com/vuejs/router/pull/3058\n\ncurrently, in a TypeScript template, destructuring assignments after a type assertion can compile to broken output:\n\n```vue\n<script setup lang=\"ts\">\nconst k = ref('a')\nconst obj = { a: 1 }\nconst bar = useVal()\nconst arr: any[] = []\nconst vals = [1, 2]\n</script>\n\n<template>\n  <button @click=\"[arr[k as string | number], bar] = vals\" />\n  <button @click=\"({ [k as string | number]: bar } = obj)\" />\n</template>\n```\n\nthe first handler leaves `bar` unrewritten (instead of `bar.value`), and the second compiles to invalid JS because it wraps the assignment target in `_unref(bar)`.\n\nthis happens because we push the node onto `parentStack` before skipping TypeScript type nodes, but `leave` isn't called for skipped nodes, so they are never removed.\n\nso this PR moves the push after the skip check in both walkers to keep the stack balanced.\n\n## Summary by CodeRabbit\n\n* **Bug Fixes**\n  * Corrected identifier handling in TypeScript expressions involving type annotations, destructuring, computed keys, and assignments. This fixes cases where references to destructured props or other identifiers could be transformed incorrectly, including references following TypeScript type nodes. Added coverage for these scenarios, including inline expressions and identifier traversal with caller-provided parent stacks.",
+      "files": [
+        "packages/compiler-core/src/babelUtils.ts (+1 -1)",
+        "packages/compiler-sfc/src/script/definePropsDestructure.ts (+2 -2)",
+        "packages/compiler-core/__tests__/transforms/transformExpressions.spec.ts (+50 -0)",
+        "packages/compiler-core/__tests__/utils.spec.ts (+57 -0)",
+        "packages/compiler-sfc/__tests__/compileScript/definePropsDestructure.spec.ts (+13 -0)"
+      ],
+      "filesTotal": 5
+    },
+    {
+      "number": 16756,
+      "title": "fix(compiler-sfc): resolve type imports with TypeScript 7.1",
+      "url": "https://github.com/vuejs/core/pull/16756",
+      "author": "hyfdev",
+      "mergedAt": "2026-12-24T02:40:38Z",
+      "labels": [
+        "scope: sfc"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Fixes #15997, supersedes #15999.\n\nTypeScript 7.1 is stable now, so this resolves imported types through its new sync API (`typescript/sync`), as discussed in #15999.\n\n| Import | TypeScript 5 / 6 | TypeScript 7.1 |\n| --- | --- | --- |\n| Relative (`./types`) | Same as before | Read with `node:fs` |\n| Non-relative (`@/types`, packages) | Same as before | Resolved by `typescript/sync` with the file's tsconfig |\n\nI compared TypeScript 5.0 to 6.0 output with `main` on over 300 cases (aliases, project references, `extends`, package `exports`) and found no differences.\n\nI also checked Vite with `@vitejs/plugin-vue` (build and HMR), vue-loader with webpack 5, and esbuild and Rolldown bundles, on Linux only.\n\nKnown limits, all TypeScript 7 only:\n\n- On TypeScript 7.0, or on Node.js older than 20.19 / 22.12, non-relative imports fail with an error that says what is needed.\n- With a custom `fs` option, only relative file imports work.\n- Rollup ESM bundles and webpack's `node.__filename: 'mock'` cannot load `typescript/sync`.\n- If the `tsc` process behind the sync API exits, the next compile fails once.\n- If two `vue` copies with different TypeScript versions share one `@vue/compiler-sfc`, a later TypeScript 5/6 registration can break non-relative imports.\n\n## Summary by CodeRabbit\n\n* **New Features**\n  * Improved TypeScript 7 support when resolving types in Vue single-file components, including relative imports, aliases, project references, and package exports.\n  * Added support for resol\n…(truncated)",
+      "files": [
+        "packages/compiler-sfc/package.json (+2 -1)",
+        "packages/compiler-sfc/src/compileScript.ts (+3 -2)",
+        "packages/compiler-sfc/src/script/resolveType.ts (+272 -63)",
+        "packages/vue/compiler-sfc/register-ts.js (+15 -1)",
+        "pnpm-lock.yaml (+221 -0)",
+        "packages/compiler-sfc/__tests__/compileScript/resolveTypeTS7.spec.ts (+39 -0)",
+        "packages/compiler-sfc/__tests__/compileScript/resolveTypeTS7Native.spec.ts (+226 -0)"
+      ],
+      "filesTotal": 7
+    },
+    {
+      "number": 16784,
+      "title": "fix(reactivity): handle effect stopped during its own run",
+      "url": "https://github.com/vuejs/core/pull/16784",
+      "author": "ValentinYoushkevich",
+      "mergedAt": "2026-12-24T02:54:05Z",
+      "labels": [
+        "ready to merge",
+        "scope: reactivity"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Calling `stop()` inside a `watchEffect` and then reading another ref the effect already tracks throws `Cannot set properties of undefined (setting 'nextDep')`, and the rest of the effect doesn't run. [This upload handler](components/Upload.vue#L317-L338) has that shape: on 3.5 it would throw at `error.value`, right after `cancel()`. It works in 3.4. [Playground](https://play.vuejs.org/#eNp9Ul2P0zAQ/CuLRZVESpOgXk+oSiN4uDce4c0S50s210BqW/a6BUX578h2PwXcU5zZ2dnxrCf2Wevi4JBtWG1bM2gCi+R0w+Ww18oQTGCwz+EoqN099T22BDP0Ru0hOThMuOSyVdISEP4i2Hp2miTZGUVjlDnDUkn0JS57J1salASnRyW6NIOJS4DYo416NWjtqa3KrqVOSTzBvRgthpJF+jrsUTlK0wy2DaRnheIgRucb1lWWw6qq/s0PswH+6vpQVbHix15QMg49POfwGBSv9iwpDdvbsO4nDD2kV60s8NMs1soSaIcwCktgnATaGXW0sEODOVgViiFjS+K3BUGwrhax1cMXe88xUuzg/XR/o3nxHHxnXM7e9XGQnToWouueDijpy2AJJZo0CUtLcsAQZvi7yGOxR2vFK2bZGwpO7oTsRuwM/sCw6f/KGRRWyVvVuoxPsfEma8K9HgVh473XL45ISfjUjkP7c8tZvCxnzbdwqMtIiOR3yyWsioeNX+SigFWx3tylB8tlJGoYui1nPkfOmmmKQc9zXeo7QvDOWRO+G5im0/s+M+vyxi3L2fcDGjsoyTZsVayLh49s/gN9uSVa)\n\nSince #10397, `stop()` drops the dep list while the run is still tracking into it. Deps read for the first time after `stop()` don't throw, but the stopped effect stays subscribed to them, as in [this route guard](middleware/admin-only.ts#L12-L21). That part is older: `stop()` used to wait for the run to end (154233abd, #5707) until #5912.\n\nNow the dep list is kept until the run ends, and then all deps are removed. `minor` doesn't throw but keeps the subscription too. I have a fix for that as well.\n\n…(truncated)",
+      "files": [
+        "packages/reactivity/src/effect.ts (+42 -25)",
+        "packages/reactivity/__tests__/effect.spec.ts (+106 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 16761,
+      "title": "perf(compiler): speed up SFC + SSR prod compilation",
+      "url": "https://github.com/vuejs/core/pull/16761",
+      "author": "danielroe",
+      "mergedAt": "2026-12-24T02:54:23Z",
+      "labels": [
+        "scope: sfc",
+        "scope: ssr"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "I did some profiling of nuxt v5, and at the moment the vue compiler is the main remaining build bottleneck.\n\nthis PR attempts to optimise it, by:\n\n- loading typescript only when needed, resolving vue ref wrapper imports directly, and flattening union inference\n- replacing the `source-map-js` round-trips with direct VLQ encoding, merging and line mapping\n- building parse cache keys directly + caching function stringification\n- adding a fast path for simple ASCII member, negated and literal template expressions, and skipping redundant cloning\n\nlocal benchmarks with a synthetic 60-component SFC suite:\n\n| benchmark | before | after |\n| --- | --- | --- |\n| 60 SFCs (client + SSR, prod, sourceMap) | 288.54 ms | 155.89 ms |\n| `parse()` with sourceMap | 0.650 ms | 0.295 ms |\n| `compileScript()` inlineTemplate + sourceMap | 1.748 ms | 1.102 ms |\n| `compileTemplate()` with inMap | 1.223 ms | 0.609 ms |\n| `@vue/compiler-ssr` compile | 1.976 ms | 1.025 ms |\n| `@vue/compiler-dom` parse (expressions) | 0.225 ms | 0.107 ms |\n| 10k parse cache hits with fn options | 10.66 ms | 4.97 ms |\n| cold typescript loads (relative / vue ref imports) | 2 (~91 ms) | 0 |\n\nI'm happy to split this up or drop any part of it - or equally feel free to take and adapt as you wish 🙏\n\n## Summary by CodeRabbit\n\n* **Improvements**\n  * Simple template expressions are parsed more efficiently, while identifier handling and source locations are preserved.\n  * Script and template source maps are combined more consistentl\n…(truncated)",
+      "files": [
+        "packages/compiler-core/src/parser.ts (+204 -0)",
+        "packages/compiler-core/src/transforms/transformExpression.ts (+97 -16)",
+        "packages/compiler-sfc/src/compileScript.ts (+3 -43)",
+        "packages/compiler-sfc/src/compileTemplate.ts (+1 -54)",
+        "packages/compiler-sfc/src/parse.ts (+92 -43)",
+        "packages/compiler-sfc/src/script/resolveType.ts (+140 -39)",
+        "packages/compiler-sfc/src/sourceMap.ts (+807 -0)",
+        "packages/compiler-ssr/src/transforms/ssrTransformComponent.ts (+37 -9)",
+        "packages/shared/src/general.ts (+13 -3)",
+        "packages/compiler-core/__tests__/transforms/transformExpressions.spec.ts (+118 -0)"
+      ],
+      "filesTotal": 13
+    },
+    {
+      "number": 16818,
+      "title": "fix(hydration): apply select values and track reactive styles",
+      "url": "https://github.com/vuejs/core/pull/16818",
+      "author": "edison1105",
+      "mergedAt": "2026-12-24T03:35:00Z",
+      "labels": [
+        "scope:hydration"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "close #16788\n\n## Summary by CodeRabbit\n\n* **Bug Fixes**\n  * Hydration now applies bound values to `<select>` elements while preserving the server-rendered element.\n  * Reactive style changes on hydrated elements now update correctly, including selects and elements with click listeners or dynamic props.",
+      "files": [
+        "packages/runtime-core/src/hydration.ts (+5 -2)",
+        "packages/runtime-core/__tests__/hydration.spec.ts (+107 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 16790,
+      "title": "fix(transition): render the next element when out-in switches a v-show child",
+      "url": "https://github.com/vuejs/core/pull/16790",
+      "author": "ValentinYoushkevich",
+      "mergedAt": "2026-12-24T03:37:55Z",
+      "labels": [
+        "scope: transition"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "Since 3.5.44, `<Transition mode=\"out-in\">` goes blank in production when its `v-show` child also switches by `:key` or `:is`. Dev builds already did this. [This Inertia layout](resources/js/Layouts/BaseLayout.vue#L31-L44) keys its `<main v-show>` by page, so after an update to 3.5.44+ every page after the first is blank. [Oblecto-Web removed the same pattern](https://github.com/robinp7720/Oblecto-Web/commit/697274074892cf81385fe08e8dbef41007b4b987) to keep a heading visible. [Playground](https://play.vuejs.org/#__PROD__eNpVkkGP2yAUhP/KlIu70jre7dHFVnvqpcf2VHrA+CVGsQHBs9vIyn+viOPt5gYPZuZjxCq+hnBYZhK1kMlEGxiJeA6tcnYKPjJWRDriimP0E4plpkI55Yx3iRH0iRIa/Cq+kaOox+IZxXfbRR0tpbz5mSim4vd7AZrs+PFN8rQfLjbZbtzPOc70pJysNqw2p0qmKYyaqVUOkN3M7B2W8uhjo0SAdRuSEqjPdMkzJfDFjNac82ZLD0q064qA61VWm8fmN+qOxlZaF2YGXwI1SpiBzLnzf5XAUk6+p7FR4k6qBKp2x5bVJs+cgPxQlgjWnKGd54HiDawGD4SBdG/dCb1NOgTSMUG7Ho4WijB+ooROmzPKcsP6EbVLlq13cHrKUEfd5/CM0yjhZy6tU+J2G5DDK5YyDf7PA+leiD7R/f25jVzB8LrlVP+D2lz8u7KVk4kvY14ecnhJjimW2rBd6BnbbCS90H2GFfzmVsMHbSxf8HL4lD7j+uiSf9ajB3usu6bGy00hq51AXP8BUzPuvQ==)\n\n`v-show` makes the transition `persisted` (in production too since #15783), so the old element is removed without a leave. The renderer also skipped `afterLeave`, which `out-in` waits for to render the next element. Now it is called for these removals too.\n\nThe old element still has no leave animation, as in the default mode and in Vapor. Production before 3.5.44 played one, but ran the enter hooks twice.\n\n## Summary by CodeRabbit\n\n\n…(truncated)",
+      "files": [
+        "packages/runtime-core/src/renderer.ts (+5 -2)",
+        "packages/runtime-core/__tests__/components/BaseTransition.spec.ts (+18 -0)",
+        "packages/runtime-core/__tests__/hydration.spec.ts (+26 -0)",
+        "packages/runtime-dom/__tests__/directives/vShow.spec.ts (+37 -0)"
+      ],
+      "filesTotal": 4
+    },
+    {
+      "number": 16800,
+      "title": "fix(server-renderer): handle teleport vnode without children",
+      "url": "https://github.com/vuejs/core/pull/16800",
+      "author": "danielroe",
+      "mergedAt": "2026-12-24T05:43:31Z",
+      "labels": [
+        "scope: ssr"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "spotted this tiny bug while working on Nuxt's server components. server-rendering a `Teleport` vnode without children throws, e.g.:\n\n```js\nimport { createSSRApp, h, Teleport } from 'vue'\nimport { renderToString } from 'vue/server-renderer'\n\nawait renderToString(\n  createSSRApp({ render: () => h('div', [h(Teleport, { to: 'body' })]) }),\n)\n// TypeError: Cannot read properties of null (reading 'length')\n```\n\nhappy if you want to close as wontfix, because of course `h` doesn't accept a Teleport without children at the type level, but I think it's possible to hit it from JSX or `createVNode`.\n\n## Summary by CodeRabbit\n\n* **Bug Fixes**\n  * Fixed server-side rendering for Teleport components with no children. Empty Teleports now produce consistent markers and target content whether enabled or disabled, improving the reliability of the rendered HTML for these cases.",
+      "files": [
+        "packages/server-renderer/src/render.ts (+8 -6)",
+        "packages/server-renderer/__tests__/ssrTeleport.spec.ts (+30 -1)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 16801,
+      "title": "fix(runtime-core): handle teleport without children",
+      "url": "https://github.com/vuejs/core/pull/16801",
+      "author": "danielroe",
+      "mergedAt": "2026-12-24T05:43:56Z",
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "similar to https://github.com/vuejs/core/pull/16800, spotted this when looking at server components.\n\nserver-rendering and hydrating an empty `<Teleport>` with a sibling after it:\n\n```vue\n<div><Teleport to=\"#t\"></Teleport><p>after</p></div>\n```\n\nleaves `<p>after</p>` in the DOM twice, with this warning:\n\n```\n[Vue warn]: Hydration children mismatch on <div>…</div>\nServer rendered element contains fewer child nodes than client vdom.\n```\n\nand unmounting then throws:\n\n```\nTypeError: Cannot read properties of null (reading 'parentNode')\n```\n\nthis is because `hydrateTeleport` only looks for its anchors when the vnode has array children, which means an empty Teleport never gets an anchor.\n\nso this PR moves the children check so that it only applies to hydrating the children themselves. the anchors are found or created either way.\n\nagain, it's a super tiny edge case, so feel free to close.\n\n## Summary by CodeRabbit\n\n* **Bug Fixes**\n  * Empty Teleport components now hydrate correctly with enabled, disabled, or unresolved targets, preserving adjacent content and anchors.\n  * Adding children after hydration places them in the correct location, including after an empty Teleport is moved to another target or its target is also its parent.\n  * Unmounting an empty Teleport now cleans up its hydration state correctly, without disturbing anchors shared with another Teleport.",
+      "files": [
+        "packages/runtime-core/src/components/Teleport.ts (+52 -42)",
+        "packages/runtime-core/__tests__/hydration.spec.ts (+155 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 16794,
+      "title": "fix(teleport): skip adjacent teleports when locating patch anchor",
+      "url": "https://github.com/vuejs/core/pull/16794",
+      "author": "jrandolf",
+      "mergedAt": "2026-12-24T05:56:53Z",
+      "labels": [
+        "scope: teleport"
+      ],
+      "hint": "fix",
+      "release": "⏳ 未リリース",
+      "body": "When an element is replaced while two teleports sit directly after it in the same container, the container ends up empty. `insertBefore` throws a `NotFoundError`, and the new element never shows.\n\n[Reproduction on `main`](https://play.vuejs.org/#eNqNkLFSwzAMhl9FmKEwgHdO9dF3YPRSEjn4cCyfo6RDr++OTJpeBwYmy7++/7elszmU8rrMZN4MTl2NRWAimYvzOY6Fq8AZKgW4QKg8wk7Rnc8+d5wnRb/4BPsGPEmd6dlntGuKaxAKjSUdhfQGgJ+zCGd471LsvvfeXN0P7fTGCQ9DIrQrtlr6uEDslZVjHUiUarI2CiwvMVxDbjIA563CD0r0O0FPgSoIK/14y8HoOOtr0aHdSPd/r5z4Ty/acv9FShM5DmGT0epErq3pbjXm8gOIJIF6): click `toggle`. With only one of the two teleports it works. 3.5.47 has the same code.\n\nWe met this in an app where a page is swapped by `v-if` while a menu closes and the tooltip of its button is still mounted.\n\n### Cause\n\n`patch()` looks up the anchor for the new node before it unmounts the old one. `getNextHostNode` skips the teleport that follows the old node, but only one (8655ced48). So the start of the second teleport becomes the anchor, and the unmount of the old node then removes it.\n\n### Fix\n\n`getNextHostNode` skips every teleport that directly follows the node.\n\nThis changes one order: the new node now goes after all adjacent teleports, also those of other components. Before, it went after the first one.\n\n### Tests\n\nTwo tests in `Teleport.spec.ts`, and both fail without the fix:\n\n- an element with two teleports of its own is replaced;\n- an element with one teleport is replaced while a teleport of another component stands before it.\n\nThis \n…(truncated)",
+      "files": [
+        "packages/runtime-core/src/components/Teleport.ts (+3 -0)",
+        "packages/runtime-core/src/renderer.ts (+5 -3)",
+        "packages/runtime-core/__tests__/components/Teleport.spec.ts (+67 -0)",
+        "packages/runtime-core/__tests__/hydration.spec.ts (+38 -0)"
+      ],
+      "filesTotal": 4
+    },
+    {
+      "number": 16812,
+      "title": "perf(runtime-core): avoid temporary array allocation when merging class in mergeProps",
+      "url": "https://github.com/vuejs/core/pull/16812",
+      "author": "Kingwl",
+      "mergedAt": "2026-12-24T06:18:40Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nIn `mergeProps`, `ret.class` is already normalized to a string whenever set. Previously, every `class` merge allocated a temporary 2-element array `[ret.class, toMerge.class]` and passed it to `normalizeClass`, which recursively re-normalized `ret.class` on top of `toMerge.class`.\n\nThis normalizes `toMerge.class` once and assigns or appends directly without allocating an intermediate array, preserving identical semantics for empty, whitespace, null, undefined, and duplicate class values.\n\n## Benchmarks\n\nIsolated alternating runs in real Headless Chromium against `fork/main` (`n = 7`, median `[IQR]`):\n\n| Benchmark | Baseline | Patch | Delta |\n| --- | ---: | ---: | ---: |\n| `mergeProps` (2 classes, 400k calls) | `42.1 ms [40.0–56.1]` | **`21.5 ms [21.1–22.0]`** | **-48.9%** |\n| `mergeProps` (2 classes + 1 style obj, 400k calls) | `64.0 ms [58.7–65.5]` | **`40.0 ms [39.6–40.5]`** | **-37.5%** |\n| Real Headless Chromium DOM E2E: 600 wrapper buttons (fallthrough `class`) × 60 updates | `118.2 ms [112.5–121.6]` | **`112.9 ms [105.2–115.4]`** | **-4.5%** |\n| Real Headless Chromium DOM E2E: 600 wrapper buttons (child `:style` + fallthrough `class`) × 60 updates | `167.1 ms [159.0–168.8]` | **`151.7 ms [149.1–160.4]`** | **-9.2%** |\n\n## Bundle Size (`vue.global.prod.js`)\n\n- Minified: `+29 B`\n- Gzip: `+12 B`\n- Brotli: **`-34 B`**\n\n## Summary by CodeRabbit\n\n* **Bug Fixes**\n  * Improved class merging when combining properties, including whitespace, empty values, and duplicate\n…(truncated)",
+      "files": [
+        "packages/runtime-core/src/vnode.ts (+6 -1)",
+        "packages/runtime-core/__tests__/vnode.spec.ts (+19 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 16813,
+      "title": "perf(server-renderer): avoid cloning style objects without CSS vars in ssrResetCssVars",
+      "url": "https://github.com/vuejs/core/pull/16813",
+      "author": "Kingwl",
+      "mergedAt": "2026-12-24T06:37:33Z",
+      "labels": [
+        "scope: ssr"
+      ],
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nIn `ssrResetCssVars`, every dynamic `:style` object rendered during SSR was unconditionally cloned into a new `{}` and copied key-by-key just to check for `:--` keys injected by `useCssVars` — even though the vast majority of style objects contain no `:--` keys.\n\nThis adds a small `hasCssVars(raw)` guard before cloning in `ssrResetCssVars`, returning `raw` directly with zero allocation when no `:--` keys are present while keeping the existing cloning loop untouched when CSS vars are present.\n\n## Benchmarks\n\nIsolated alternating runs against `main` (`024f7cc`, `n = 7`, median `[IQR]`):\n\n| Benchmark | Baseline | Patch | Delta |\n| --- | ---: | ---: | ---: |\n| `ssrRenderStyle` plain object (400k calls, CPU / Wall) | `112.1 ms` / `107.0 ms` | **`91.0 ms` / `87.5 ms`** | **-18.8% CPU / -18.2% Wall** |\n| SSR `renderToString`: 500 items w/ dynamic `:style` × 120 renders (CPU / Wall) | `39.0 ms [37.6–40.7]` / `29.0 ms [28.4–29.1]` | **`35.1 ms [33.0–35.3]` / `25.4 ms [24.5–25.8]`** | **-9.9% CPU / -12.3% Wall** |\n| SSR `renderToString`: 500 items w/ `:--` CSS vars × 120 renders (regression check) | `35.5 ms` / `27.9 ms` | **`32.8 ms` / `27.2 ms`** | **-7.6% CPU / -2.5% Wall** |\n\n## Bundle Size\n\n- Browser bundle (`vue.global.prod.js`): **`0 B`** (`@vue/server-renderer` only)\n\n## Summary by CodeRabbit\n\n* **Bug Fixes**\n  * Preserved ordinary style properties when rendering styles that also contain CSS variables.\n  * Ensured style inputs remain unchanged during server-side ren\n…(truncated)",
+      "files": [
+        "packages/server-renderer/src/helpers/ssrRenderAttrs.ts (+10 -1)",
+        "packages/server-renderer/__tests__/ssrRenderAttrs.spec.ts (+25 -12)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 16815,
+      "title": "perf(runtime-core): skip reactive proxy writes for unchanged props in updateProps",
+      "url": "https://github.com/vuejs/core/pull/16815",
+      "author": "Kingwl",
+      "mergedAt": "2026-12-24T06:39:03Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\nIn `updateProps`'s optimized `PatchFlags.PROPS` fast path, `attrs` already guards writes with `if (value !== attrs[key])`, while declared `props` unconditionally assigned `props[camelizedKey] = resolvePropValue(...)` through the `shallowReactive` Proxy `set` trap on every parent update — even when the resolved value did not change.\n\nBecause `initProps` already defines every declared prop key on `props` (`rawCurrentProps`), guarding the assignment with `if (hasChanged(resolved, rawCurrentProps[camelizedKey]))` skips redundant Proxy `set` trap round-trips for unchanged props with a 4-line diff (`+2 B` gzip).\n\n## Benchmarks\n\nIsolated alternating runs against `fork/main` (`n = 7`, median `[IQR]`):\n\n| Benchmark | Baseline | Patch | Delta |\n| --- | ---: | ---: | ---: |\n| Real Headless Chromium DOM E2E: 500 components (4 dynamic props, 1 changing) × 80 updates | `232.8 ms [229.4–238.1]` | **`191.6 ms [189.4–202.7]`** | **-17.7%** |\n\n## Bundle Size (`vue.global.prod.js`)\n\n- Minified: `+22 B`\n- Gzip: **`+2 B`**\n- Brotli: `+35 B`\n\n## Summary by CodeRabbit\n\n* **Bug Fixes**\n  * Improved rendering consistency when component props change during optimized updates. Boolean, defaulted string, and numeric props now correctly reflect changes, including empty strings, `undefined`, and `NaN`.",
+      "files": [
+        "packages/runtime-core/src/componentProps.ts (+5 -1)",
+        "packages/runtime-core/__tests__/componentProps.spec.ts (+42 -0)"
+      ],
+      "filesTotal": 2
+    },
+    {
+      "number": 16816,
+      "title": "perf(runtime-core): binary-search instance pre jobs in flushPreFlushCbs",
+      "url": "https://github.com/vuejs/core/pull/16816",
+      "author": "Kingwl",
+      "mergedAt": "2026-12-24T06:40:09Z",
+      "hint": "unknown",
+      "release": "⏳ 未リリース",
+      "body": "## Summary\n\n`updateComponentPreRender` calls `flushPreFlushCbs(instance)` before every component update. Previously, `flushPreFlushCbs` scanned `queue` linearly from `flushIndex + 1` to `queue.length` on every call — making batch updates of `N` components **`O(N²)`** both with and without active `PRE` watchers.\n\nBecause `queue` is already maintained in sorted `getId(job)` order with `PRE` jobs placed immediately before their owner component's update job:\n1. Reuse the existing `findInsertionIndex(id, start = flushIndex + 1, afterPre = true)` (leaving `queueJob` untouched) so `flushPreFlushCbs(instance)` calls `findInsertionIndex(instance.uid, i, false)` to jump straight to the first job with `getId(job) >= instance.uid` (where any `PRE` jobs for `instance` begin, with **zero new global state** and no duplicated binary search loop).\n2. Stop the loop early once `getId(cb) > instance.uid` (or `getId(cb) >= instance.uid` for non-`PRE` jobs), while still handling a `PRE` job that queues a lower-id job ahead of remaining `PRE` jobs for the same `instance`.\n\n## Benchmarks\n\nIsolated alternating runs against `fork/main` (`n = 7`, median `[IQR]`):\n\n| Benchmark | Baseline | Patch | Delta |\n| --- | ---: | ---: | ---: |\n| Runtime E2E: 500 components batch-updating (no pre watchers) × 50 (CPU / Wall) | `222.7 ms [219.5–224.1]` / `169.2 ms [168.6–170.8]` | **`208.2 ms [196.4–213.7]` / `154.6 ms [143.6–158.4]`** | **-6.5% CPU / -8.7% Wall** |\n| Runtime E2E: 500 components batch-updating (with\n…(truncated)",
+      "files": [
+        "packages/runtime-core/src/scheduler.ts (+18 -7)",
+        "packages/runtime-core/__tests__/scheduler.spec.ts (+58 -0)"
+      ],
+      "filesTotal": 2
+    }
+  ],
+  "errors": []
+}
